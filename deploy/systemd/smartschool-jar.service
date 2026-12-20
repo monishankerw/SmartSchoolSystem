@@ -1,0 +1,22 @@
+# Alternative without Docker: run the executable WAR directly with a local MySQL / Amazon RDS.
+# /etc/systemd/system/smartschool-jar.service ; secrets in /etc/smartschool/smartschool.env (chmod 600)
+[Unit]
+Description=SmartSchool ERP (executable WAR)
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+User=smartschool
+Group=smartschool
+WorkingDirectory=/opt/smartschool
+EnvironmentFile=/etc/smartschool/smartschool.env
+ExecStart=/usr/bin/java -XX:MaxRAMPercentage=75 -Duser.timezone=Asia/Kolkata -jar /opt/smartschool/school-management-system.war
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

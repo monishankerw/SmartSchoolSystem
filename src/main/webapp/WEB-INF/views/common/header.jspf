@@ -1,0 +1,131 @@
+<%--
+  Page layout (top). Before including, a page sets:
+    <c:set var="pageTitle" value="Students"/>   <c:set var="activeMenu" value="students"/>
+--%>
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" content="${_csrf.token}">
+    <meta name="_csrf_header" content="${_csrf.headerName}">
+    <title><c:out value="${pageTitle}"/> | <c:out value="${not empty school ? school.name : 'SmartSchool ERP'}"/></title>
+    <link rel="icon" type="image/svg+xml" href="<c:url value='/images/favicon.svg'/>">
+    <script src="<c:url value='/js/theme.js'/>"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+          integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
+    <link rel="stylesheet" href="<c:url value='/css/app.css'/>">
+</head>
+<body>
+<div class="ss-backdrop"></div>
+<aside class="ss-sidebar" aria-label="Main navigation">
+    <a class="ss-brand" href="<c:url value='${currentUser.portalUser ? "/portal" : "/dashboard"}'/>">
+        <img src="<c:url value='${not empty school.logoUrl ? school.logoUrl : "/images/logo.svg"}'/>" alt="School logo">
+        <span class="ss-brand-text">
+            <span class="ss-brand-title d-block">SmartSchool ERP</span>
+            <span class="ss-brand-sub d-block"><c:out value="${school.name}"/></span>
+        </span>
+    </a>
+    <nav class="ss-nav">
+        <sec:authorize access="hasAnyRole('STUDENT','PARENT')">
+            <div class="ss-nav-section">My portal</div>
+            <a class="nav-link ${activeMenu == 'portal' ? 'active' : ''}" href="<c:url value='/portal'/>"><i class="bi bi-house"></i><span>Overview</span></a>
+            <a class="nav-link ${activeMenu == 'portal-attendance' ? 'active' : ''}" href="<c:url value='/portal/attendance'/>"><i class="bi bi-calendar-check"></i><span>Attendance</span></a>
+            <a class="nav-link ${activeMenu == 'portal-results' ? 'active' : ''}" href="<c:url value='/portal/results'/>"><i class="bi bi-award"></i><span>Results</span></a>
+            <a class="nav-link ${activeMenu == 'portal-fees' ? 'active' : ''}" href="<c:url value='/portal/fees'/>"><i class="bi bi-wallet2"></i><span>Fees</span></a>
+            <a class="nav-link ${activeMenu == 'portal-timetable' ? 'active' : ''}" href="<c:url value='/portal/timetable'/>"><i class="bi bi-clock"></i><span>Timetable</span></a>
+            <a class="nav-link ${activeMenu == 'portal-library' ? 'active' : ''}" href="<c:url value='/portal/library'/>"><i class="bi bi-book"></i><span>Library</span></a>
+        </sec:authorize>
+        <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL','TEACHER','ACCOUNTANT','LIBRARIAN')">
+            <a class="nav-link ${activeMenu == 'dashboard' ? 'active' : ''}" href="<c:url value='/dashboard'/>"><i class="bi bi-grid-1x2"></i><span>Dashboard</span></a>
+        </sec:authorize>
+        <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL','TEACHER','ACCOUNTANT')">
+            <div class="ss-nav-section">People</div>
+            <a class="nav-link ${activeMenu == 'students' ? 'active' : ''}" href="<c:url value='/students'/>"><i class="bi bi-mortarboard"></i><span>Students</span></a>
+            <a class="nav-link ${activeMenu == 'teachers' ? 'active' : ''}" href="<c:url value='/teachers'/>"><i class="bi bi-person-video3"></i><span>Teachers</span></a>
+        </sec:authorize>
+        <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL','ACCOUNTANT')">
+            <a class="nav-link ${activeMenu == 'employees' ? 'active' : ''}" href="<c:url value='/employees'/>"><i class="bi bi-people"></i><span>Employees</span></a>
+        </sec:authorize>
+        <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL','TEACHER')">
+            <div class="ss-nav-section">Academics</div>
+            <a class="nav-link ${activeMenu == 'classes' ? 'active' : ''}" href="<c:url value='/academics/classes'/>"><i class="bi bi-building"></i><span>Classes &amp; sections</span></a>
+            <a class="nav-link ${activeMenu == 'subjects' ? 'active' : ''}" href="<c:url value='/academics/subjects'/>"><i class="bi bi-journal-bookmark"></i><span>Subjects</span></a>
+            <a class="nav-link ${activeMenu == 'timetable' ? 'active' : ''}" href="<c:url value='/timetable'/>"><i class="bi bi-calendar3-week"></i><span>Timetable</span></a>
+            <a class="nav-link ${activeMenu == 'attendance' ? 'active' : ''}" href="<c:url value='/attendance/students'/>"><i class="bi bi-calendar-check"></i><span>Student attendance</span></a>
+        </sec:authorize>
+        <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
+            <a class="nav-link ${activeMenu == 'teacher-attendance' ? 'active' : ''}" href="<c:url value='/attendance/teachers'/>"><i class="bi bi-person-check"></i><span>Staff attendance</span></a>
+        </sec:authorize>
+        <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL','TEACHER')">
+            <a class="nav-link ${activeMenu == 'exams' ? 'active' : ''}" href="<c:url value='/exams'/>"><i class="bi bi-clipboard-data"></i><span>Exams &amp; results</span></a>
+        </sec:authorize>
+        <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL','ACCOUNTANT')">
+            <div class="ss-nav-section">Finance</div>
+            <a class="nav-link ${activeMenu == 'fees' ? 'active' : ''}" href="<c:url value='/fees'/>"><i class="bi bi-cash-coin"></i><span>Fee collection</span></a>
+            <a class="nav-link ${activeMenu == 'fee-structure' ? 'active' : ''}" href="<c:url value='/fees/structure'/>"><i class="bi bi-list-columns"></i><span>Fee structure</span></a>
+            <a class="nav-link ${activeMenu == 'pending-fees' ? 'active' : ''}" href="<c:url value='/fees/pending'/>"><i class="bi bi-hourglass-split"></i><span>Pending fees</span></a>
+        </sec:authorize>
+        <sec:authorize access="hasAnyRole('ADMIN','ACCOUNTANT')">
+            <a class="nav-link ${activeMenu == 'salary' ? 'active' : ''}" href="<c:url value='/salary'/>"><i class="bi bi-bank"></i><span>Salary</span></a>
+        </sec:authorize>
+        <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL','LIBRARIAN','ACCOUNTANT')">
+            <div class="ss-nav-section">Facilities</div>
+        </sec:authorize>
+        <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL','LIBRARIAN')">
+            <a class="nav-link ${activeMenu == 'library' ? 'active' : ''}" href="<c:url value='/library/books'/>"><i class="bi bi-book"></i><span>Library</span></a>
+        </sec:authorize>
+        <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL','ACCOUNTANT')">
+            <a class="nav-link ${activeMenu == 'transport' ? 'active' : ''}" href="<c:url value='/transport/routes'/>"><i class="bi bi-bus-front"></i><span>Transport</span></a>
+        </sec:authorize>
+        <div class="ss-nav-section">Communication</div>
+        <a class="nav-link ${activeMenu == 'notices' ? 'active' : ''}" href="<c:url value='/notices'/>"><i class="bi bi-megaphone"></i><span>Notice board</span></a>
+        <a class="nav-link ${activeMenu == 'notifications' ? 'active' : ''}" href="<c:url value='/notifications'/>"><i class="bi bi-bell"></i><span>Notifications</span></a>
+        <sec:authorize access="hasRole('ADMIN')">
+            <div class="ss-nav-section">Administration</div>
+            <a class="nav-link ${activeMenu == 'users' ? 'active' : ''}" href="<c:url value='/users'/>"><i class="bi bi-person-gear"></i><span>Users &amp; roles</span></a>
+            <a class="nav-link ${activeMenu == 'settings' ? 'active' : ''}" href="<c:url value='/settings'/>"><i class="bi bi-gear"></i><span>Settings</span></a>
+            <a class="nav-link ${activeMenu == 'audit' ? 'active' : ''}" href="<c:url value='/audit'/>"><i class="bi bi-shield-check"></i><span>Audit logs</span></a>
+        </sec:authorize>
+    </nav>
+    <div class="ss-sidebar-footer">
+        <c:if test="${not empty currentYear}">Academic year <c:out value="${currentYear.name}"/></c:if>
+    </div>
+</aside>
+
+<div class="ss-main">
+    <header class="ss-navbar">
+        <button type="button" class="ss-icon-btn" data-ss-toggle="sidebar" aria-label="Toggle sidebar"><i class="bi bi-list"></i></button>
+        <h1 class="ss-page-title text-truncate"><c:out value="${pageTitle}"/></h1>
+        <div class="ms-auto d-flex align-items-center gap-2">
+            <button type="button" class="ss-icon-btn" data-ss-toggle="theme" aria-label="Toggle dark mode"><i class="bi bi-moon-stars"></i></button>
+            <a class="ss-icon-btn text-reset" href="<c:url value='/notifications'/>" aria-label="Notifications">
+                <i class="bi bi-bell"></i>
+                <c:if test="${unreadNotifications > 0}"><span class="badge rounded-pill bg-danger"><c:out value="${unreadNotifications}"/></span></c:if>
+            </a>
+            <div class="dropdown">
+                <button class="btn btn-link text-reset text-decoration-none d-flex align-items-center gap-2 p-0" data-bs-toggle="dropdown" aria-expanded="false">
+                    <span class="ss-avatar"><c:out value="${currentUser.initials}"/></span>
+                    <span class="d-none d-md-block text-start lh-sm">
+                        <span class="d-block fw-semibold small"><c:out value="${currentUser.fullName}"/></span>
+                        <span class="d-block text-secondary" style="font-size:.72rem"><c:out value="${currentUser.roleNames}"/></span>
+                    </span>
+                    <i class="bi bi-chevron-down small"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                    <li><a class="dropdown-item" href="<c:url value='/profile'/>"><i class="bi bi-person me-2"></i>My profile</a></li>
+                    <li><a class="dropdown-item" href="<c:url value='/profile/password'/>"><i class="bi bi-key me-2"></i>Change password</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <form method="post" action="<c:url value='/logout'/>" class="m-0">
+                            <sec:csrfInput/>
+                            <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Sign out</button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </header>
+    <main class="ss-content ss-fade-in">

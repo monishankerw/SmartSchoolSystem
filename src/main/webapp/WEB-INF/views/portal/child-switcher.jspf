@@ -1,0 +1,13 @@
+<%-- Child selector for parents with more than one child. Expects: student, children, and switchBase (path). --%>
+<c:if test="${fn:length(children) > 1}">
+    <ul class="nav nav-pills mb-3 ss-no-print">
+        <c:forEach var="ch" items="${children}">
+            <li class="nav-item"><a class="nav-link ${ch.id == student.id ? 'active' : ''}" href="<c:url value='${switchBase}'/>?studentId=${ch.id}"><c:out value="${ch.firstName}"/></a></li>
+        </c:forEach>
+    </ul>
+</c:if>
+<div class="d-flex align-items-center gap-3 mb-3">
+    <img src="<c:url value='${not empty student.photoUrl ? student.photoUrl : "/images/student-placeholder.svg"}'/>" alt="" width="48" height="48" class="rounded-circle">
+    <div><h5 class="mb-0"><c:out value="${student.fullName}"/></h5>
+        <div class="text-secondary small"><c:out value="${student.section.displayName}"/> &middot; Roll <c:out value="${student.rollNumber}"/> &middot; <c:out value="${student.admissionNo}"/></div></div>
+</div>

@@ -47,13 +47,16 @@ public class StudentController {
     private final AcademicService academicService;
     private final AcademicYearService academicYearService;
     private final FeeService feeService;
+    private final com.school.service.MediaService mediaService;
 
     public StudentController(StudentService studentService, AcademicService academicService,
-                             AcademicYearService academicYearService, FeeService feeService) {
+                             AcademicYearService academicYearService, FeeService feeService,
+                             com.school.service.MediaService mediaService) {
         this.studentService = studentService;
         this.academicService = academicService;
         this.academicYearService = academicYearService;
         this.feeService = feeService;
+        this.mediaService = mediaService;
     }
 
     @GetMapping
@@ -179,6 +182,23 @@ public class StudentController {
         Map<String, String> created = studentService.createPortalAccounts(id);
         redirect.addFlashAttribute("createdAccounts", created);
         redirect.addFlashAttribute("successMessage", "Portal accounts created. Share the temporary passwords securely.");
+        return "redirect:/students/" + id;
+    }
+
+    @PostMapping("/{id}/photo")
+    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    public String uploadPhoto(@PathVariable Long id, @RequestParam("file") org.springframework.web.multipart.MultipartFile file,
+                              RedirectAttributes redirect) throws IOException {
+        mediaService.uploadStudentPhoto(id, file.getBytes(), file.getOriginalFilename());
+        redirect.addFlashAttribute("successMessage", "Photo updated.");
+        return "redirect:/students/" + id;
+    }
+
+    @PostMapping("/{id}/photo/delete")
+    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    public String removePhoto(@PathVariable Long id, RedirectAttributes redirect) {
+        mediaService.removeStudentPhoto(id);
+        redirect.addFlashAttribute("successMessage", "Photo removed.");
         return "redirect:/students/" + id;
     }
 

@@ -5,7 +5,11 @@ import com.school.dto.SchoolForm;
 import com.school.entity.AcademicYear;
 import com.school.entity.School;
 import com.school.service.AcademicYearService;
+import com.school.entity.enums.ImageSlot;
 import com.school.service.AuditService;
+import com.school.service.BrandingService;
+import com.school.service.MediaService;
+import org.springframework.web.multipart.MultipartFile;
 import com.school.service.SchoolService;
 import com.school.utility.PageUtils;
 import jakarta.validation.Valid;
@@ -32,11 +36,69 @@ public class SettingsController {
     private final SchoolService schoolService;
     private final AcademicYearService academicYearService;
     private final AuditService auditService;
+    private final MediaService mediaService;
+    private final BrandingService brandingService;
 
-    public SettingsController(SchoolService schoolService, AcademicYearService academicYearService, AuditService auditService) {
+    public SettingsController(SchoolService schoolService, AcademicYearService academicYearService, AuditService auditService,
+                              MediaService mediaService, BrandingService brandingService) {
         this.schoolService = schoolService;
         this.academicYearService = academicYearService;
         this.auditService = auditService;
+        this.mediaService = mediaService;
+        this.brandingService = brandingService;
+    }
+
+    // ---------- Branding & images ----------
+
+    @GetMapping("/settings/branding")
+    public String branding(Model model) {
+        java.util.Map<ImageSlot, java.util.List<com.school.entity.MediaFile>> bySlot = new java.util.LinkedHashMap<>();
+        for (ImageSlot slot : ImageSlot.values()) {
+            if (slot.isBranding()) {
+                bySlot.put(slot, new java.util.ArrayList<>());
+            }
+        }
+        mediaService.brandingImages(null).forEach(m -> bySlot.get(m.getSlot()).add(m));
+        model.addAttribute("imagesBySlot", bySlot);
+        return "settings/branding";
+    }
+
+    @PostMapping("/settings/branding/upload")
+    public String uploadImage(@RequestParam ImageSlot slot, @RequestParam("file") MultipartFile file,
+                              @RequestParam(required = false) String altText, RedirectAttributes redirect)
+            throws java.io.IOException {
+        mediaService.upload(slot, file.getBytes(), file.getOriginalFilename(), altText);
+        redirect.addFlashAttribute("successMessage", "Image uploaded: " + slot.getDescription() + ".");
+        return "redirect:/settings/branding#" + slot.name();
+    }
+
+    @PostMapping("/settings/branding/{id}/active")
+    public String setActive(@PathVariable Long id, @RequestParam boolean active, RedirectAttributes redirect) {
+        com.school.entity.MediaFile m = mediaService.update(id, active, null, null);
+        redirect.addFlashAttribute("successMessage", active ? "Image is now in use." : "Image hidden.");
+        return "redirect:/settings/branding#" + m.getSlot().name();
+    }
+
+    @PostMapping("/settings/branding/{id}/order")
+    public String setOrder(@PathVariable Long id, @RequestParam int sortOrder, RedirectAttributes redirect) {
+        com.school.entity.MediaFile m = mediaService.update(id, null, sortOrder, null);
+        redirect.addFlashAttribute("successMessage", "Display order saved.");
+        return "redirect:/settings/branding#" + m.getSlot().name();
+    }
+
+    @PostMapping("/settings/branding/{id}/delete")
+    public String deleteImage(@PathVariable Long id, RedirectAttributes redirect) {
+        mediaService.delete(id);
+        redirect.addFlashAttribute("successMessage", "Image deleted.");
+        return "redirect:/settings/branding";
+    }
+
+    @PostMapping("/settings/branding/rotation")
+    public String rotation(@RequestParam int seconds, RedirectAttributes redirect) {
+        brandingService.updateRotationSeconds(seconds);
+        redirect.addFlashAttribute("successMessage", seconds == 0 ? "Automatic background change turned off."
+                : "Backgrounds now change every " + seconds + " seconds.");
+        return "redirect:/settings/branding";
     }
 
     @GetMapping("/settings")

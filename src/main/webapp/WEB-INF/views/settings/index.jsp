@@ -2,6 +2,9 @@
 <c:set var="pageTitle" value="Settings"/>
 <c:set var="activeMenu" value="settings"/>
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
+<div class="d-flex justify-content-end mb-3">
+    <a class="btn btn-outline-primary" href="<c:url value='/settings/branding'/>"><i class="bi bi-images me-1"></i>Branding &amp; images</a>
+</div>
 <div class="row g-3">
     <div class="col-lg-7">
         <div class="card">
@@ -20,7 +23,8 @@
                         <ui:field path="phone" label="Phone" col="col-md-4" maxlength="20"/>
                         <ui:field path="email" label="Email" type="email" col="col-md-8" maxlength="120"/>
                         <ui:field path="website" label="Website" col="col-md-6" maxlength="150"/>
-                        <ui:field path="logoUrl" label="Logo URL" col="col-md-6" placeholder="/images/logo.svg" maxlength="255"/>
+                        <ui:field path="logoUrl" label="Logo URL" col="col-md-6" placeholder="/images/logo.svg" maxlength="255"
+                                  help="An uploaded logo under Branding & images takes priority"/>
                     </div>
                     <button class="btn btn-primary mt-3"><i class="bi bi-check2 me-1"></i>Save profile</button>
                 </form:form>

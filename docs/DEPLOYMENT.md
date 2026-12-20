@@ -55,10 +55,12 @@ The script installs Docker, Nginx, Certbot and UFW, issues the certificate, inst
 cd /opt/smartschool
 cp .env.example .env
 chmod 600 .env
-nano .env        # set DB_PASSWORD, MYSQL_ROOT_PASSWORD, APP_ADMIN_PASSWORD, COOKIE_SECURE=true
+nano .env        # set DB_PASSWORD, MYSQL_ROOT_PASSWORD, APP_ADMIN_PASSWORD, JWT_SECRET, COOKIE_SECURE=true
 ```
 
-Generate strong values with `openssl rand -base64 24`. Leave `SPRING_PROFILES_ACTIVE` empty in production
+Generate strong values with `openssl rand -base64 24` (and `openssl rand -base64 48` for `JWT_SECRET`).
+Keep `JWT_SECRET` stable: changing it signs everyone out of the API. All instances behind a load balancer must
+share the same value. Leave `SPRING_PROFILES_ACTIVE` empty in production
 (the `demo` profile loads sample data).
 
 ## 5. Start
@@ -143,6 +145,9 @@ Prices change; check the AWS Pricing Calculator. A 1-year Savings Plan cuts EC2 
 
 * SSH: key-based only (`PasswordAuthentication no`), restricted source IP, or use SSM Session Manager.
 * `unattended-upgrades` enabled (installed by the script).
+* `JWT_SECRET` is at least 32 random bytes and never committed; rotate it if it may have leaked (all API tokens
+  are then invalidated).
+* Nginx throttles `/login`, `/register` and `/api/auth/*`.
 * `.env` permissions 600; rotate passwords yearly and when staff leave.
 * `COOKIE_SECURE=true` behind HTTPS; HSTS is set by Nginx.
 * MySQL never published; RDS not publicly accessible.

@@ -18,7 +18,7 @@
     <div class="col-lg-4">
         <div class="card text-center">
             <div class="card-body">
-                <img src="<c:url value='${not empty student.photoUrl ? student.photoUrl : "/images/student-placeholder.svg"}'/>" alt=""
+                <img src="<c:url value='${not empty student.photoUrl ? student.photoUrl : branding.studentPlaceholderUrl}'/>" alt=""
                      class="rounded-circle mb-3" width="96" height="96" style="object-fit:cover">
                 <h4 class="mb-0"><c:out value="${student.fullName}"/></h4>
                 <div class="text-secondary mb-2"><c:out value="${student.section.displayName}"/> &middot; Roll <c:out value="${student.rollNumber}"/></div>
@@ -48,6 +48,20 @@
                 </sec:authorize>
                 <button type="button" class="btn btn-sm btn-light" data-print><i class="bi bi-printer"></i></button>
             </div>
+            <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
+            <div class="card-footer bg-transparent ss-no-print">
+                <form method="post" action="<c:url value='/students/${student.id}/photo'/>" enctype="multipart/form-data" class="d-flex gap-2">
+                    <sec:csrfInput/>
+                    <input type="file" name="file" accept="image/png,image/jpeg,image/webp,image/gif" class="form-control form-control-sm" required aria-label="Student photo">
+                    <button class="btn btn-sm btn-outline-primary text-nowrap" type="submit"><i class="bi bi-upload me-1"></i>Photo</button>
+                </form>
+                <c:if test="${fn:startsWith(student.photoUrl, '/media/')}">
+                    <form method="post" action="<c:url value='/students/${student.id}/photo/delete'/>" class="mt-2" data-confirm="Remove this student's photo?">
+                        <sec:csrfInput/><button class="btn btn-link btn-sm text-danger p-0" type="submit">Remove photo</button>
+                    </form>
+                </c:if>
+            </div>
+            </sec:authorize>
         </div>
     </div>
     <div class="col-lg-8">

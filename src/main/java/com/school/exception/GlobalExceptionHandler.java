@@ -25,6 +25,18 @@ public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    /** Upload larger than spring.servlet.multipart limits (raised before any controller runs). */
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public Object uploadTooLarge(org.springframework.web.multipart.MaxUploadSizeExceededException ex,
+                                 HttpServletRequest request, RedirectAttributes redirect) {
+        String message = "The file is too large. The maximum upload size is 5 MB.";
+        if (request.getRequestURI().startsWith(request.getContextPath() + "/api/")) {
+            return org.springframework.http.ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+                    .body(org.springframework.http.ProblemDetail.forStatusAndDetail(HttpStatus.PAYLOAD_TOO_LARGE, message));
+        }
+        return redirectBackOrError(message, request, redirect);
+    }
+
     @ExceptionHandler(ResourceNotFoundException.class)
     public ModelAndView notFound(ResourceNotFoundException ex) {
         return error(HttpStatus.NOT_FOUND, "error/404", ex.getMessage());

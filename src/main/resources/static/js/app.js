@@ -98,6 +98,15 @@
         apply();
     });
 
+    // ---------- Radio groups mirror their value into a hidden field (used by data-show-when) ----------
+    document.querySelectorAll('input[type="radio"][data-sync]').forEach(radio => radio.addEventListener('change', () => {
+        const target = document.getElementById(radio.dataset.sync);
+        if (target && radio.checked) {
+            target.value = radio.value;
+            target.dispatchEvent(new Event('change'));
+        }
+    }));
+
     // ---------- Show/hide fields based on another field's value ----------
     document.querySelectorAll('[data-show-when]').forEach(el => {
         const [id, values] = el.dataset.showWhen.split('=');
@@ -123,6 +132,57 @@
         const value = btn.dataset.markAll;
         document.querySelectorAll('input[type="radio"][value="' + value + '"]').forEach(r => { r.checked = true; });
     }));
+
+    // ---------- Rotating background images ----------
+    // <div class="ss-bg" data-bg-images='["/a.jpg","/b.webp"]' data-bg-interval="8"> with a first .ss-bg-layer
+    document.querySelectorAll('.ss-bg[data-bg-images]').forEach(box => {
+        let images;
+        try { images = JSON.parse(box.dataset.bgImages); } catch (e) { return; }
+        const base = box.dataset.bgBase || '';
+        const seconds = parseInt(box.dataset.bgInterval, 10) || 0;
+        if (!Array.isArray(images) || images.length < 2 || seconds <= 0) return;
+        const urls = images.map(u => (u.startsWith('/') ? base + u : u));
+        const first = box.querySelector('.ss-bg-layer');
+        const second = document.createElement('div');
+        second.className = 'ss-bg-layer';
+        box.insertBefore(second, first.nextSibling);
+        const layers = [first, second];
+        let current = 0, shown = 0, timer = null;
+
+        const dots = document.createElement('div');
+        dots.className = 'ss-bg-dots ss-no-print';
+        urls.forEach((_, i) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.setAttribute('aria-label', 'Show background ' + (i + 1));
+            b.addEventListener('click', () => { show(i); restart(); });
+            dots.appendChild(b);
+        });
+        box.appendChild(dots);
+        const markDot = () => dots.querySelectorAll('button').forEach((b, i) => b.classList.toggle('active', i === current));
+        markDot();
+
+        function show(index) {
+            if (index === current) return;
+            const url = urls[index];
+            const img = new Image();
+            img.onload = () => {   // swap only once the next image is loaded, so there is never a blank frame
+                const next = layers[1 - shown];
+                next.style.backgroundImage = 'url("' + url.replace(/"/g, '%22') + '")';
+                next.classList.add('is-visible');
+                layers[shown].classList.remove('is-visible');
+                shown = 1 - shown;
+                current = index;
+                markDot();
+            };
+            img.src = url;
+        }
+        function restart() {
+            clearInterval(timer);
+            timer = setInterval(() => { if (!document.hidden) show((current + 1) % urls.length); }, seconds * 1000);
+        }
+        restart();
+    });
 
     // ---------- Print ----------
     document.querySelectorAll('[data-print]').forEach(b => b.addEventListener('click', () => window.print()));

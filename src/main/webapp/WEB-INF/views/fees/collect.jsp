@@ -7,7 +7,7 @@
     <div class="col-lg-7">
         <div class="card mb-3">
             <div class="card-body d-flex align-items-center gap-3">
-                <img src="<c:url value='${not empty student.photoUrl ? student.photoUrl : "/images/student-placeholder.svg"}'/>" alt="" width="64" height="64" class="rounded-circle">
+                <img src="<c:url value='${not empty student.photoUrl ? student.photoUrl : branding.studentPlaceholderUrl}'/>" alt="" width="64" height="64" class="rounded-circle">
                 <div>
                     <h5 class="mb-0"><c:out value="${student.fullName}"/></h5>
                     <div class="text-secondary"><c:out value="${student.admissionNo}"/> &middot; <c:out value="${student.section.displayName}"/>

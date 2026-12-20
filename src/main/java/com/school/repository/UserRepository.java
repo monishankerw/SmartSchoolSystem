@@ -29,7 +29,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("select distinct u from User u join u.roles r where r.name in :roles and u.enabled = true")
     List<User> findActiveByRoleNames(@Param("roles") List<String> roles);
 
-    @Modifying
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update User u set u.lastLoginAt = :at where u.id = :id")
     int updateLastLogin(@Param("id") Long id, @Param("at") LocalDateTime at);
 }

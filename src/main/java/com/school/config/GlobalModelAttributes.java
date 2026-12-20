@@ -3,7 +3,9 @@ package com.school.config;
 import com.school.entity.AcademicYear;
 import com.school.entity.School;
 import com.school.security.SecurityUser;
+import com.school.dto.BrandingView;
 import com.school.service.AcademicYearService;
+import com.school.service.BrandingService;
 import com.school.service.NotificationService;
 import com.school.service.SchoolService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -17,12 +19,20 @@ public class GlobalModelAttributes {
     private final SchoolService schoolService;
     private final AcademicYearService academicYearService;
     private final NotificationService notificationService;
+    private final BrandingService brandingService;
 
     public GlobalModelAttributes(SchoolService schoolService, AcademicYearService academicYearService,
-                                 NotificationService notificationService) {
+                                 NotificationService notificationService, BrandingService brandingService) {
         this.schoolService = schoolService;
         this.academicYearService = academicYearService;
         this.notificationService = notificationService;
+        this.brandingService = brandingService;
+    }
+
+    /** Logo, favicon, placeholder and rotating background images for the layout. */
+    @ModelAttribute("branding")
+    public BrandingView branding() {
+        return brandingService.current();
     }
 
     @ModelAttribute("school")

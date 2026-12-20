@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Sign in | SmartSchool ERP</title>
-    <link rel="icon" type="image/svg+xml" href="<c:url value='/images/favicon.svg'/>">
+    <link rel="icon" href="<c:url value='${branding.faviconUrl}'/>">
     <script src="<c:url value='/js/theme.js'/>"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
@@ -15,9 +15,11 @@
 </head>
 <body>
 <div class="ss-login">
-    <section class="ss-login-art">
+    <section class="ss-login-art ss-bg" data-bg-images="<c:out value='${branding.loginBackgroundsJson}'/>"
+             data-bg-interval="${branding.rotationSeconds}" data-bg-base="${pageContext.request.contextPath}">
+        <div class="ss-bg-layer is-visible" style="background-image:url('<c:url value='${branding.firstLoginBackground}'/>')"></div>
         <div class="d-flex align-items-center gap-3">
-            <img src="<c:url value='/images/logo.svg'/>" alt="" width="48" height="48">
+            <img src="<c:url value='${branding.logoUrl}'/>" alt="" width="48" height="48">
             <span class="fs-4 fw-bold">SmartSchool ERP</span>
         </div>
         <div>
@@ -35,7 +37,7 @@
     <section class="ss-login-form">
         <div class="ss-login-card">
             <div class="text-center mb-4">
-                <img src="<c:url value='/images/logo.svg'/>" alt="SmartSchool" width="56" height="56" class="mb-3 d-lg-none">
+                <img src="<c:url value='${branding.logoUrl}'/>" alt="SmartSchool" width="56" height="56" class="mb-3 d-lg-none">
                 <h2 class="fw-bold mb-1">Welcome back</h2>
                 <p class="text-secondary">Sign in to continue to your dashboard</p>
             </div>
@@ -43,6 +45,18 @@
                 <div class="alert alert-danger d-flex align-items-center" role="alert">
                     <i class="bi bi-exclamation-triangle me-2"></i>Invalid username or password, or the account is disabled.
                 </div>
+            </c:if>
+            <c:if test="${setupRequired}">
+                <div class="alert alert-warning" role="status">
+                    <i class="bi bi-tools me-2"></i><strong>First run:</strong> no accounts exist yet.
+                    <a href="<c:url value='/setup'/>" class="alert-link">Create the first administrator</a>.
+                </div>
+            </c:if>
+            <c:if test="${param.setup != null}">
+                <div class="alert alert-success" role="status"><i class="bi bi-check-circle me-2"></i>Administrator created. Sign in to continue.</div>
+            </c:if>
+            <c:if test="${param.registered != null}">
+                <div class="alert alert-success" role="status"><i class="bi bi-check-circle me-2"></i>Your account has been created. You can sign in now.</div>
             </c:if>
             <c:if test="${param.logout != null}">
                 <div class="alert alert-success" role="status"><i class="bi bi-check-circle me-2"></i>You have been signed out.</div>
@@ -72,7 +86,9 @@
                     Sign in <i class="bi bi-arrow-right ms-1"></i>
                 </button>
             </form>
-            <p class="text-center text-secondary small mt-4 mb-0">Forgot your password? Contact the school office.</p>
+            <p class="text-center small mt-4 mb-1">Parent or student without a login?
+                <a href="<c:url value='/register'/>" class="fw-semibold">Create your account</a></p>
+            <p class="text-center text-secondary small mb-0">Forgot your password? Contact the school office.</p>
         </div>
     </section>
 </div>

@@ -53,6 +53,18 @@ public class School extends BaseEntity {
     @Column(length = 255)
     private String logoUrl;
 
+    /** Seconds between automatic background image changes; 0 disables rotation. */
+    @Column(nullable = false)
+    private Integer backgroundRotationSeconds = 8;
+
+    public Integer getBackgroundRotationSeconds() {
+        return backgroundRotationSeconds;
+    }
+
+    public void setBackgroundRotationSeconds(Integer backgroundRotationSeconds) {
+        this.backgroundRotationSeconds = backgroundRotationSeconds;
+    }
+
     public String getName() {
         return name;
     }

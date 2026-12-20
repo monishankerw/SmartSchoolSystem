@@ -10,6 +10,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -87,6 +88,17 @@ class SecurityIT {
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(header().string("X-Frame-Options", "SAMEORIGIN"))
                 .andExpect(header().exists("Content-Security-Policy"));
+    }
+
+    @Test
+    void getLogoutIsHarmlessAndNotRememberedAsLoginTarget() throws Exception {
+        mvc.perform(get("/logout")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    void accessDeniedPageAnswers403ForAnyMethod() throws Exception {
+        mvc.perform(post("/access-denied").with(csrf()).with(user("t").roles("TEACHER"))).andExpect(status().isForbidden());
+        mvc.perform(get("/access-denied").with(user("t").roles("TEACHER"))).andExpect(status().isForbidden());
     }
 
     @Test

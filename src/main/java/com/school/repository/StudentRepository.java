@@ -55,6 +55,11 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
 
     boolean existsByAdmissionNoIgnoreCase(String admissionNo);
 
+    /** Locks the student row so two simultaneous registrations cannot both link an account. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from Student s left join fetch s.parent where lower(s.admissionNo) = lower(:admissionNo)")
+    Optional<Student> findByAdmissionNoForUpdate(@Param("admissionNo") String admissionNo);
+
     boolean existsBySectionIdAndRollNumber(Long sectionId, Integer rollNumber);
 
     boolean existsBySectionIdAndRollNumberAndIdNot(Long sectionId, Integer rollNumber, Long id);

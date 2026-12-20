@@ -2,6 +2,9 @@ package com.school.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -13,6 +16,12 @@ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWrite
 import jakarta.servlet.DispatcherType;
 
 /**
+ * Two filter chains:
+ * <ul>
+ *   <li>{@code /api/**}: stateless REST API secured with JWT bearer tokens (no session, no CSRF because no cookies
+ *   are used for authentication).</li>
+ *   <li>everything else: the JSP web application with session-based form login and CSRF protection.</li>
+ * </ul>
  * URL-level authorization. Fine-grained rules are also enforced with {@code @PreAuthorize} on controllers
  * and with ownership checks in the portal service (parents only see their own children).
  */
@@ -29,12 +38,37 @@ public class SecurityConfig {
     }
 
     @Bean
+    @Order(1)
+    public SecurityFilterChain apiSecurityFilterChain(HttpSecurity http, JwtUserAuthenticationConverter jwtConverter,
+                                                      ApiAuthenticationEntryPoint apiErrors) throws Exception {
+        http
+            .securityMatcher("/api/**")
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register", "/api/auth/refresh",
+                        "/api/auth/setup").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/branding").permitAll()
+                .anyRequest().authenticated())
+            .csrf(csrf -> csrf.disable())
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .oauth2ResourceServer(oauth -> oauth
+                .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtConverter))
+                .authenticationEntryPoint(apiErrors)
+                .accessDeniedHandler(apiErrors))
+            .exceptionHandling(ex -> ex.authenticationEntryPoint(apiErrors).accessDeniedHandler(apiErrors))
+            .headers(headers -> headers
+                .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'")));
+        return http.build();
+    }
+
+    @Bean
+    @Order(2)
     public SecurityFilterChain securityFilterChain(HttpSecurity http, LoginSuccessHandler successHandler) throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR, DispatcherType.INCLUDE).permitAll()
-                .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico", "/login", "/error",
+                .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico", "/login", "/register", "/setup", "/error", "/media/**",
                         "/actuator/health", "/actuator/health/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/logout").permitAll()
                 .requestMatchers("/portal/**").hasAnyRole("STUDENT", "PARENT")
                 .requestMatchers("/admin/**", "/users/**", "/settings/**", "/audit/**").hasRole("ADMIN")
                 .requestMatchers("/fees/**").hasAnyRole("ADMIN", "PRINCIPAL", "ACCOUNTANT")

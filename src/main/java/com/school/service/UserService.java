@@ -11,6 +11,7 @@ import com.school.exception.ResourceNotFoundException;
 import com.school.repository.RoleRepository;
 import com.school.repository.UserRepository;
 import com.school.security.CurrentUserService;
+import com.school.security.PasswordPolicy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -24,8 +25,6 @@ import java.util.Objects;
 
 @Service
 public class UserService {
-
-    private static final int MIN_PASSWORD = 8;
 
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
@@ -84,10 +83,10 @@ public class UserService {
 
         if (creating) {
             user.setUsername(username);
-            requireStrongPassword(form.getPassword());
+            PasswordPolicy.require(form.getPassword());
             user.setPassword(passwordEncoder.encode(form.getPassword()));
         } else if (StringUtils.hasText(form.getPassword())) {
-            requireStrongPassword(form.getPassword());
+            PasswordPolicy.require(form.getPassword());
             user.setPassword(passwordEncoder.encode(form.getPassword()));
         }
         user.setFullName(form.getFullName().trim());
@@ -144,6 +143,30 @@ public class UserService {
         auditService.log(user.isEnabled() ? "ENABLE" : "DISABLE", "User", id, user.getUsername());
     }
 
+    /** Creates a self-registered portal account with the user's chosen username and password. */
+    @Transactional
+    public User createSelfRegisteredAccount(String username, String fullName, String email, RoleName role, String password) {
+        String name = username.trim();
+        if (userRepository.existsByUsernameIgnoreCase(name)) {
+            throw new DuplicateResourceException("Username '" + name + "' is already taken.");
+        }
+        String mail = StringUtils.hasText(email) ? email.trim() : null;
+        if (mail != null && userRepository.existsByEmailIgnoreCase(mail)) {
+            throw new DuplicateResourceException("This email address is already used by another account.");
+        }
+        PasswordPolicy.require(password);
+        Role r = roleRepository.findByName(role.authority())
+                .orElseThrow(() -> new IllegalStateException("Missing role " + role));
+        User user = new User();
+        user.setUsername(name);
+        user.setFullName(fullName);
+        user.setEmail(mail);
+        user.setPassword(passwordEncoder.encode(password));
+        user.setEnabled(true);
+        user.setRoles(new HashSet<>(List.of(r)));
+        return userRepository.save(user);
+    }
+
     private String uniqueUsername(String preferred) {
         String base = preferred.toLowerCase().replaceAll("[^a-z0-9._-]", "");
         if (base.length() < 3) {
@@ -155,12 +178,5 @@ public class UserService {
             candidate = base + i++;
         }
         return candidate;
-    }
-
-    private void requireStrongPassword(String password) {
-        if (password == null || password.length() < MIN_PASSWORD
-                || !password.matches(".*[A-Za-z].*") || !password.matches(".*\\d.*")) {
-            throw new BusinessException("Password must be at least 8 characters and contain letters and digits.");
-        }
     }
 }

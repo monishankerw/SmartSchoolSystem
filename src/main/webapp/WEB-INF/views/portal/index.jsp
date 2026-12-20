@@ -2,7 +2,9 @@
 <c:set var="pageTitle" value="My portal"/>
 <c:set var="activeMenu" value="portal"/>
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
-<div class="ss-hero mb-4">
+<div class="ss-hero ss-bg mb-4" data-bg-images="<c:out value='${branding.dashboardBackgroundsJson}'/>"
+     data-bg-interval="${branding.rotationSeconds}" data-bg-base="${pageContext.request.contextPath}">
+    <div class="ss-bg-layer is-visible" style="background-image:url('<c:url value='${branding.firstDashboardBackground}'/>')"></div>
     <h2>Hello, <c:out value="${currentUser.fullName}"/></h2>
     <p><c:out value="${school.name}"/> &middot; Academic year <c:out value="${currentYear.name}"/></p>
 </div>
@@ -13,7 +15,7 @@
     <c:set var="s" value="${card.student}"/>
     <div class="card mb-4">
         <div class="card-header d-flex align-items-center gap-3">
-            <img src="<c:url value='${not empty s.photoUrl ? s.photoUrl : "/images/student-placeholder.svg"}'/>" alt="" width="40" height="40" class="rounded-circle">
+            <img src="<c:url value='${not empty s.photoUrl ? s.photoUrl : branding.studentPlaceholderUrl}'/>" alt="" width="40" height="40" class="rounded-circle">
             <div><div class="fw-semibold"><c:out value="${s.fullName}"/></div>
                 <div class="small text-secondary"><c:out value="${s.section.displayName}"/> &middot; <c:out value="${s.admissionNo}"/></div></div>
         </div>

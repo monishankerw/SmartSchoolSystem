@@ -14,7 +14,7 @@
 <div class="card mx-auto" style="max-width:780px">
     <div class="card-body p-4">
         <div class="text-center border-bottom pb-3 mb-3">
-            <img src="<c:url value='/images/logo.svg'/>" alt="" width="48" height="48">
+            <img src="<c:url value='${branding.logoUrl}'/>" alt="" width="48" height="48">
             <h4 class="mb-0 mt-2"><c:out value="${school.name}"/></h4>
             <div class="small text-secondary"><c:out value="${school.address}"/> <c:out value="${school.city}"/></div>
             <h5 class="mt-3 mb-0 text-primary">FEE RECEIPT <c:if test="${p.status == 'CANCELLED'}"><span class="badge text-bg-danger">CANCELLED</span></c:if></h5>

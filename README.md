@@ -8,7 +8,7 @@ Bootstrap 5, Chart.js, OpenPDF and Apache POI**, packaged as an executable **WAR
 
 | Module | What it does |
 |--------|--------------|
-| Login & roles | Form login, BCrypt (cost 12), 7 roles (Admin, Principal, Teacher, Student, Parent, Accountant, Librarian), URL + method-level authorization, session-fixation protection, CSRF, CSP and security headers |
+| Login & roles | Web form login (sessions) **and a stateless JWT REST API**, parent/student self-registration, BCrypt (cost 12), 7 roles (Admin, Principal, Teacher, Student, Parent, Accountant, Librarian), URL + method-level authorization, session-fixation protection, CSRF, CSP and security headers |
 | Students | Admission with auto admission/roll numbers, sibling detection by parent mobile, section capacity checks, search / filter / sort / pagination, profile, Excel export, portal-login creation |
 | Teachers & employees | Staff records, teacher profiles, class-teacher sections, timetable per teacher, login creation |
 | Classes, sections, subjects | Class levels, sections with class teacher and capacity, subjects per class with max/pass marks |
@@ -21,6 +21,7 @@ Bootstrap 5, Chart.js, OpenPDF and Apache POI**, packaged as an executable **WAR
 | Salary | Salary structure (earnings/deductions), monthly payroll with attendance-based proration, one payment per employee per month, PDF payslips |
 | Notices & notifications | Audience-targeted notice board, in-app notifications (bell) |
 | Parent & student portals | Attendance, results & report cards, fees & receipts, timetable, library – with strict ownership checks |
+| Branding & images | Upload/replace every image (login & dashboard backgrounds, logo, favicon, student placeholder, student photos) via REST API or Settings page; backgrounds rotate automatically |
 | Dashboard | KPI cards, monthly fee collection, attendance trend, class strength, gender ratio, notices |
 | Administration | Users & roles, school profile, academic years, audit log of every change and login |
 
@@ -116,6 +117,136 @@ Runs on in-memory H2 with demo data at http://localhost:8090 (admin / Admin@1234
 mvn spring-boot:test-run -Dspring-boot.run.main-class=com.school.LocalDevApplication
 ```
 
+## Authentication: web login, JWT API and registration
+
+The application has two independent Spring Security filter chains:
+
+| | Web application (JSP) | REST API `/api/**` |
+|---|---|---|
+| Authentication | Form login, HTTP session (cookie) | `Authorization: Bearer <JWT>` |
+| State | Session, 30 min idle timeout | Stateless, no session or cookie |
+| CSRF | Required on every form | Not needed (no cookies) |
+| Errors | Redirect to login / error pages | JSON (`application/problem+json`) |
+
+Tokens are signed with HMAC-SHA256 (`JWT_SECRET`) using Spring Security's OAuth2 resource-server support.
+Access tokens last 30 minutes, refresh tokens 7 days (configurable). On every API request the user is reloaded,
+so disabling an account or changing its roles takes effect immediately. A refresh token cannot be used as an access
+token and vice versa.
+
+### First run: creating the first administrator
+If `APP_ADMIN_PASSWORD` is not set, the database starts with **no accounts**. The login page then shows
+*"Create the first administrator"*, and the server log prints a one-time setup code:
+
+```
+  No user accounts exist yet.
+  Open /setup in the browser (or POST /api/auth/setup) and enter this one-time setup code ...
+      7K3Q-M9XA-P2RW
+```
+
+Enter it on **/setup** (or `POST /api/auth/setup` with `setupCode`, `fullName`, `username`, `password`,
+`confirmPassword`). Setup closes for good as soon as any account exists.
+
+### Self-registration (parents and students)
+Staff accounts are created by the administrator. Parents and students of admitted pupils can create their own
+portal login on **/register** or via the API, after verifying details the school already holds:
+
+* **Parent**: admission number + the mobile number registered with the school
+* **Student**: admission number + date of birth
+
+Registration only works for students who are already admitted (Students → New admission), so on an empty
+database every attempt is rejected. The same error is returned for an unknown admission number and for wrong
+details; the real reason ("admission number not found", "mobile number does not match"...) is written to the
+server log and to Admin → Audit logs (`REGISTER_REJECTED`), an existing account is never
+overwritten, every registration is audited and administrators are notified. Disable with
+`APP_REGISTRATION_ENABLED=false`.
+
+### API endpoints
+
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| POST | `/api/auth/setup` | public, first run only | Create the first administrator with the setup code |
+| POST | `/api/auth/register` | public | Create a parent/student account → `201` user |
+| POST | `/api/auth/login` | public | Username + password → access + refresh token |
+| POST | `/api/auth/refresh` | public (refresh token) | New token pair |
+| GET | `/api/auth/me` | Bearer | Current user |
+
+```bash
+# Register a parent account
+curl -X POST http://localhost:8080/api/auth/register -H 'Content-Type: application/json' -d '{
+  "accountType": "PARENT", "admissionNo": "ADM202600003", "parentPhone": "9876500003",
+  "username": "harpreet", "password": "Family2026", "confirmPassword": "Family2026"}'
+
+# Log in
+curl -X POST http://localhost:8080/api/auth/login -H 'Content-Type: application/json' \
+     -d '{"username":"harpreet","password":"Family2026"}'
+# -> {"accessToken":"eyJ...","refreshToken":"eyJ...","tokenType":"Bearer","expiresIn":1800,"username":"harpreet","roles":["ROLE_PARENT"]}
+
+# Call a protected endpoint
+curl http://localhost:8080/api/auth/me -H "Authorization: Bearer $ACCESS_TOKEN"
+
+# Refresh
+curl -X POST http://localhost:8080/api/auth/refresh -H 'Content-Type: application/json' \
+     -d "{\"refreshToken\":\"$REFRESH_TOKEN\"}"
+```
+
+New API controllers go in `com.school.api` and are protected automatically; use `@PreAuthorize("hasRole('...')")`
+for role rules. `@AuthenticationPrincipal SecurityUser` works the same as in the web controllers.
+
+## Images, branding and rotating backgrounds
+
+Every image the UI shows is replaceable without redeploying. Uploads are stored in the database (included in
+backups, no shared disk needed) and served from `/media/{random-key}/{name}`.
+
+| Slot | Used for | Images | Default |
+|------|----------|--------|---------|
+| `LOGIN_BACKGROUND` | Login and registration page | several, rotate | `/images/campus-photo.webp` |
+| `DASHBOARD_BACKGROUND` | Dashboard and portal banner | several, rotate | `/images/campus-photo.webp` |
+| `LOGO` | Sidebar, login, receipts | one | `/images/logo.svg` |
+| `FAVICON` | Browser tab | one | `/images/favicon.svg` |
+| `STUDENT_PLACEHOLDER` | Students without a photo | one | `/images/student-placeholder.svg` |
+| `STUDENT_PHOTO` | Individual student photos (sign-in required to view) | one per student | – |
+
+When a background slot has more than one active image the page cross-fades to the next one every
+*N* seconds (default 8, `0` = off), preloading the next image first and pausing while the tab is hidden.
+Uploading a new logo/favicon/placeholder replaces the current one; older uploads stay as hidden history and can be
+re-activated. Hiding every upload of a slot falls back to the built-in default.
+
+Uploads are checked by their actual content (PNG, JPEG, WebP, GIF only; SVG is refused because it can carry
+scripts), size (backgrounds 5 MB, logo/placeholder 1 MB, favicon 512 KB, student photo 2 MB) and dimensions
+(backgrounds at least 800 px wide). Served images carry `nosniff` and a sandbox CSP.
+
+**Web UI:** Settings → *Branding & images* (administrators). Student photos: *Photo* button on the student profile.
+
+**API** (Bearer token):
+
+| Method | Path | Role | Purpose |
+|--------|------|------|---------|
+| GET | `/api/branding` | public | Images currently used by each page + rotation interval |
+| GET | `/api/media/slots` | ADMIN | Slots, defaults, single/multiple |
+| GET | `/api/media?slot=` | ADMIN | Uploaded branding images |
+| POST | `/api/media` | ADMIN | Upload (multipart `file`, `slot`, optional `altText`) |
+| PATCH | `/api/media/{id}` | ADMIN | `{"active": true, "sortOrder": 10, "altText": "..."}` |
+| DELETE | `/api/media/{id}` | ADMIN | Delete an image |
+| PUT | `/api/branding/rotation` | ADMIN | `{"seconds": 8}` (0 = off, 3–3600) |
+| POST | `/api/students/{id}/photo` | ADMIN, PRINCIPAL | Upload/replace a student photo (multipart `file`) |
+| DELETE | `/api/students/{id}/photo` | ADMIN, PRINCIPAL | Remove a student photo |
+
+```bash
+TOKEN=$(curl -s -X POST http://localhost:8080/api/auth/login -H 'Content-Type: application/json' \
+        -d '{"username":"admin","password":"..."}' | jq -r .accessToken)
+
+# Add another login background (they rotate)
+curl -X POST http://localhost:8080/api/media -H "Authorization: Bearer $TOKEN" \
+     -F slot=LOGIN_BACKGROUND -F file=@sports-day.jpg -F altText="Sports day"
+
+# Replace the logo
+curl -X POST http://localhost:8080/api/media -H "Authorization: Bearer $TOKEN" -F slot=LOGO -F file=@logo.png
+
+# Change backgrounds every 10 seconds
+curl -X PUT http://localhost:8080/api/branding/rotation -H "Authorization: Bearer $TOKEN" \
+     -H 'Content-Type: application/json' -d '{"seconds":10}'
+```
+
 ## Configuration (environment variables)
 
 | Variable | Default | Purpose |
@@ -125,6 +256,9 @@ mvn spring-boot:test-run -Dspring-boot.run.main-class=com.school.LocalDevApplica
 | `APP_ADMIN_USERNAME` / `APP_ADMIN_PASSWORD` / `APP_ADMIN_EMAIL` | `admin` / – / – | First admin, created only if no users exist |
 | `SPRING_PROFILES_ACTIVE` | – | `demo` loads sample data |
 | `APP_DEMO_USERS` / `APP_DEMO_PASSWORD` | `false` / – | Demo logins for each role |
+| `JWT_SECRET` | random per start (warning logged) | API token signing key, ≥ 32 bytes; **required in production** |
+| `JWT_ACCESS_MINUTES` / `JWT_REFRESH_DAYS` | 30 / 7 | Token lifetimes |
+| `APP_REGISTRATION_ENABLED` | `true` | Parent/student self-registration |
 | `COOKIE_SECURE` | `false` | Set `true` behind HTTPS |
 | `JPA_DDL_AUTO` | `validate` | Schema validation mode |
 | `LIBRARY_LOAN_DAYS`, `LIBRARY_FINE_PER_DAY`, `LIBRARY_MAX_BOOKS` | 14, 2.00, 3 | Library rules |
@@ -150,6 +284,10 @@ mvn clean verify
 * Fee integrity: idempotency key per form (unique), pessimistic lock on the student row, unique transaction
   reference per payment mode, DB check constraints, cancellations instead of deletes, full audit trail.
 * Sessions: HttpOnly + SameSite cookies, session-fixation protection, 30 min timeout.
+* JWT: HS256 with a ≥ 32-byte key, issuer/expiry/token-type validation, user re-checked on every request,
+  failed API logins audited. Logout is client-side (discard tokens); refresh tokens are rotated but not stored, so a
+  stolen refresh token stays valid until it expires unless the account is disabled.
+* Static assets use content-hashed URLs, so long browser caching never serves stale JavaScript after an upgrade.
 
 ## Deployment
 

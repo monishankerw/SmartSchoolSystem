@@ -3,7 +3,9 @@
 <c:set var="activeMenu" value="dashboard"/>
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
 
-<div class="ss-hero mb-4">
+<div class="ss-hero ss-bg mb-4" data-bg-images="<c:out value='${branding.dashboardBackgroundsJson}'/>"
+     data-bg-interval="${branding.rotationSeconds}" data-bg-base="${pageContext.request.contextPath}">
+    <div class="ss-bg-layer is-visible" style="background-image:url('<c:url value='${branding.firstDashboardBackground}'/>')"></div>
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
         <div>
             <h2>Welcome, <c:out value="${currentUser.fullName}"/></h2>

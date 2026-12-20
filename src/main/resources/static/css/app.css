@@ -85,7 +85,7 @@ body.ss-collapsed .ss-nav .nav-link { justify-content: center; }
 
 .ss-hero {
     border-radius: var(--ss-radius); color: #fff; padding: 1.6rem 1.75rem; position: relative; overflow: hidden;
-    background: linear-gradient(120deg, rgba(30, 64, 175, .95), rgba(124, 58, 237, .88)), url("../images/campus.svg") center/cover;
+    background: linear-gradient(120deg, rgba(30, 64, 175, .95), rgba(124, 58, 237, .88));
 }
 .ss-hero h2 { font-weight: 700; margin-bottom: .25rem; }
 .ss-hero p { color: #dbeafe; margin: 0; }
@@ -127,10 +127,30 @@ body.ss-collapsed .ss-nav .nav-link { justify-content: center; }
 .ss-timetable td { min-width: 120px; height: 72px; }
 .ss-timetable .ss-slot { background: rgba(37, 99, 235, .08); border-left: 3px solid var(--ss-primary); border-radius: 6px; padding: .35rem .5rem; font-size: .82rem; }
 
+/* ---------- Rotating background images (managed under Settings > Branding & images) ---------- */
+.ss-bg { position: relative; overflow: hidden; isolation: isolate; background-color: #1e293b; }
+.ss-bg-layer {
+    position: absolute; inset: 0; z-index: -2; opacity: 0;
+    background-size: cover; background-position: center; background-repeat: no-repeat;
+    transition: opacity 1.4s ease-in-out, transform 9s ease-out; transform: scale(1.04);
+}
+.ss-bg-layer.is-visible { opacity: 1; transform: scale(1); }
+.ss-bg::before { content: ""; position: absolute; inset: 0; z-index: -1; }
+.ss-hero.ss-bg { background: #1e293b; }
+.ss-hero.ss-bg::before { background: linear-gradient(110deg, rgba(30, 64, 175, .88) 0%, rgba(30, 64, 175, .62) 45%, rgba(124, 58, 237, .35) 100%); }
+.ss-login-art.ss-bg { background: #0f172a; }
+.ss-login-art.ss-bg::before { background: linear-gradient(160deg, rgba(15, 23, 42, .78) 0%, rgba(15, 23, 42, .45) 50%, rgba(30, 64, 175, .70) 100%); }
+.ss-bg-dots { position: absolute; right: 1rem; bottom: .8rem; display: flex; gap: .35rem; z-index: 1; }
+.ss-bg-dots button { width: 8px; height: 8px; border-radius: 50%; border: 0; padding: 0; background: rgba(255, 255, 255, .45); }
+.ss-bg-dots button.active { background: #fff; }
+@media (prefers-reduced-motion: reduce) { .ss-bg-layer { transition: none; transform: none; } }
+.ss-media-thumb { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; background: #e2e8f0; }
+.ss-media-thumb.square { aspect-ratio: 1; object-fit: contain; padding: .5rem; }
+
 /* ---------- Login ---------- */
 .ss-login { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; }
 .ss-login-art {
-    background: linear-gradient(140deg, rgba(15, 23, 42, .85), rgba(37, 99, 235, .75)), url("../images/campus.svg") center/cover;
+    background: linear-gradient(140deg, rgba(15, 23, 42, .85), rgba(37, 99, 235, .75));
     color: #fff; padding: 3rem; display: flex; flex-direction: column; justify-content: space-between;
 }
 .ss-login-art h1 { font-weight: 800; font-size: 2.4rem; }

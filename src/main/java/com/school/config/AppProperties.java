@@ -10,6 +10,70 @@ public class AppProperties {
 
     private final Bootstrap bootstrap = new Bootstrap();
     private final Library library = new Library();
+    private final Jwt jwt = new Jwt();
+    private final Registration registration = new Registration();
+
+    public Jwt getJwt() {
+        return jwt;
+    }
+
+    public Registration getRegistration() {
+        return registration;
+    }
+
+    /** JSON Web Token settings for the REST API. */
+    public static class Jwt {
+        /** HMAC-SHA256 key, at least 32 bytes (env JWT_SECRET). A random key is generated when empty. */
+        private String secret;
+        private String issuer = "smartschool-erp";
+        private long accessTokenMinutes = 30;
+        private long refreshTokenDays = 7;
+
+        public String getSecret() {
+            return secret;
+        }
+
+        public void setSecret(String secret) {
+            this.secret = secret;
+        }
+
+        public String getIssuer() {
+            return issuer;
+        }
+
+        public void setIssuer(String issuer) {
+            this.issuer = issuer;
+        }
+
+        public long getAccessTokenMinutes() {
+            return accessTokenMinutes;
+        }
+
+        public void setAccessTokenMinutes(long accessTokenMinutes) {
+            this.accessTokenMinutes = accessTokenMinutes;
+        }
+
+        public long getRefreshTokenDays() {
+            return refreshTokenDays;
+        }
+
+        public void setRefreshTokenDays(long refreshTokenDays) {
+            this.refreshTokenDays = refreshTokenDays;
+        }
+    }
+
+    /** Self-registration of parent and student portal accounts. */
+    public static class Registration {
+        private boolean enabled = true;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+    }
 
     public Bootstrap getBootstrap() {
         return bootstrap;

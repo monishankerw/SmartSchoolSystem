@@ -56,7 +56,7 @@
                         <td class="fw-semibold"><c:out value="${s.admissionNo}"/></td>
                         <td>
                             <div class="ss-person">
-                                <img src="<c:url value='${not empty s.photoUrl ? s.photoUrl : "/images/student-placeholder.svg"}'/>" alt="">
+                                <img src="<c:url value='${not empty s.photoUrl ? s.photoUrl : branding.studentPlaceholderUrl}'/>" alt="">
                                 <div>
                                     <a href="<c:url value='/students/${s.id}'/>" class="fw-semibold text-decoration-none"><c:out value="${s.fullName}"/></a>
                                     <div class="small text-secondary"><c:out value="${s.gender}"/> &middot; DOB <c:out value="${s.dateOfBirth}"/></div>

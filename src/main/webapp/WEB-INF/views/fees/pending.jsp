@@ -21,7 +21,15 @@
                     <c:forEach var="c" items="${classes}"><option value="${c.id}" ${c.id == classId ? 'selected' : ''}><c:out value="${c.name}"/></option></c:forEach>
                 </select>
             </form>
+            <div class="d-flex gap-2">
+            <sec:authorize access="hasAnyRole('ADMIN','ACCOUNTANT')">
+                <form method="post" action="<c:url value='/fees/pending/remind'/>" data-confirm="Email a fee reminder to the parents listed here?">
+                    <sec:csrfInput/><c:if test="${not empty classId}"><input type="hidden" name="classId" value="${classId}"></c:if>
+                    <button class="btn btn-outline-primary" type="submit"><i class="bi bi-envelope me-1"></i>Email reminders</button>
+                </form>
+            </sec:authorize>
             <a class="btn btn-outline-success" href="<c:url value='/fees/pending/export'/>${empty classId ? '' : '?classId='.concat(classId)}"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+            </div>
         </div>
         <div class="table-responsive">
             <table class="table table-hover">

@@ -1,5 +1,6 @@
 package com.school.service;
 
+import com.school.email.EmailEvents;
 import com.school.dto.PayrollRow;
 import com.school.dto.SalaryComputation;
 import com.school.dto.SalaryPaymentForm;
@@ -66,11 +67,13 @@ public class SalaryService {
     private final CurrentUserService currentUserService;
     private final NotificationService notificationService;
     private final AuditService auditService;
+    private final EmailEvents emailEvents;
 
     public SalaryService(SalaryStructureRepository structureRepository, SalaryPaymentRepository paymentRepository,
                          EmployeeRepository employeeRepository, TeacherAttendanceRepository teacherAttendanceRepository,
                          CurrentUserService currentUserService, NotificationService notificationService,
-                         AuditService auditService) {
+                         AuditService auditService, EmailEvents emailEvents) {
+        this.emailEvents = emailEvents;
         this.structureRepository = structureRepository;
         this.paymentRepository = paymentRepository;
         this.employeeRepository = employeeRepository;
@@ -334,6 +337,7 @@ public class SalaryService {
         auditService.log("SALARY_PAYMENT", "SalaryPayment", payment.getId(), (repay ? "Re-paid " : "Paid ")
                 + ym + " salary to " + employee.getEmployeeCode() + ": net " + c.getNet() + " (" + paidDays + "/"
                 + workingDays + " days, " + form.getPaymentMode() + ")");
+        emailEvents.salarySlip(payment, employee);
         if (employee.getUser() != null) {
             notificationService.notify(employee.getUser(), "Salary credited",
                     "Your salary for " + ym + " (net Rs. " + c.getNet().toPlainString() + ") has been paid.", null);

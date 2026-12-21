@@ -1,5 +1,7 @@
 package com.school.service;
 
+import com.school.repository.UserRepository;
+import com.school.email.EmailEvents;
 import com.school.dto.NoticeForm;
 import com.school.entity.Notice;
 import com.school.entity.enums.NoticeAudience;
@@ -30,9 +32,13 @@ public class NoticeService {
     private final CurrentUserService currentUserService;
     private final NotificationService notificationService;
     private final AuditService auditService;
+    private final EmailEvents emailEvents;
+    private final com.school.repository.UserRepository userRepository;
 
     public NoticeService(NoticeRepository repository, CurrentUserService currentUserService,
-                         NotificationService notificationService, AuditService auditService) {
+                         NotificationService notificationService, AuditService auditService, EmailEvents emailEvents, com.school.repository.UserRepository userRepository) {
+        this.userRepository = userRepository;
+        this.emailEvents = emailEvents;
         this.repository = repository;
         this.currentUserService = currentUserService;
         this.notificationService = notificationService;
@@ -160,6 +166,8 @@ public class NoticeService {
         if (creating && form.isNotifyUsers() && !form.getPublishDate().isAfter(LocalDate.now())) {
             notificationService.notifyRoles("New notice: " + saved.getTitle(),
                     abbreviate(saved.getContent(), 200), "/notices/" + saved.getId(), rolesFor(saved.getAudience()));
+            emailEvents.announcement(saved, userRepository.findActiveByRoleNames(
+                    java.util.Arrays.stream(rolesFor(saved.getAudience())).map(RoleName::authority).toList()));
         }
         return saved;
     }

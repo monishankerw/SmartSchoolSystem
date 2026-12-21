@@ -55,6 +55,13 @@
             <c:if test="${param.setup != null}">
                 <div class="alert alert-success" role="status"><i class="bi bi-check-circle me-2"></i>Administrator created. Sign in to continue.</div>
             </c:if>
+            <c:if test="${param.trialEnded != null}">
+                <div class="alert alert-warning" role="alert"><i class="bi bi-lock me-2"></i>The free trial (10 logins) has ended.
+                    Please ask your school administrator to activate a subscription.</div>
+            </c:if>
+            <c:if test="${param.reset != null}">
+                <div class="alert alert-success" role="status"><i class="bi bi-check-circle me-2"></i>Your password has been changed. Sign in with the new password.</div>
+            </c:if>
             <c:if test="${param.registered != null}">
                 <div class="alert alert-success" role="status"><i class="bi bi-check-circle me-2"></i>Your account has been created. You can sign in now.</div>
             </c:if>
@@ -88,7 +95,7 @@
             </form>
             <p class="text-center small mt-4 mb-1">Parent or student without a login?
                 <a href="<c:url value='/register'/>" class="fw-semibold">Create your account</a></p>
-            <p class="text-center text-secondary small mb-0">Forgot your password? Contact the school office.</p>
+            <p class="text-center small mb-0"><a href="<c:url value='/forgot-password'/>">Forgot your password?</a></p>
         </div>
     </section>
 </div>

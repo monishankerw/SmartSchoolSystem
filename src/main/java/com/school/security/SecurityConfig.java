@@ -18,8 +18,9 @@ import jakarta.servlet.DispatcherType;
 /**
  * Two filter chains:
  * <ul>
- *   <li>{@code /api/**}: stateless REST API secured with JWT bearer tokens (no session, no CSRF because no cookies
- *   are used for authentication).</li>
+ *   <li>{@code /api/**}: REST API. External clients use JWT bearer tokens (stateless, no CSRF). The JSP pages call
+ *   the same API with the user's existing session cookie, and then a CSRF token is required
+ *   ({@link SessionCookieCsrfMatcher}). The API never creates sessions.</li>
  *   <li>everything else: the JSP web application with session-based form login and CSRF protection.</li>
  * </ul>
  * URL-level authorization. Fine-grained rules are also enforced with {@code @PreAuthorize} on controllers
@@ -45,11 +46,14 @@ public class SecurityConfig {
             .securityMatcher("/api/**")
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register", "/api/auth/refresh",
-                        "/api/auth/setup").permitAll()
+                        "/api/auth/setup", "/api/auth/forgot-password", "/api/auth/reset-password").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/branding").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/vendor/licenses").permitAll()   // checked by vendor token
                 .anyRequest().authenticated())
-            .csrf(csrf -> csrf.disable())
-            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            // Browser pages call the API with their session cookie (CSRF token required); JWT clients send a bearer
+            // token (no CSRF). The API never creates a session itself.
+            .csrf(csrf -> csrf.requireCsrfProtectionMatcher(new SessionCookieCsrfMatcher("JSESSIONID")))
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.NEVER))
             .oauth2ResourceServer(oauth -> oauth
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtConverter))
                 .authenticationEntryPoint(apiErrors)
@@ -66,11 +70,11 @@ public class SecurityConfig {
         http
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR, DispatcherType.INCLUDE).permitAll()
-                .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico", "/login", "/register", "/setup", "/error", "/media/**",
+                .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico", "/login", "/register", "/setup", "/forgot-password", "/reset-password", "/error", "/media/**",
                         "/actuator/health", "/actuator/health/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/logout").permitAll()
                 .requestMatchers("/portal/**").hasAnyRole("STUDENT", "PARENT")
-                .requestMatchers("/admin/**", "/users/**", "/settings/**", "/audit/**").hasRole("ADMIN")
+                .requestMatchers("/admin/**", "/users/**", "/settings/**", "/audit/**", "/email/**", "/subscription/**").hasRole("ADMIN")
                 .requestMatchers("/fees/**").hasAnyRole("ADMIN", "PRINCIPAL", "ACCOUNTANT")
                 .requestMatchers("/salary/**").hasAnyRole("ADMIN", "ACCOUNTANT")
                 .requestMatchers("/library/**").hasAnyRole("ADMIN", "PRINCIPAL", "LIBRARIAN")

@@ -37,6 +37,10 @@ import java.time.LocalDateTime;
  * JWT authentication API.
  * <pre>
  * POST /api/auth/setup     first run only: create the first administrator (setup code from the server log)
+ * POST /api/auth/forgot-password  {"usernameOrEmail"} emails a reset link (same answer for unknown users)
+ * POST /api/auth/reset-password   {"token","newPassword","confirmPassword"}
+ * POST /api/auth/otp/send         email verification code to the signed-in user
+ * POST /api/auth/otp/verify       {"code"} marks the email address verified
  * POST /api/auth/register  create a parent/student portal account (verified against admission records)
  * POST /api/auth/login     username + password -> access token (Bearer) + refresh token
  * POST /api/auth/refresh   refresh token -> new token pair (rotation)
@@ -54,11 +58,16 @@ public class AuthApiController {
     private final CurrentUserService currentUserService;
     private final AuditService auditService;
     private final SetupService setupService;
+    private final com.school.service.PasswordResetService passwordResetService;
+    private final com.school.service.OtpService otpService;
+    private final com.school.subscription.SubscriptionService subscriptionService;
 
     public AuthApiController(AuthenticationConfiguration authenticationConfiguration, JwtTokenService tokenService,
                              RegistrationService registrationService, UserRepository userRepository,
                              CurrentUserService currentUserService, AuditService auditService,
-                             SetupService setupService) throws Exception {
+                             SetupService setupService, com.school.service.PasswordResetService passwordResetService,
+                             com.school.service.OtpService otpService,
+                             com.school.subscription.SubscriptionService subscriptionService) throws Exception {
         this.authenticationManager = authenticationConfiguration.getAuthenticationManager();
         this.tokenService = tokenService;
         this.registrationService = registrationService;
@@ -66,6 +75,9 @@ public class AuthApiController {
         this.currentUserService = currentUserService;
         this.auditService = auditService;
         this.setupService = setupService;
+        this.passwordResetService = passwordResetService;
+        this.otpService = otpService;
+        this.subscriptionService = subscriptionService;
     }
 
     @PostMapping("/register")
@@ -81,6 +93,48 @@ public class AuthApiController {
         return toInfo(setupService.createFirstAdmin(form));
     }
 
+    /** Always 202 with the same message, whether or not the account exists (no user enumeration). */
+    @PostMapping("/forgot-password")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public java.util.Map<String, String> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request,
+                                                        jakarta.servlet.http.HttpServletRequest http) {
+        passwordResetService.requestReset(request.usernameOrEmail(), http.getRemoteAddr());
+        return java.util.Map.of("message", "If an account with an email address matches, a reset link has been sent.");
+    }
+
+    @PostMapping("/reset-password")
+    public java.util.Map<String, String> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        passwordResetService.resetPassword(request.token(), request.newPassword(), request.confirmPassword());
+        return java.util.Map.of("message", "Password changed. You can sign in now.");
+    }
+
+    @PostMapping("/otp/send")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public java.util.Map<String, String> sendOtp() {
+        otpService.sendEmailVerification();
+        return java.util.Map.of("message", "A verification code has been sent to your email address.");
+    }
+
+    @PostMapping("/otp/verify")
+    public UserInfoResponse verifyOtp(@Valid @RequestBody OtpVerifyRequest request) {
+        otpService.verifyEmail(request.code());
+        return toInfo(currentUserService.requireCurrentUser());
+    }
+
+    public record ForgotPasswordRequest(@jakarta.validation.constraints.NotBlank
+                                        @jakarta.validation.constraints.Size(max = 150) String usernameOrEmail) {
+    }
+
+    public record ResetPasswordRequest(@jakarta.validation.constraints.NotBlank String token,
+                                       @jakarta.validation.constraints.NotBlank String newPassword,
+                                       @jakarta.validation.constraints.NotBlank String confirmPassword) {
+    }
+
+    public record OtpVerifyRequest(@jakarta.validation.constraints.NotBlank
+                                   @jakarta.validation.constraints.Pattern(regexp = "^\\s*\\d{6}\\s*$",
+                                           message = "Enter the 6-digit code") String code) {
+    }
+
     @PostMapping("/login")
     @Transactional
     public TokenResponse login(@Valid @RequestBody LoginRequest request) {
@@ -93,6 +147,11 @@ public class AuthApiController {
             throw e;
         }
         SecurityUser user = (SecurityUser) auth.getPrincipal();
+        if (subscriptionService.recordLogin(user) != com.school.subscription.SubscriptionService.LoginDecision.ALLOWED) {
+            throw new com.school.exception.SubscriptionRequiredException(user.hasRole("ADMIN")
+                    ? "The free trial has ended. Sign in on the website and activate a subscription on the Subscription page."
+                    : "The free trial has ended. Ask your school administrator to activate a subscription.");
+        }
         userRepository.updateLastLogin(user.getId(), LocalDateTime.now());
         auditService.log("LOGIN", "User", user.getId(), "API login (JWT) by " + user.getUsername());
         return tokenService.issue(user);
@@ -110,7 +169,7 @@ public class AuthApiController {
     }
 
     private static UserInfoResponse toInfo(User u) {
-        return new UserInfoResponse(u.getId(), u.getUsername(), u.getFullName(), u.getEmail(),
+        return new UserInfoResponse(u.getId(), u.getUsername(), u.getFullName(), u.getEmail(), u.isEmailVerified(),
                 u.getRoles().stream().map(Role::getName).sorted().toList(), u.getLastLoginAt());
     }
 }

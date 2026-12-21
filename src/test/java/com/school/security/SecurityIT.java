@@ -78,7 +78,7 @@ class SecurityIT {
     @Test
     @WithMockUser(roles = "ADMIN")
     void postWithoutCsrfIsRejected() throws Exception {
-        mvc.perform(post("/academics/classes").param("name", "Class X").param("numericLevel", "5"))
+        mvc.perform(post("/users").param("username", "x").param("fullName", "X"))
                 .andExpect(status().isForbidden());
     }
 

@@ -1,5 +1,6 @@
 package com.school.service;
 
+import com.school.email.EmailEvents;
 import com.school.dto.AttendanceReportRow;
 import com.school.dto.AttendanceSheetForm;
 import com.school.dto.AttendanceSummary;
@@ -41,10 +42,12 @@ public class StudentAttendanceService {
     private final CurrentUserService currentUserService;
     private final NotificationService notificationService;
     private final AuditService auditService;
+    private final EmailEvents emailEvents;
 
     public StudentAttendanceService(StudentAttendanceRepository attendanceRepository, StudentRepository studentRepository,
                                     SectionRepository sectionRepository, CurrentUserService currentUserService,
-                                    NotificationService notificationService, AuditService auditService) {
+                                    NotificationService notificationService, AuditService auditService, EmailEvents emailEvents) {
+        this.emailEvents = emailEvents;
         this.attendanceRepository = attendanceRepository;
         this.studentRepository = studentRepository;
         this.sectionRepository = sectionRepository;
@@ -143,6 +146,7 @@ public class StudentAttendanceService {
         attendanceRepository.saveAll(toSave);
 
         for (Student s : newlyAbsent) {
+            emailEvents.studentAbsent(s, date);
             if (s.getParent() != null && s.getParent().getUser() != null) {
                 notificationService.notify(s.getParent().getUser(), "Absence: " + s.getFullName(),
                         s.getFullName() + " was marked absent on " + date.format(DISPLAY) + ".", "/portal/attendance");

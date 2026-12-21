@@ -9,6 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="_csrf" content="${_csrf.token}">
     <meta name="_csrf_header" content="${_csrf.headerName}">
+    <meta name="ctx" content="${pageContext.request.contextPath}">
     <title><c:out value="${pageTitle}"/> | <c:out value="${not empty school ? school.name : 'SmartSchool ERP'}"/></title>
     <link rel="icon" href="<c:url value='${branding.faviconUrl}'/>">
     <script src="<c:url value='/js/theme.js'/>"></script>
@@ -86,6 +87,8 @@
         <sec:authorize access="hasRole('ADMIN')">
             <div class="ss-nav-section">Administration</div>
             <a class="nav-link ${activeMenu == 'users' ? 'active' : ''}" href="<c:url value='/users'/>"><i class="bi bi-person-gear"></i><span>Users &amp; roles</span></a>
+            <a class="nav-link ${activeMenu == 'subscription' ? 'active' : ''}" href="<c:url value='/subscription'/>"><i class="bi bi-patch-check"></i><span>Subscription</span></a>
+            <a class="nav-link ${activeMenu == 'email' ? 'active' : ''}" href="<c:url value='/email'/>"><i class="bi bi-envelope-at"></i><span>Email</span></a>
             <a class="nav-link ${activeMenu == 'settings' ? 'active' : ''}" href="<c:url value='/settings'/>"><i class="bi bi-gear"></i><span>Settings</span></a>
             <a class="nav-link ${activeMenu == 'audit' ? 'active' : ''}" href="<c:url value='/audit'/>"><i class="bi bi-shield-check"></i><span>Audit logs</span></a>
         </sec:authorize>
@@ -129,3 +132,22 @@
         </div>
     </header>
     <main class="ss-content ss-fade-in">
+        <c:if test="${not empty subscription and subscription.enforced and activeMenu != 'subscription'}">
+            <c:choose>
+                <c:when test="${subscription.blocked}">
+                    <div class="alert alert-danger d-flex align-items-center ss-no-print"><i class="bi bi-lock me-2"></i>
+                        <span>${subscription.trial ? 'The free trial has ended.' : 'The subscription has expired.'} Users cannot sign in.</span>
+                        <a class="btn btn-sm btn-danger ms-auto" href="<c:url value='/subscription'/>">Activate now</a></div>
+                </c:when>
+                <c:when test="${subscription.trial and subscription.trialRemaining <= 3}">
+                    <div class="alert alert-warning d-flex align-items-center ss-no-print"><i class="bi bi-hourglass-split me-2"></i>
+                        <span>Free trial: only <strong><c:out value="${subscription.trialRemaining}"/></strong> of <c:out value="${subscription.trialLimit}"/> logins left.</span>
+                        <a class="btn btn-sm btn-warning ms-auto" href="<c:url value='/subscription'/>">Subscribe</a></div>
+                </c:when>
+                <c:when test="${subscription.paidActive and subscription.daysLeft <= 15}">
+                    <div class="alert alert-warning d-flex align-items-center ss-no-print"><i class="bi bi-calendar-x me-2"></i>
+                        <span>Your subscription expires in <strong><c:out value="${subscription.daysLeft}"/></strong> days.</span>
+                        <a class="btn btn-sm btn-warning ms-auto" href="<c:url value='/subscription'/>">Renew</a></div>
+                </c:when>
+            </c:choose>
+        </c:if>

@@ -90,6 +90,10 @@ public class UserService {
             user.setPassword(passwordEncoder.encode(form.getPassword()));
         }
         user.setFullName(form.getFullName().trim());
+        if (!java.util.Objects.equals(email == null ? null : email.toLowerCase(),
+                user.getEmail() == null ? null : user.getEmail().toLowerCase())) {
+            user.setEmailVerified(false);   // a new address must be verified again
+        }
         user.setEmail(email);
         user.setPhone(StringUtils.hasText(form.getPhone()) ? form.getPhone().trim() : null);
         user.setEnabled(form.isEnabled());

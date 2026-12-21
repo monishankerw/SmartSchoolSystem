@@ -4,6 +4,13 @@
 
     const body = document.body;
 
+    // ---------- Modals must be direct children of <body> ----------
+    // The page content is animated (transform), which creates a stacking context: a modal left inside it renders
+    // underneath Bootstrap's backdrop (dimmed and unusable). Moving every modal to <body> fixes this everywhere.
+    document.querySelectorAll('.modal').forEach(m => {
+        if (m.parentElement !== body) body.appendChild(m);
+    });
+
     // ---------- Sidebar ----------
     if (document.documentElement.classList.contains('ss-pre-collapsed')) {
         body.classList.add('ss-collapsed');
@@ -41,9 +48,21 @@
 
     // ---------- Confirmation dialog for destructive actions ----------
     const modalEl = document.getElementById('ssConfirmModal');
+    let confirmCallback = null;
     if (modalEl) {
         const modal = new bootstrap.Modal(modalEl);
         let pendingForm = null;
+        modalEl.addEventListener('hidden.bs.modal', () => {
+            if (confirmCallback) { confirmCallback(false); confirmCallback = null; }
+        });
+        window.SS = window.SS || {};
+        /** Promise-based confirm using the shared dialog: SS.confirm('Delete?').then(ok => ...) */
+        window.SS.confirm = message => new Promise(resolve => {
+            pendingForm = null;
+            confirmCallback = resolve;
+            modalEl.querySelector('.ss-confirm-text').textContent = message;
+            modal.show();
+        });
         document.addEventListener('submit', e => {
             const form = e.target;
             if (form.dataset.confirm && !form.dataset.confirmed) {
@@ -54,6 +73,13 @@
             }
         }, true);
         modalEl.querySelector('.ss-confirm-ok').addEventListener('click', () => {
+            if (confirmCallback) {
+                const cb = confirmCallback;
+                confirmCallback = null;
+                modal.hide();
+                cb(true);
+                return;
+            }
             if (pendingForm) {
                 pendingForm.dataset.confirmed = 'true';
                 modal.hide();
@@ -61,6 +87,106 @@
             }
         });
     }
+
+    // ---------- JSON API helper (same-origin, session cookie + CSRF header) ----------
+    const SS = window.SS = window.SS || {};
+    const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
+    const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content || 'X-CSRF-TOKEN';
+    const ctx = document.querySelector('meta[name="ctx"]')?.content || '';
+
+    /** Error carrying the HTTP status, the server's message ("detail") and field errors ({field: message}). */
+    class ApiError extends Error {
+        constructor(status, detail, errors) {
+            super(detail || ('Request failed (' + status + ')'));
+            this.status = status;
+            this.errors = errors || {};
+        }
+    }
+    SS.ApiError = ApiError;
+
+    /** SS.api('POST', '/api/academics/classes', {name: 'Class 9'}) -> Promise of the JSON response (null for 204). */
+    SS.api = async function (method, url, data) {
+        const headers = { 'Accept': 'application/json' };
+        if (data !== undefined) headers['Content-Type'] = 'application/json';
+        if (csrfToken && method !== 'GET') headers[csrfHeader] = csrfToken;
+        let response;
+        try {
+            response = await fetch(ctx + url, {
+                method: method, headers: headers, credentials: 'same-origin',
+                body: data !== undefined ? JSON.stringify(data) : undefined
+            });
+        } catch (e) {
+            throw new ApiError(0, 'Network error. Check your connection and try again.');
+        }
+        if (response.status === 401) {
+            window.location.href = ctx + '/login?expired';
+            throw new ApiError(401, 'Your session has expired.');
+        }
+        if (response.status === 204) return null;
+        const text = await response.text();
+        let json = null;
+        try { json = text ? JSON.parse(text) : null; } catch (e) { /* not JSON */ }
+        if (!response.ok) {
+            if (response.status === 403) throw new ApiError(403, (json && (json.detail || json.message)) || 'You do not have permission to do this.');
+            throw new ApiError(response.status, json && (json.detail || json.message), json && json.errors);
+        }
+        return json;
+    };
+
+    /** Bootstrap toast in the shared container. */
+    SS.toast = function (message, type) {
+        const container = document.querySelector('.toast-container');
+        if (!container) { alert(message); return; }
+        const el = document.createElement('div');
+        el.className = 'toast align-items-center border-0 text-bg-' + (type === 'error' ? 'danger' : 'success');
+        el.setAttribute('role', type === 'error' ? 'alert' : 'status');
+        const wrap = document.createElement('div');
+        wrap.className = 'd-flex';
+        const bodyEl = document.createElement('div');
+        bodyEl.className = 'toast-body';
+        bodyEl.textContent = message;
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'btn-close btn-close-white me-2 m-auto';
+        close.setAttribute('data-bs-dismiss', 'toast');
+        close.setAttribute('aria-label', 'Close');
+        wrap.append(bodyEl, close);
+        el.appendChild(wrap);
+        container.appendChild(el);
+        el.addEventListener('hidden.bs.toast', () => el.remove());
+        bootstrap.Toast.getOrCreateInstance(el, { delay: 5000 }).show();
+    };
+
+    /** Clears and shows validation errors on a form whose inputs have name="field". */
+    SS.formErrors = function (form, error) {
+        form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+        form.querySelectorAll('[data-error-for]').forEach(el => { el.textContent = ''; });
+        const alertBox = form.querySelector('[data-form-alert]');
+        if (alertBox) { alertBox.hidden = true; alertBox.textContent = ''; }
+        if (!error) return;
+        let shown = false;
+        Object.entries(error.errors || {}).forEach(([field, message]) => {
+            const input = form.querySelector('[name="' + CSS.escape(field) + '"]');
+            const slot = form.querySelector('[data-error-for="' + CSS.escape(field) + '"]');
+            if (input) input.classList.add('is-invalid');
+            if (slot) { slot.textContent = message; shown = true; }
+        });
+        if (!shown && alertBox) { alertBox.textContent = error.message; alertBox.hidden = false; }
+        const first = form.querySelector('.is-invalid');
+        if (first) first.focus();
+    };
+
+    /** Form fields to a plain object; empty strings become null; data-type="number" fields become numbers. */
+    SS.formData = function (form) {
+        const data = {};
+        form.querySelectorAll('input[name], select[name], textarea[name]').forEach(el => {
+            let v = el.type === 'checkbox' ? el.checked : el.value.trim();
+            if (v === '') v = null;
+            else if (el.dataset.type === 'number' && v !== null) v = Number(v);
+            data[el.name] = v;
+        });
+        return data;
+    };
 
     // ---------- Prevent double submission ----------
     document.addEventListener('submit', e => {

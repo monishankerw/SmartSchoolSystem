@@ -64,15 +64,18 @@ public class FeeController {
     private final AcademicService academicService;
     private final AcademicYearService academicYearService;
     private final FeeMapper mapper;
+    private final com.school.email.FeeReminderService feeReminderService;
 
     public FeeController(FeeService feeService, FeeReceiptPdfService pdfService, StudentService studentService,
-                         AcademicService academicService, AcademicYearService academicYearService, FeeMapper mapper) {
+                         AcademicService academicService, AcademicYearService academicYearService, FeeMapper mapper,
+                         com.school.email.FeeReminderService feeReminderService) {
         this.feeService = feeService;
         this.pdfService = pdfService;
         this.studentService = studentService;
         this.academicService = academicService;
         this.academicYearService = academicYearService;
         this.mapper = mapper;
+        this.feeReminderService = feeReminderService;
     }
 
     // ---------- Collection home: payments + student finder ----------
@@ -263,6 +266,16 @@ public class FeeController {
         model.addAttribute("totalPending", rows.stream().map(PendingFeeRow::getBalance)
                 .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add));
         return "fees/pending";
+    }
+
+    @PostMapping("/pending/remind")
+    @PreAuthorize(COLLECT)
+    public String remind(@RequestParam(required = false) Long classId, RedirectAttributes redirect) {
+        int n = feeReminderService.sendReminders(classId);
+        redirect.addFlashAttribute("successMessage", n == 0
+                ? "No reminders queued (no dues with a parent email, or already reminded today)."
+                : n + " reminder email(s) queued.");
+        return "redirect:/fees/pending" + (classId == null ? "" : "?classId=" + classId);
     }
 
     @GetMapping("/pending/export")

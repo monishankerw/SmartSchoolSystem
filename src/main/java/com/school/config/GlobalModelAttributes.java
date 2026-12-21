@@ -20,13 +20,22 @@ public class GlobalModelAttributes {
     private final AcademicYearService academicYearService;
     private final NotificationService notificationService;
     private final BrandingService brandingService;
+    private final com.school.subscription.SubscriptionService subscriptionService;
 
     public GlobalModelAttributes(SchoolService schoolService, AcademicYearService academicYearService,
-                                 NotificationService notificationService, BrandingService brandingService) {
+                                 NotificationService notificationService, BrandingService brandingService,
+                                 com.school.subscription.SubscriptionService subscriptionService) {
         this.schoolService = schoolService;
         this.academicYearService = academicYearService;
         this.notificationService = notificationService;
         this.brandingService = brandingService;
+        this.subscriptionService = subscriptionService;
+    }
+
+    /** Subscription state for the trial/expiry banner shown to administrators. */
+    @ModelAttribute("subscription")
+    public com.school.subscription.SubscriptionStatus subscription(@AuthenticationPrincipal SecurityUser user) {
+        return user != null && user.hasRole("ADMIN") ? subscriptionService.currentStatus() : null;
     }
 
     /** Logo, favicon, placeholder and rotating background images for the layout. */

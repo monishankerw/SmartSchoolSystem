@@ -34,6 +34,18 @@ public class User extends BaseEntity {
 
     private LocalDateTime lastLoginAt;
 
+    /** Set after the user confirms an OTP sent to their email address. */
+    @Column(nullable = false)
+    private boolean emailVerified;
+
+    public boolean isEmailVerified() {
+        return emailVerified;
+    }
+
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
+    }
+
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(name = "user_roles",
             joinColumns = @JoinColumn(name = "user_id"),

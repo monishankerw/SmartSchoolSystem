@@ -1,5 +1,6 @@
 package com.school.service;
 
+import com.school.email.EmailEvents;
 import com.school.dto.AttendanceSummary;
 import com.school.dto.ExamForm;
 import com.school.dto.MarksEntryForm;
@@ -56,12 +57,14 @@ public class ExamService {
     private final StudentAttendanceService attendanceService;
     private final NotificationService notificationService;
     private final AuditService auditService;
+    private final EmailEvents emailEvents;
 
     public ExamService(ExamRepository examRepository, MarkRepository markRepository, ResultRepository resultRepository,
                        SubjectRepository subjectRepository, StudentRepository studentRepository,
                        SchoolClassRepository classRepository, AcademicYearService academicYearService,
                        StudentAttendanceService attendanceService, NotificationService notificationService,
-                       AuditService auditService) {
+                       AuditService auditService, EmailEvents emailEvents) {
+        this.emailEvents = emailEvents;
         this.examRepository = examRepository;
         this.markRepository = markRepository;
         this.resultRepository = resultRepository;
@@ -113,6 +116,7 @@ public class ExamService {
         Exam exam = new Exam();
         apply(form, exam);
         Exam saved = examRepository.save(exam);
+        emailEvents.examScheduled(saved, studentRepository.findActiveByClass(saved.getSchoolClass().getId()));
         auditService.log("CREATE", "Exam", saved.getId(), saved.getName() + " for " + saved.getSchoolClass().getName());
         return saved;
     }
@@ -331,6 +335,9 @@ public class ExamService {
         resultRepository.saveAll(results);
         exam.setPublished(true);
 
+        for (Result r : results) {
+            emailEvents.reportCardPublished(exam, r.getStudent(), r);
+        }
         for (Student s : students) {
             String msg = "Results of " + exam.getName() + " are published. View your report card in the portal.";
             if (s.getUser() != null) {

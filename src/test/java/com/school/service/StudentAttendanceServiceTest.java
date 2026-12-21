@@ -43,6 +43,9 @@ import static org.mockito.Mockito.when;
 @MockitoSettings(strictness = Strictness.LENIENT)
 class StudentAttendanceServiceTest {
 
+    @Mock
+    com.school.email.EmailEvents emailEvents;
+
     @Mock StudentAttendanceRepository attendanceRepository;
     @Mock StudentRepository studentRepository;
     @Mock SectionRepository sectionRepository;

@@ -20,16 +20,39 @@ public class ProfileController {
 
     private final CurrentUserService currentUserService;
     private final UserService userService;
+    private final com.school.service.OtpService otpService;
 
-    public ProfileController(CurrentUserService currentUserService, UserService userService) {
+    public ProfileController(CurrentUserService currentUserService, UserService userService,
+                             com.school.service.OtpService otpService) {
         this.currentUserService = currentUserService;
         this.userService = userService;
+        this.otpService = otpService;
     }
 
     @GetMapping
     public String profile(Model model) {
         model.addAttribute("user", currentUserService.requireCurrentUser());
         return "profile/index";
+    }
+
+    @PostMapping("/email/send-code")
+    public String sendEmailCode(RedirectAttributes redirect) {
+        otpService.sendEmailVerification();
+        redirect.addFlashAttribute("successMessage", "A 6-digit code has been sent to your email address.");
+        redirect.addFlashAttribute("codeSent", true);
+        return "redirect:/profile";
+    }
+
+    @PostMapping("/email/verify")
+    public String verifyEmail(@org.springframework.web.bind.annotation.RequestParam String code, RedirectAttributes redirect) {
+        try {
+            otpService.verifyEmail(code);
+            redirect.addFlashAttribute("successMessage", "Your email address is verified.");
+        } catch (com.school.exception.BusinessException e) {
+            redirect.addFlashAttribute("errorMessage", e.getMessage());
+            redirect.addFlashAttribute("codeSent", true);
+        }
+        return "redirect:/profile";
     }
 
     @GetMapping("/password")

@@ -48,5 +48,6 @@
         integrity="sha384-NrKB+u6Ts6AtkIhwPixiKTzgSKNblyhlk0Sohlgar9UHUBzai/sgnNNWWd291xqt" crossorigin="anonymous"></script>
 </c:if>
 <script src="<c:url value='/js/app.js'/>"></script>
+<c:if test="${not empty pageScript}"><script src="<c:url value='${pageScript}'/>"></script></c:if>
 </body>
 </html>

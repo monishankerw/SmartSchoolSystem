@@ -1,0 +1,81 @@
+package com.school.email;
+
+import com.school.entity.EmailAttachment;
+import com.school.entity.EmailNotification;
+import com.school.entity.EmailSettings;
+import com.school.entity.enums.MailProvider;
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeMessage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
+import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+
+import java.io.UnsupportedEncodingException;
+import java.util.List;
+import java.util.UUID;
+
+/** Builds the MIME message (HTML + text alternative + attachments) and hands it to the configured provider. */
+@Service
+public class EmailDeliveryService {
+
+    private static final Logger log = LoggerFactory.getLogger(EmailDeliveryService.class);
+
+    private final MailSenderFactory senderFactory;
+    private final AttachmentRenderer attachmentRenderer;
+
+    public EmailDeliveryService(MailSenderFactory senderFactory, AttachmentRenderer attachmentRenderer) {
+        this.senderFactory = senderFactory;
+        this.attachmentRenderer = attachmentRenderer;
+    }
+
+    /** @return provider message id */
+    public String send(EmailSettings settings, EmailNotification n, List<EmailAttachment> attachments)
+            throws MessagingException, UnsupportedEncodingException {
+        if (settings.getProvider() == MailProvider.LOG) {
+            log.info("[LOG provider - not delivered] To: {} | Subject: {} | Attachments: {}\n{}", n.getRecipientEmail(),
+                    n.getSubject(), attachments.stream().map(EmailAttachment::getFileName).toList(), n.getTextBody());
+            return "log-" + UUID.randomUUID();
+        }
+        JavaMailSenderImpl sender = senderFactory.sender(settings.getProvider());
+        MimeMessage message = sender.createMimeMessage();
+        boolean multipart = n.getHtmlBody() != null || !attachments.isEmpty();
+        MimeMessageHelper helper = new MimeMessageHelper(message, multipart, "UTF-8");
+
+        String from = StringUtils.hasText(settings.getFromEmail()) ? settings.getFromEmail()
+                : senderFactory.defaultFrom(settings.getProvider());
+        if (!StringUtils.hasText(from)) {
+            throw new IllegalStateException("No sender address: set the From email in Email settings (or MAIL_FROM_EMAIL).");
+        }
+        if (StringUtils.hasText(settings.getFromName())) {
+            helper.setFrom(new InternetAddress(from, settings.getFromName(), "UTF-8"));
+        } else {
+            helper.setFrom(from);
+        }
+        if (StringUtils.hasText(settings.getReplyTo())) {
+            helper.setReplyTo(settings.getReplyTo());
+        }
+        if (StringUtils.hasText(n.getRecipientName())) {
+            helper.setTo(new InternetAddress(n.getRecipientEmail(), n.getRecipientName(), "UTF-8"));
+        } else {
+            helper.setTo(n.getRecipientEmail());
+        }
+        helper.setSubject(n.getSubject());
+        if (n.getHtmlBody() != null) {
+            helper.setText(n.getTextBody(), n.getHtmlBody());
+        } else {
+            helper.setText(n.getTextBody(), false);
+        }
+        for (EmailAttachment a : attachments) {
+            byte[] bytes = attachmentRenderer.render(a);
+            helper.addAttachment(a.getFileName(), new ByteArrayResource(bytes), a.getContentType());
+        }
+        message.setHeader("X-SmartSchool-Event-Id", n.getEventId());
+        sender.send(message);
+        return message.getMessageID();
+    }
+}

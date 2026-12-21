@@ -1,5 +1,8 @@
 package com.school;
 
+import com.school.entity.EmailAttachment;
+import com.school.entity.EmailNotification;
+import com.school.entity.EmailTemplate;
 import com.school.entity.MediaContent;
 import org.hibernate.boot.Metadata;
 import org.hibernate.boot.MetadataSources;
@@ -23,6 +26,27 @@ class MySqlMappingTest {
     @AfterEach
     void close() {
         StandardServiceRegistryBuilder.destroy(registry);
+    }
+
+    @Test
+    void emailColumnsMatchTheV4MigrationOnMySql() {
+        registry = new StandardServiceRegistryBuilder()
+                .applySetting("hibernate.dialect", "org.hibernate.dialect.MySQLDialect")
+                .applySetting("hibernate.boot.allow_jdbc_metadata_access", "false")
+                .build();
+        Metadata metadata = new MetadataSources(registry)
+                .addAnnotatedClasses(EmailNotification.class, EmailTemplate.class, EmailAttachment.class,
+                        com.school.entity.User.class, com.school.entity.Role.class)
+                .buildMetadata();
+        assertThat(sqlType(metadata, EmailNotification.class, "htmlBody")).isEqualToIgnoringCase("mediumtext");
+        assertThat(sqlType(metadata, EmailNotification.class, "textBody")).isEqualToIgnoringCase("mediumtext");
+        assertThat(sqlType(metadata, EmailTemplate.class, "htmlBody")).isEqualToIgnoringCase("mediumtext");
+        assertThat(sqlType(metadata, EmailAttachment.class, "content")).isEqualToIgnoringCase("longblob");
+    }
+
+    private static String sqlType(Metadata metadata, Class<?> entity, String property) {
+        PersistentClass pc = metadata.getEntityBinding(entity.getName());
+        return pc.getProperty(property).getColumns().get(0).getSqlType(metadata);
     }
 
     @Test

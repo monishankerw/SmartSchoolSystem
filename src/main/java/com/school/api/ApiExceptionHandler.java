@@ -50,6 +50,18 @@ public class ApiExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Account is disabled");
     }
 
+    @ExceptionHandler(com.school.exception.RateLimitExceededException.class)
+    public org.springframework.http.ResponseEntity<ProblemDetail> tooMany(com.school.exception.RateLimitExceededException ex) {
+        return org.springframework.http.ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", String.valueOf(ex.getRetryAfterSeconds()))
+                .body(ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.school.exception.SubscriptionRequiredException.class)
+    public ProblemDetail subscriptionRequired(com.school.exception.SubscriptionRequiredException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.PAYMENT_REQUIRED, ex.getMessage());
+    }
+
     @ExceptionHandler(InvalidTokenException.class)
     public ProblemDetail invalidToken(InvalidTokenException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());

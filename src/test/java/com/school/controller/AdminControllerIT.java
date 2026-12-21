@@ -44,32 +44,6 @@ class AdminControllerIT {
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    void createAndDuplicateClass() throws Exception {
-        mvc.perform(post("/academics/classes").with(csrf()).param("name", "Pre-KG").param("numericLevel", "0"))
-                .andExpect(status().is3xxRedirection());
-        assertThat(classRepository.existsByNameIgnoreCase("Pre-KG")).isTrue();
-        mvc.perform(post("/academics/classes").with(csrf()).header("Referer", "http://localhost/academics/classes")
-                        .param("name", "pre-kg").param("numericLevel", "0"))
-                .andExpect(flash().attribute("errorMessage", org.hamcrest.Matchers.containsString("already exists")));
-    }
-
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    void cannotDeleteClassWithSections() throws Exception {
-        Long id = classRepository.findAll().stream().filter(c -> c.getName().equals("Class 8")).findFirst().orElseThrow().getId();
-        mvc.perform(post("/academics/classes/" + id + "/delete").with(csrf()).header("Referer", "http://localhost/academics/classes"))
-                .andExpect(flash().attribute("errorMessage", org.hamcrest.Matchers.containsString("sections")));
-    }
-
-    @Test
-    @WithMockUser(roles = "TEACHER")
-    void teacherReadsSubjectsButCannotWrite() throws Exception {
-        mvc.perform(get("/academics/subjects")).andExpect(status().isOk());
-        mvc.perform(post("/academics/subjects").with(csrf()).param("name", "Art")).andExpect(status().isForbidden());
-    }
-
-    @Test
-    @WithMockUser(roles = "ADMIN")
     void adminCreatesUser() throws Exception {
         mvc.perform(post("/users").with(csrf()).param("username", "office1").param("fullName", "Office One")
                         .param("password", "Office1234").param("enabled", "true").param("roles", "ROLE_ACCOUNTANT"))

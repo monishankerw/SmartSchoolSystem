@@ -21,6 +21,8 @@ Bootstrap 5, Chart.js, OpenPDF and Apache POI**, packaged as an executable **WAR
 | Salary | Salary structure (earnings/deductions), monthly payroll with attendance-based proration, one payment per employee per month, PDF payslips |
 | Notices & notifications | Audience-targeted notice board, in-app notifications (bell) |
 | Parent & student portals | Attendance, results & report cards, fees & receipts, timetable, library – with strict ownership checks |
+| Subscription | Free trial of 10 logins per school, then MONTHLY/YEARLY plans activated with vendor-signed (Ed25519) license keys — see [docs/SUBSCRIPTION.md](docs/SUBSCRIPTION.md) |
+| Email notifications | Gmail / Brevo / Amazon SES SMTP; admission, absence, fee receipt (PDF), fee reminders, exam, report card (PDF), salary slip (PDF), announcements, forgot password, OTP; transactional outbox with retries, history dashboard, templates — see [docs/EMAIL.md](docs/EMAIL.md) |
 | Branding & images | Upload/replace every image (login & dashboard backgrounds, logo, favicon, student placeholder, student photos) via REST API or Settings page; backgrounds rotate automatically |
 | Dashboard | KPI cards, monthly fee collection, attendance trend, class strength, gender ratio, notices |
 | Administration | Users & roles, school profile, academic years, audit log of every change and login |
@@ -259,6 +261,10 @@ curl -X PUT http://localhost:8080/api/branding/rotation -H "Authorization: Beare
 | `JWT_SECRET` | random per start (warning logged) | API token signing key, ≥ 32 bytes; **required in production** |
 | `JWT_ACCESS_MINUTES` / `JWT_REFRESH_DAYS` | 30 / 7 | Token lifetimes |
 | `APP_REGISTRATION_ENABLED` | `true` | Parent/student self-registration |
+| `APP_BASE_URL` | `http://localhost:8080` | Public URL used in email links |
+| `MAIL_PROVIDER` + provider credentials | `LOG` | Email delivery; see [docs/EMAIL.md](docs/EMAIL.md) |
+| `SUBSCRIPTION_LICENSE_PUBLIC_KEY` | – | Vendor public key; needed to activate a subscription ([docs/SUBSCRIPTION.md](docs/SUBSCRIPTION.md)) |
+| `SUBSCRIPTION_ENFORCE` | `true` | Block new logins after the 10-login trial |
 | `COOKIE_SECURE` | `false` | Set `true` behind HTTPS |
 | `JPA_DDL_AUTO` | `validate` | Schema validation mode |
 | `LIBRARY_LOAN_DAYS`, `LIBRARY_FINE_PER_DAY`, `LIBRARY_MAX_BOOKS` | 14, 2.00, 3 | Library rules |

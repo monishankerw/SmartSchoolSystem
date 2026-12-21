@@ -75,6 +75,13 @@ curl -fs http://127.0.0.1:8080/actuator/health
 Open `https://school.example.com`, sign in as the bootstrap admin, **change the password** (profile menu), then
 fill in Settings → School profile and academic year. Flyway creates and upgrades the schema automatically.
 
+### Email
+Set `APP_BASE_URL=https://school.example.com` and the credentials of one provider in `.env` (see
+[EMAIL.md](EMAIL.md)), restart, then choose the provider under Administration → Email → Settings and send a test.
+Outbound SMTP: AWS blocks port 25 on EC2 by default; the app uses port **587**, which is open. For Amazon SES use the
+same region as the instance and request production access. Run the email worker on every instance (claims are
+atomic) or set `MAIL_WORKER_ENABLED=false` on all but one.
+
 ## 6. HTTPS renewal
 
 Certbot installs a systemd timer. Verify with `sudo certbot renew --dry-run`. Add a reload hook:
@@ -147,7 +154,8 @@ Prices change; check the AWS Pricing Calculator. A 1-year Savings Plan cuts EC2 
 * `unattended-upgrades` enabled (installed by the script).
 * `JWT_SECRET` is at least 32 random bytes and never committed; rotate it if it may have leaked (all API tokens
   are then invalidated).
-* Nginx throttles `/login`, `/register` and `/api/auth/*`.
+* Nginx throttles `/login`, `/register`, `/forgot-password` and `/api/auth/*`.
+* SMTP credentials live only in `.env`; rotate the Gmail App Password / Brevo key / SES SMTP credentials if exposed.
 * `.env` permissions 600; rotate passwords yearly and when staff leave.
 * `COOKIE_SECURE=true` behind HTTPS; HSTS is set by Nginx.
 * MySQL never published; RDS not publicly accessible.

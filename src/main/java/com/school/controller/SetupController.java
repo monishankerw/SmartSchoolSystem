@@ -12,10 +12,12 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-/** First-run page that creates the initial administrator; disappears once any user exists. */
+/** First-run pages that create the initial administrator and the Owner; each disappears once its account exists. */
 @Controller
 @RequestMapping("/setup")
 public class SetupController {
+
+    private static final String OWNER_LOGIN = "redirect:/login?school=OWNER";
 
     private final SetupService setupService;
 
@@ -50,5 +52,36 @@ public class SetupController {
             return "setup";
         }
         return "redirect:/login?setup";
+    }
+
+    @GetMapping("/owner")
+    public String ownerForm(Model model) {
+        if (!setupService.isOwnerSetupRequired()) {
+            return OWNER_LOGIN;
+        }
+        setupService.ensureOwnerCode();
+        SetupForm form = new SetupForm();
+        form.setUsername("owner");
+        model.addAttribute("setupForm", form);
+        model.addAttribute("ownerSetup", true);
+        return "setup";
+    }
+
+    @PostMapping("/owner")
+    public String createOwner(@Valid @ModelAttribute("setupForm") SetupForm form, BindingResult result, Model model) {
+        if (!setupService.isOwnerSetupRequired()) {
+            return OWNER_LOGIN;
+        }
+        model.addAttribute("ownerSetup", true);
+        if (result.hasErrors()) {
+            return "setup";
+        }
+        try {
+            setupService.createOwner(form);
+        } catch (BusinessException e) {
+            model.addAttribute("setupError", e.getMessage());
+            return "setup";
+        }
+        return OWNER_LOGIN + "&setup";
     }
 }

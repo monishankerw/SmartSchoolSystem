@@ -55,6 +55,9 @@
                     <a href="<c:url value='/setup'/>" class="alert-link">Create the first administrator</a>.
                 </div>
             </c:if>
+            <c:if test="${ownerMissing}">
+                <div class="alert alert-warning" role="alert"><i class="bi bi-exclamation-triangle me-2"></i>The Owner account does not exist yet. <a href="<c:url value='/setup/owner'/>" class="alert-link">Create the Owner account</a>.</div>
+            </c:if>
             <c:if test="${param.paused != null}">
                 <div class="alert alert-warning" role="alert"><i class="bi bi-pause-circle me-2"></i>This school's access is paused. Please contact your school office.</div>
             </c:if>
@@ -66,7 +69,7 @@
                 </form>
             </c:if>
             <c:if test="${param.setup != null}">
-                <div class="alert alert-success" role="status"><i class="bi bi-check-circle me-2"></i>Administrator created. Sign in to continue.</div>
+                <div class="alert alert-success" role="status"><i class="bi bi-check-circle me-2"></i>Account created. Sign in to continue.</div>
             </c:if>
             <c:if test="${param.trialEnded != null}">
                 <div class="alert alert-warning" role="alert"><i class="bi bi-lock me-2"></i>The free trial has ended.

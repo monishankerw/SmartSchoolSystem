@@ -26,6 +26,17 @@ public class RegisterOfficeForm {
     @Size(max = 72, message = "Password must be at most 72 characters")
     private String password;
 
+    /** The password typed a second time. The pages always send it; API clients may leave it out. */
+    private String confirmPassword;
+
+    @AssertTrue(message = "Passwords do not match")
+    public boolean isPasswordConfirmed() {
+        return confirmPassword == null || confirmPassword.equals(password == null ? "" : password);
+    }
+
+    public String getConfirmPassword() { return confirmPassword; }
+    public void setConfirmPassword(String confirmPassword) { this.confirmPassword = confirmPassword; }
+
     @AssertTrue(message = "Password must be 8 to 72 characters and contain letters and digits")
     public boolean isPasswordAcceptable() {
         return password == null || password.isBlank() || PasswordPolicy.isStrong(password);

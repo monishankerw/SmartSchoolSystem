@@ -1,5 +1,9 @@
 package com.school.service;
 
+import com.school.email.EmailSettingsService;
+import com.school.email.MailSenderFactory;
+import com.school.entity.EmailSettings;
+import com.school.entity.enums.MailProvider;
 import com.school.email.EmailEvents;
 import com.school.entity.OtpCode;
 import com.school.entity.User;
@@ -37,15 +41,34 @@ public class OtpService {
     private final EmailEvents emailEvents;
     private final RateLimiter rateLimiter;
     private final AuditService auditService;
+    private final EmailSettingsService emailSettings;
+    private final MailSenderFactory mailSenders;
 
     public OtpService(OtpCodeRepository otpRepository, UserRepository userRepository, CurrentUserService currentUserService,
-                      EmailEvents emailEvents, RateLimiter rateLimiter, AuditService auditService) {
+                      EmailEvents emailEvents, RateLimiter rateLimiter, AuditService auditService,
+                      EmailSettingsService emailSettings, MailSenderFactory mailSenders) {
+        this.emailSettings = emailSettings;
+        this.mailSenders = mailSenders;
         this.otpRepository = otpRepository;
         this.userRepository = userRepository;
         this.currentUserService = currentUserService;
         this.emailEvents = emailEvents;
         this.rateLimiter = rateLimiter;
         this.auditService = auditService;
+    }
+
+    /** Whether this school can really send emails; with the LOG provider a code would never arrive. */
+    @Transactional(readOnly = true)
+    public boolean canSendEmail() {
+        EmailSettings s = emailSettings.current();
+        return s.isEnabled() && s.getProvider() != MailProvider.LOG && mailSenders.isConfigured(s.getProvider());
+    }
+
+    /** True when the user should be asked to confirm the address after signing in. */
+    @Transactional(readOnly = true)
+    public boolean isVerificationDue(Long userId) {
+        return userRepository.findById(userId)
+                .filter(u -> StringUtils.hasText(u.getEmail()) && !u.isEmailVerified()).isPresent() && canSendEmail();
     }
 
     /** Sends an email-verification code to the signed-in user's email address. */
@@ -57,6 +80,9 @@ public class OtpService {
         }
         if (user.isEmailVerified()) {
             throw new BusinessException("Your email address is already verified.");
+        }
+        if (!canSendEmail()) {
+            throw new BusinessException("The school has not set up email sending yet, so no code can be sent.");
         }
         rateLimiter.check("otp:send:" + user.getId(), 3, Duration.ofMinutes(10),
                 "Too many codes requested. Please wait a few minutes before asking for another code.");

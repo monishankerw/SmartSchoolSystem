@@ -35,12 +35,29 @@ public class ProfileController {
         return "profile/index";
     }
 
+    /** Opened after signing in while the address is not confirmed, and from the profile. */
+    @GetMapping("/verify-email")
+    public String verifyEmailForm(Model model) {
+        com.school.entity.User user = currentUserService.requireCurrentUser();
+        if (user.getEmail() == null || user.isEmailVerified()) {
+            return "redirect:/profile";
+        }
+        model.addAttribute("email", user.getEmail());
+        model.addAttribute("canSend", otpService.canSendEmail());
+        return "profile/verify-email";
+    }
+
     @PostMapping("/email/send-code")
     public String sendEmailCode(RedirectAttributes redirect) {
-        otpService.sendEmailVerification();
-        redirect.addFlashAttribute("successMessage", "A 6-digit code has been sent to your email address.");
-        redirect.addFlashAttribute("codeSent", true);
-        return "redirect:/profile";
+        try {
+            otpService.sendEmailVerification();
+            redirect.addFlashAttribute("successMessage", "A 6-digit code has been sent to your email address. It is valid for "
+                    + com.school.service.OtpService.EXPIRY_MINUTES + " minutes.");
+            redirect.addFlashAttribute("codeSent", true);
+        } catch (com.school.exception.BusinessException | com.school.exception.RateLimitExceededException e) {
+            redirect.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        return "redirect:/profile/verify-email";
     }
 
     @PostMapping("/email/verify")
@@ -48,11 +65,12 @@ public class ProfileController {
         try {
             otpService.verifyEmail(code);
             redirect.addFlashAttribute("successMessage", "Your email address is verified.");
-        } catch (com.school.exception.BusinessException e) {
+            return "redirect:/profile";
+        } catch (com.school.exception.BusinessException | com.school.exception.RateLimitExceededException e) {
             redirect.addFlashAttribute("errorMessage", e.getMessage());
             redirect.addFlashAttribute("codeSent", true);
         }
-        return "redirect:/profile";
+        return "redirect:/profile/verify-email";
     }
 
     @GetMapping("/password")

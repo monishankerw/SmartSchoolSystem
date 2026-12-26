@@ -89,7 +89,7 @@
                     <ui:field path="username" label="Choose a username" required="true" col="col-12" maxlength="60"/>
                     <ui:field path="password" label="Password" type="password" required="true" col="col-md-6"
                               help="8+ characters, letters and digits" maxlength="72"/>
-                    <ui:field path="confirmPassword" label="Confirm password" type="password" required="true" col="col-md-6" maxlength="72"/>
+                    <ui:field path="confirmPassword" label="Re-enter password" type="password" required="true" col="col-md-6" maxlength="72"/>
                     <div class="col-12 mt-0">
                         <form:errors path="passwordStrong" cssClass="invalid-feedback d-block" element="div"/>
                         <form:errors path="passwordConfirmed" cssClass="invalid-feedback d-block" element="div"/>

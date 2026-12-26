@@ -19,6 +19,17 @@ public class RegisterEmployeeForm extends EmployeeForm {
     /** Used for non-teaching staff only; teaching staff always get the teacher role. */
     private RoleName loginRole;
 
+    /** The password typed a second time. The pages always send it; API clients may leave it out. */
+    private String confirmPassword;
+
+    @AssertTrue(message = "Passwords do not match")
+    public boolean isPasswordConfirmed() {
+        return confirmPassword == null || confirmPassword.equals(password == null ? "" : password);
+    }
+
+    public String getConfirmPassword() { return confirmPassword; }
+    public void setConfirmPassword(String confirmPassword) { this.confirmPassword = confirmPassword; }
+
     @AssertTrue(message = "Choose a role for the login")
     public boolean isLoginRoleChosen() {
         return isTeacher() || loginRole != null;

@@ -153,7 +153,7 @@ Enter it on **/setup** (or `POST /api/auth/setup` with `setupCode`, `fullName`, 
 One installation serves many schools in one database. Each school signs in with its own **school code** and sees only its
 own data; usernames, admission numbers and so on may repeat between schools. With a single school no code is asked.
 
-* **Owner login**: set `APP_OWNER_PASSWORD` (and optionally `APP_OWNER_USERNAME`, default `owner`), restart, then open
+* **Owner login**: open `/setup/owner`, enter the one-time code from the server log and choose a username and password (or set `APP_OWNER_PASSWORD` before the first start), then open
   `/login?school=OWNER`. The owner adds schools, creates each first administrator, and pauses or resumes access. The owner
   cannot open a school's records.
 * **API**: send the code in the `X-School-Code` header for public calls such as `/api/auth/login`. Tokens are bound to
@@ -204,6 +204,8 @@ curl http://localhost:8080/api/auth/me -H "Authorization: Bearer $ACCESS_TOKEN"
 curl -X POST http://localhost:8080/api/auth/refresh -H 'Content-Type: application/json' \
      -d "{\"refreshToken\":\"$REFRESH_TOKEN\"}"
 ```
+
+All calls: [docs/API.md](docs/API.md).
 
 New API controllers go in `com.school.api` and are protected automatically; use `@PreAuthorize("hasRole('...')")`
 for role rules. `@AuthenticationPrincipal SecurityUser` works the same as in the web controllers.

@@ -142,6 +142,21 @@ class PersonRegistrationControllerIT {
         send("principal", "fullName", "", "username", "").andExpect(status().isOk()).andExpect(model().hasErrors());
     }
 
+    @Test
+    void passwordMustBeTypedTwiceTheSame() throws Exception {
+        send("admin", "fullName", "Twice", "username", "reg.twice", "password", "Twice12345", "confirmPassword", "Other12345")
+                .andExpect(status().isOk()).andExpect(model().attributeHasFieldErrors("registerForm", "passwordConfirmed"));
+        send("admin", "fullName", "Twice", "username", "reg.twice", "password", "Twice12345", "confirmPassword", "")
+                .andExpect(status().isOk()).andExpect(model().hasErrors());
+        send("admin", "fullName", "Twice", "username", "reg.twice", "password", "", "confirmPassword", "Twice12345")
+                .andExpect(status().isOk()).andExpect(model().hasErrors());
+        assertThat(users.existsByUsernameIgnoreCase("reg.twice")).isFalse();
+        logins(send("admin", "fullName", "Twice", "username", "reg.twice", "password", "Twice12345", "confirmPassword", "Twice12345"));
+        assertThat(logins(send("admin", "fullName", "Blank", "username", "reg.blank", "password", "", "confirmPassword", ""))
+                .get("reg.blank")).isNotBlank();
+        assertThat(users.existsByUsernameIgnoreCase("reg.twice")).isTrue();
+    }
+
     /** Runs without a surrounding transaction, so the rollback is the application's own. */
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)

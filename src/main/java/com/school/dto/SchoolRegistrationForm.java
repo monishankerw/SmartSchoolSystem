@@ -49,6 +49,17 @@ public class SchoolRegistrationForm {
     /** Blank: a temporary password is generated and shown once. */
     private String adminPassword;
 
+    /** The password typed a second time. The pages always send it; API clients may leave it out. */
+    private String confirmPassword;
+
+    @AssertTrue(message = "Passwords do not match")
+    public boolean isPasswordConfirmed() {
+        return confirmPassword == null || confirmPassword.equals(adminPassword == null ? "" : adminPassword);
+    }
+
+    public String getConfirmPassword() { return confirmPassword; }
+    public void setConfirmPassword(String confirmPassword) { this.confirmPassword = confirmPassword; }
+
     @AssertTrue(message = "Password must be 8 to 72 characters and contain letters and digits")
     public boolean isPasswordAcceptable() {
         return adminPassword == null || adminPassword.isBlank() || PasswordPolicy.isStrong(adminPassword);

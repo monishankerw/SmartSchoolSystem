@@ -36,6 +36,17 @@ public class RegisterParentForm {
     @Size(max = 72, message = "Password must be at most 72 characters")
     private String password;
 
+    /** The password typed a second time. The pages always send it; API clients may leave it out. */
+    private String confirmPassword;
+
+    @AssertTrue(message = "Passwords do not match")
+    public boolean isPasswordConfirmed() {
+        return confirmPassword == null || confirmPassword.equals(password == null ? "" : password);
+    }
+
+    public String getConfirmPassword() { return confirmPassword; }
+    public void setConfirmPassword(String confirmPassword) { this.confirmPassword = confirmPassword; }
+
     @AssertTrue(message = "Enter the father's, mother's or guardian's name")
     public boolean isParentNamePresent() {
         return notBlank(fatherName) || notBlank(motherName) || notBlank(guardianName);

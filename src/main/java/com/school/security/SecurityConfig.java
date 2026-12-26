@@ -51,7 +51,8 @@ public class SecurityConfig {
             .addFilterAfter(new SchoolScopeFilter(schools), SecurityContextHolderFilter.class)
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register", "/api/auth/refresh",
-                        "/api/auth/setup", "/api/auth/forgot-password", "/api/auth/reset-password").permitAll()
+                        "/api/auth/setup", "/api/auth/setup/owner", "/api/auth/forgot-password", "/api/auth/reset-password",
+                        "/api/registration-requests").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/branding").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/vendor/licenses").permitAll()   // checked by vendor token
                 .anyRequest().authenticated())
@@ -77,7 +78,7 @@ public class SecurityConfig {
             .addFilterAfter(new SchoolScopeFilter(schools), SecurityContextHolderFilter.class)
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR, DispatcherType.INCLUDE).permitAll()
-                .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico", "/login", "/register", "/register/request", "/setup", "/forgot-password", "/reset-password", "/error", "/media/**",
+                .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico", "/login", "/register", "/register/request", "/setup", "/setup/owner", "/forgot-password", "/reset-password", "/error", "/media/**",
                         "/actuator/health", "/actuator/health/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/logout", "/guide/getting-started.pdf",
                         "/guide/about.pdf").permitAll()

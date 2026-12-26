@@ -18,6 +18,17 @@ public class RegisterStudentForm extends StudentForm {
     /** Also create a login for the parent, unless the family already has one. */
     private boolean parentLogin = true;
 
+    /** The password typed a second time. The pages always send it; API clients may leave it out. */
+    private String confirmPassword;
+
+    @AssertTrue(message = "Passwords do not match")
+    public boolean isPasswordConfirmed() {
+        return confirmPassword == null || confirmPassword.equals(password == null ? "" : password);
+    }
+
+    public String getConfirmPassword() { return confirmPassword; }
+    public void setConfirmPassword(String confirmPassword) { this.confirmPassword = confirmPassword; }
+
     @AssertTrue(message = "Password must be 8 to 72 characters and contain letters and digits")
     public boolean isPasswordAcceptable() {
         return password == null || password.isBlank() || PasswordPolicy.isStrong(password);

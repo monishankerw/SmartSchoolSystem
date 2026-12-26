@@ -1,5 +1,6 @@
 package com.school.security;
 
+import com.school.service.OtpService;
 import com.school.repository.UserRepository;
 import com.school.service.AuditService;
 import com.school.subscription.SubscriptionRestrictionFilter;
@@ -23,9 +24,11 @@ public class LoginSuccessHandler extends SavedRequestAwareAuthenticationSuccessH
     private final UserRepository userRepository;
     private final AuditService auditService;
     private final SubscriptionService subscriptionService;
+    private final OtpService otpService;
 
     public LoginSuccessHandler(UserRepository userRepository, AuditService auditService,
-                               SubscriptionService subscriptionService) {
+                               SubscriptionService subscriptionService, OtpService otpService) {
+        this.otpService = otpService;
         this.userRepository = userRepository;
         this.auditService = auditService;
         this.subscriptionService = subscriptionService;
@@ -54,6 +57,10 @@ public class LoginSuccessHandler extends SavedRequestAwareAuthenticationSuccessH
             auditService.log("LOGIN", "User", user.getId(), "Successful login");
             if (user.hasRole("OWNER")) {
                 getRedirectStrategy().sendRedirect(request, response, "/owner/schools");
+                return;
+            }
+            if (otpService.isVerificationDue(user.getId())) {
+                getRedirectStrategy().sendRedirect(request, response, "/profile/verify-email");
                 return;
             }
             if (user.isPortalUser()) {

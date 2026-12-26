@@ -341,6 +341,56 @@ class EmailModuleIT {
         }
     }
 
+    private org.springframework.test.web.servlet.MvcResult teacherSignsIn() throws Exception {
+        return mvc.perform(post("/login").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                .param("username", "teacher").param("password", "Demo@12345")).andReturn();
+    }
+
+    @Test
+    void userIsAskedToVerifyTheEmailAfterSigningIn() throws Exception {
+        commit("update users set email = 'teacher@school.test', email_verified = false where username = 'teacher'");
+        try {
+            var signedIn = teacherSignsIn();
+            assertThat(signedIn.getResponse().getRedirectedUrl()).isEqualTo("/profile/verify-email");
+            var session = (org.springframework.mock.web.MockHttpSession) signedIn.getRequest().getSession();
+            var csrf = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf();
+            mvc.perform(get("/profile/verify-email").session(session)).andExpect(status().isOk());
+            var sent = mvc.perform(post("/profile/email/send-code").session(session).with(csrf)).andReturn();
+            assertThat(sent.getFlashMap().get("codeSent")).isEqualTo(true);
+            worker.processDue();
+            assertThat(greenMail.getReceivedMessages()[0].getAllRecipients()[0].toString()).contains("teacher@school.test");
+            Matcher m = Pattern.compile("letter-spacing:6px[^>]*>(\\d{6})<").matcher(GreenMailUtil.getBody(greenMail.getReceivedMessages()[0]));
+            assertThat(m.find()).isTrue();
+            String code = m.group(1);
+            var wrong = mvc.perform(post("/profile/email/verify").session(session).with(csrf)
+                    .param("code", code.equals("000000") ? "111111" : "000000")).andReturn();
+            assertThat(wrong.getResponse().getRedirectedUrl()).isEqualTo("/profile/verify-email");
+            assertThat(teacherSignsIn().getResponse().getRedirectedUrl()).isEqualTo("/profile/verify-email");
+            var right = mvc.perform(post("/profile/email/verify").session(session).with(csrf).param("code", code)).andReturn();
+            assertThat(right.getResponse().getRedirectedUrl()).isEqualTo("/profile");
+            assertThat(teacherSignsIn().getResponse().getRedirectedUrl()).isEqualTo("/dashboard");
+        } finally {
+            commit("update users set email = null, email_verified = false where username = 'teacher'");
+        }
+    }
+
+    /** Without a real mail provider nobody is asked for a code that can never arrive. */
+    @Test
+    void nobodyIsAskedWhileEmailIsNotSetUp() throws Exception {
+        tx.executeWithoutResult(s -> settingsService.update(MailProvider.LOG, null, null, null, true, true));
+        commit("update users set email = 'teacher@school.test', email_verified = false where username = 'teacher'");
+        try {
+            var signedIn = teacherSignsIn();
+            assertThat(signedIn.getResponse().getRedirectedUrl()).isEqualTo("/dashboard");
+            var sent = mvc.perform(post("/profile/email/send-code").session((org.springframework.mock.web.MockHttpSession) signedIn.getRequest().getSession())
+                    .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())).andReturn();
+            assertThat(sent.getFlashMap().containsKey("codeSent")).isFalse();
+            assertThat(sent.getFlashMap().containsKey("errorMessage")).isTrue();
+        } finally {
+            commit("update users set email = null, email_verified = false where username = 'teacher'");
+        }
+    }
+
     @Test
     void templateOverrideIsUsedAndDisabledTemplateIsSkipped() throws Exception {
         mvc.perform(put("/api/email/templates/ATTENDANCE_ABSENT").with(user("admin").roles("ADMIN"))

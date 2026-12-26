@@ -27,8 +27,9 @@
         <div class="row g-3">
             <ui:field path="adminName" label="Full name" required="true" col="col-md-6" maxlength="120"/>
             <ui:field path="adminEmail" label="Email" type="email" col="col-md-6" maxlength="120" help="Needed for &quot;Forgot your password?&quot;"/>
-            <ui:field path="adminUsername" label="Username" required="true" col="col-md-6" maxlength="60"/>
-            <ui:field path="adminPassword" label="Password" type="password" col="col-md-6" maxlength="72" help="Leave blank for a temporary password"/>
+            <ui:field path="adminUsername" label="Username" required="true" col="col-md-4" maxlength="60"/>
+            <ui:field path="adminPassword" label="Password" type="password" col="col-md-4" maxlength="72" help="Leave blank for a temporary password"/>
+            <ui:field path="confirmPassword" label="Re-enter password" type="password" col="col-md-4" maxlength="72" help="The same password again"/>
         </div>
         <div class="d-flex justify-content-end gap-2 mt-4">
             <a class="btn btn-light" href="<c:url value='/owner/schools'/>">Cancel</a>

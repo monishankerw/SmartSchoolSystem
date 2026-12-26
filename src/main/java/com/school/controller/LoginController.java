@@ -38,6 +38,7 @@ public class LoginController {
         com.school.tenancy.SchoolDirectory.Info chosen = currentSchool.idOrNull() == null ? null
                 : schools.byId(currentSchool.idOrNull()).orElse(null);
         // With a single school nobody needs a code; the owner opens /login?school=OWNER.
+        model.addAttribute("ownerMissing", chosen != null && chosen.platform() && !schools.ownerExists());
         model.addAttribute("askSchool", chosen == null || chosen.platform() || schools.onlySchool().isEmpty());
         model.addAttribute("schoolCode", chosen == null ? "" : chosen.code());
         model.addAttribute("schoolName", chosen == null ? "" : chosen.name());

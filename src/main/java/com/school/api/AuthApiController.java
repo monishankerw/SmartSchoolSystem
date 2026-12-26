@@ -93,6 +93,13 @@ public class AuthApiController {
         return toInfo(setupService.createFirstAdmin(form));
     }
 
+    /** Only while there is no Owner: create that account with its setup code from the server log. */
+    @PostMapping("/setup/owner")
+    @ResponseStatus(HttpStatus.CREATED)
+    public UserInfoResponse setupOwner(@Valid @RequestBody SetupForm form) {
+        return toInfo(setupService.createOwner(form));
+    }
+
     /** Always 202 with the same message, whether or not the account exists (no user enumeration). */
     @PostMapping("/forgot-password")
     @ResponseStatus(HttpStatus.ACCEPTED)

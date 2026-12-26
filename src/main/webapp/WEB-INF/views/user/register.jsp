@@ -130,6 +130,7 @@
                       help="${type == 'PRINCIPAL' || type == 'ADMIN' ? '' : 'Leave blank to generate automatically'}"/>
             <ui:field path="password" label="Password" type="password" col="col-md-4" maxlength="72"
                       help="Leave blank for a temporary password. Otherwise at least 8 characters with letters and digits."/>
+            <ui:field path="confirmPassword" label="Re-enter password" type="password" col="col-md-4" maxlength="72" help="The same password again"/>
         </div>
         <div class="d-flex justify-content-end gap-2 mt-4">
             <a class="btn btn-light" href="<c:url value='/users'/>">Cancel</a>

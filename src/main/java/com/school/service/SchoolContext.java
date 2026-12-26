@@ -15,14 +15,20 @@ import org.springframework.transaction.annotation.Transactional;
 public class SchoolContext {
 
     private final SchoolRepository schoolRepository;
+    /** The id never changes once the school exists. */
+    private volatile Long schoolId;
 
     public SchoolContext(SchoolRepository schoolRepository) {
         this.schoolRepository = schoolRepository;
     }
 
-    @Transactional(readOnly = true)
     public Long currentSchoolId() {
-        return currentSchool().getId();
+        Long id = schoolId;
+        if (id == null) {
+            id = currentSchool().getId();
+            schoolId = id;
+        }
+        return id;
     }
 
     @Transactional(readOnly = true)

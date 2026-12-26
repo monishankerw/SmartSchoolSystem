@@ -1,5 +1,6 @@
 package com.school.service;
 
+import com.school.utility.CachedValue;
 import com.school.dto.BrandingView;
 import com.school.entity.MediaFile;
 import com.school.entity.School;
@@ -9,12 +10,9 @@ import com.school.repository.MediaFileRepository;
 import com.school.repository.SchoolRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 
 import java.time.Duration;
-import java.time.Instant;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -32,8 +30,7 @@ public class BrandingService {
     private final SchoolRepository schoolRepository;
     private final AuditService auditService;
 
-    private volatile BrandingView cached;
-    private volatile Instant cachedAt = Instant.EPOCH;
+    private final CachedValue<BrandingView> cached = new CachedValue<>(TTL, this::load);
 
     public BrandingService(MediaFileRepository mediaRepository, SchoolRepository schoolRepository,
                            AuditService auditService) {
@@ -42,31 +39,14 @@ public class BrandingService {
         this.auditService = auditService;
     }
 
-    @Transactional(readOnly = true)
+    /** Not transactional: a cached answer must not cost a trip to the database. */
     public BrandingView current() {
-        BrandingView view = cached;
-        if (view == null || Instant.now().isAfter(cachedAt.plus(TTL))) {
-            view = load();
-            cached = view;
-            cachedAt = Instant.now();
-        }
-        return view;
+        return cached.get();
     }
 
-    /**
-     * Drops the cached view now and again when the current transaction finishes (commit or rollback), so a request
-     * that reads during the transaction cannot keep a stale view in the cache.
-     */
+    /** Drops the cached view now and again when the current transaction finishes. */
     public void invalidate() {
-        cached = null;
-        if (TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCompletion(int status) {
-                    cached = null;
-                }
-            });
-        }
+        cached.invalidate();
     }
 
     /** Seconds between automatic background changes: 0 (off) or 3 to 3600. */

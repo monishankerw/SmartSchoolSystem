@@ -1,5 +1,7 @@
 package com.school.service;
 
+import java.time.Duration;
+import com.school.utility.CachedValue;
 import com.school.dto.AcademicYearForm;
 import com.school.entity.AcademicYear;
 import com.school.exception.BusinessException;
@@ -17,20 +19,22 @@ public class AcademicYearService {
 
     private final AcademicYearRepository repository;
     private final AuditService auditService;
+    private final CachedValue<AcademicYear> cached;
 
     public AcademicYearService(AcademicYearRepository repository, AuditService auditService) {
         this.repository = repository;
         this.auditService = auditService;
+        this.cached = new CachedValue<>(Duration.ofSeconds(60), () -> repository.findFirstByCurrentTrue().orElse(null));
     }
 
-    @Transactional(readOnly = true)
+    /** Current year for reading its id, name and dates, from memory (detached). */
     public Optional<AcademicYear> findCurrent() {
-        return repository.findFirstByCurrentTrue();
+        return Optional.ofNullable(cached.get());
     }
 
     @Transactional(readOnly = true)
     public AcademicYear requireCurrent() {
-        return findCurrent().orElseThrow(() -> new BusinessException(
+        return repository.findFirstByCurrentTrue().orElseThrow(() -> new BusinessException(
                 "No current academic year is configured. Set one under Settings > Academic years."));
     }
 
@@ -66,6 +70,7 @@ public class AcademicYearService {
             year.setCurrent(false);
         }
         AcademicYear saved = repository.save(year);
+        cached.invalidate();
         auditService.log(form.getId() == null ? "CREATE" : "UPDATE", "AcademicYear", saved.getId(), saved.getName());
         return saved;
     }
@@ -75,6 +80,7 @@ public class AcademicYearService {
         AcademicYear year = get(id);
         repository.clearCurrent();
         year.setCurrent(true);
+        cached.invalidate();
         auditService.log("UPDATE", "AcademicYear", id, "Set as current year: " + year.getName());
     }
 }

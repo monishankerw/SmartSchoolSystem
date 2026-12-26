@@ -161,3 +161,15 @@ Prices change; check the AWS Pricing Calculator. A 1-year Savings Plan cuts EC2 
 * MySQL never published; RDS not publicly accessible.
 * Backups encrypted and tested by restoring to a scratch instance every quarter.
 * Review Admin → Audit logs regularly; disable accounts of staff who leave (Users & roles).
+
+## Database speed
+
+Page time is roughly *round trips to MySQL x network delay*. Check the delay first; it matters more than any setting:
+
+- Run the app and MySQL in the **same cloud region**. About 1 ms per trip instead of 80 ms makes every page fast.
+- Keep the driver settings in `application.properties` (`auto-commit=false`, `useLocalSessionState`,
+  `readOnlyPropagatesToServer=false`, `rewriteBatchedStatements`, ...). They remove about four trips per transaction.
+- Auto-commit is off: code that writes through `JdbcTemplate` must run inside `@Transactional`, or the write is lost.
+- School profile, current year and branding are cached for 60 seconds. Changes made in the app show at once on that
+  server and within a minute on others. A change made directly in MySQL also takes up to a minute to show.
+- `PageQueryBudgetIT` opens every page and fails when one needs too many queries or transactions.

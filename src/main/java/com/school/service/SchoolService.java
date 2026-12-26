@@ -1,5 +1,7 @@
 package com.school.service;
 
+import java.time.Duration;
+import com.school.utility.CachedValue;
 import com.school.dto.SchoolForm;
 import com.school.entity.School;
 import com.school.exception.ResourceNotFoundException;
@@ -13,15 +15,17 @@ public class SchoolService {
 
     private final SchoolRepository repository;
     private final AuditService auditService;
+    private final CachedValue<School> cached;
 
     public SchoolService(SchoolRepository repository, AuditService auditService) {
         this.repository = repository;
         this.auditService = auditService;
+        this.cached = new CachedValue<>(Duration.ofSeconds(60), () -> repository.findFirstByOrderByIdAsc().orElse(null));
     }
 
-    @Transactional(readOnly = true)
+    /** School profile for display, from memory (detached: change it through {@link #update}). */
     public School getSchool() {
-        return repository.findFirstByOrderByIdAsc().orElse(null);
+        return cached.get();
     }
 
     @Transactional
@@ -40,6 +44,7 @@ public class SchoolService {
         school.setWebsite(form.getWebsite());
         school.setPrincipalName(form.getPrincipalName());
         school.setLogoUrl(form.getLogoUrl());
+        cached.invalidate();
         auditService.log("UPDATE", "School", school.getId(), "School profile updated");
         return school;
     }

@@ -256,6 +256,7 @@ curl -X PUT http://localhost:8080/api/branding/rotation -H "Authorization: Beare
 |----------|---------|---------|
 | `DB_URL` | `jdbc:mysql://localhost:3306/school_management?...` | JDBC URL |
 | `DB_USERNAME` / `DB_PASSWORD` | `root` / empty | Database credentials |
+| `DB_POOL_SIZE` | 5 | Open database connections per app server (keep the total under the server's `max_connections`) |
 | `APP_ADMIN_USERNAME` / `APP_ADMIN_PASSWORD` / `APP_ADMIN_EMAIL` | `admin` / – / – | First admin, created only if no users exist |
 | `SPRING_PROFILES_ACTIVE` | – | `demo` loads sample data |
 | `APP_DEMO_USERS` / `APP_DEMO_PASSWORD` | `false` / – | Demo logins for each role |

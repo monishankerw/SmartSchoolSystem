@@ -73,10 +73,9 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     @Query("select max(s.id) from Student s")
     Long findMaxId();
 
-    @Query("select c.name, count(s) from Student s join s.section sec join sec.schoolClass c "
-            + "where s.status = com.school.entity.enums.StudentStatus.ACTIVE group by c.name, c.numericLevel order by c.numericLevel")
-    List<Object[]> countActiveByClass();
-
-    @Query("select s.gender, count(s) from Student s where s.status = com.school.entity.enums.StudentStatus.ACTIVE group by s.gender")
-    List<Object[]> countActiveByGender();
+    /** Rows of [class name, gender, count] of active students, classes in order. */
+    @Query("select c.name, s.gender, count(s) from Student s join s.section sec join sec.schoolClass c "
+            + "where s.status = com.school.entity.enums.StudentStatus.ACTIVE "
+            + "group by c.name, c.numericLevel, s.gender order by c.numericLevel, c.name")
+    List<Object[]> countActiveByClassAndGender();
 }

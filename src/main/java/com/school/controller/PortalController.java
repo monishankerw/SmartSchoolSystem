@@ -1,5 +1,6 @@
 package com.school.controller;
 
+import org.springframework.transaction.annotation.Transactional;
 import com.school.dto.AttendanceSummary;
 import com.school.dto.FeeDueView;
 import com.school.entity.AcademicYear;
@@ -75,6 +76,7 @@ public class PortalController {
         this.academicYearService = academicYearService;
     }
 
+    @Transactional(readOnly = true)
     @GetMapping
     public String overview(@AuthenticationPrincipal SecurityUser user, Model model) {
         List<Student> children = access.accessibleStudents(user);
@@ -165,9 +167,10 @@ public class PortalController {
 
     /** Resolves (and authorises) the student and adds the child switcher data to the model. */
     private Student select(SecurityUser user, Long studentId, Model model) {
-        Student student = access.requireAccessibleStudent(user, studentId);
+        List<Student> children = access.accessibleStudents(user);
+        Student student = access.requireOneOf(children, studentId);
         model.addAttribute("student", student);
-        model.addAttribute("children", access.accessibleStudents(user));
+        model.addAttribute("children", children);
         return student;
     }
 

@@ -1,5 +1,6 @@
 package com.school.controller;
 
+import org.springframework.transaction.annotation.Transactional;
 import com.school.dto.DashboardStats;
 import com.school.security.SecurityUser;
 import com.school.service.DashboardService;
@@ -36,6 +37,8 @@ public class HomeController {
         return user.isPortalUser() ? "redirect:/portal" : "redirect:/dashboard";
     }
 
+    /** One transaction for the whole page: each separate one costs an extra trip to the database. */
+    @Transactional(readOnly = true)
     @GetMapping("/dashboard")
     public String dashboard(@AuthenticationPrincipal SecurityUser user, Model model) {
         DashboardStats stats = dashboardService.stats();

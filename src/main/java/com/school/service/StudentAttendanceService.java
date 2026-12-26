@@ -1,5 +1,6 @@
 package com.school.service;
 
+import com.school.repository.BulkSaveRepository;
 import com.school.email.EmailEvents;
 import com.school.dto.AttendanceReportRow;
 import com.school.dto.AttendanceSheetForm;
@@ -36,6 +37,7 @@ public class StudentAttendanceService {
 
     private static final DateTimeFormatter DISPLAY = DateTimeFormatter.ofPattern("dd MMM yyyy");
 
+    private final BulkSaveRepository bulkSave;
     private final StudentAttendanceRepository attendanceRepository;
     private final StudentRepository studentRepository;
     private final SectionRepository sectionRepository;
@@ -46,7 +48,9 @@ public class StudentAttendanceService {
 
     public StudentAttendanceService(StudentAttendanceRepository attendanceRepository, StudentRepository studentRepository,
                                     SectionRepository sectionRepository, CurrentUserService currentUserService,
-                                    NotificationService notificationService, AuditService auditService, EmailEvents emailEvents) {
+                                    NotificationService notificationService, AuditService auditService, EmailEvents emailEvents,
+                                    BulkSaveRepository bulkSave) {
+        this.bulkSave = bulkSave;
         this.emailEvents = emailEvents;
         this.attendanceRepository = attendanceRepository;
         this.studentRepository = studentRepository;
@@ -143,7 +147,7 @@ public class StudentAttendanceService {
                 newlyAbsent.add(student);
             }
         }
-        attendanceRepository.saveAll(toSave);
+        bulkSave.saveStudentAttendance(toSave);
 
         for (Student s : newlyAbsent) {
             emailEvents.studentAbsent(s, date);

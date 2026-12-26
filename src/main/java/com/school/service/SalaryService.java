@@ -1,5 +1,7 @@
 package com.school.service;
 
+import java.util.EnumMap;
+import java.util.HashMap;
 import com.school.email.EmailEvents;
 import com.school.dto.PayrollRow;
 import com.school.dto.SalaryComputation;
@@ -219,6 +221,11 @@ public class SalaryService {
         String key = ym.toString();
         Map<Long, SalaryPayment> payments = paymentRepository.search(key).stream()
                 .collect(Collectors.toMap(p -> p.getEmployee().getId(), Function.identity(), (a, b) -> a));
+        Map<Long, Map<AttendanceStatus, Long>> attendance = new HashMap<>();
+        for (Object[] r : teacherAttendanceRepository.countByEmployeeAndStatus(ym.atDay(1), ym.atEndOfMonth())) {
+            attendance.computeIfAbsent((Long) r[0], k -> new EnumMap<>(AttendanceStatus.class))
+                    .put((AttendanceStatus) r[1], (Long) r[2]);
+        }
         int workingDays = ym.lengthOfMonth();
         List<PayrollRow> rows = new ArrayList<>();
         for (SalaryStructure s : structureRepository.findAllWithEmployee()) {
@@ -227,9 +234,10 @@ public class SalaryService {
             if (e.getStatus() != EmployeeStatus.ACTIVE && p == null) {
                 continue;
             }
-            boolean attendanceBased = teacherAttendanceRepository.countByEmployeeAndRange(e.getId(),
-                    ym.atDay(1), ym.atEndOfMonth()) > 0;
-            int paidDays = defaultPaidDays(e.getId(), ym, workingDays);
+            Map<AttendanceStatus, Long> days = attendance.getOrDefault(e.getId(), Map.of());
+            boolean attendanceBased = !days.isEmpty();
+            long attended = PAID_STATUSES.stream().mapToLong(st -> days.getOrDefault(st, 0L)).sum();
+            int paidDays = attendanceBased ? (int) Math.min(attended, workingDays) : workingDays;
             rows.add(new PayrollRow(e, s, p, compute(s, workingDays, paidDays), attendanceBased));
         }
         return rows;

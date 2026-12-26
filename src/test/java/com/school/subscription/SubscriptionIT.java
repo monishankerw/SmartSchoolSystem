@@ -73,8 +73,8 @@ class SubscriptionIT {
 
     @BeforeEach
     void freshTrial() {
-        jdbc.update("delete from subscription_licenses");
-        jdbc.update("update subscriptions set plan = 'TRIAL', trial_login_limit = 10, logins_used = 0, expires_at = null, activated_at = null");
+        commit("delete from subscription_licenses");
+        commit("update subscriptions set plan = 'TRIAL', trial_login_limit = 10, logins_used = 0, expires_at = null, activated_at = null");
     }
 
     private int loginsUsed() {
@@ -86,7 +86,7 @@ class SubscriptionIT {
     }
 
     private MockHttpSession adminRestrictedSession() throws Exception {
-        jdbc.update("update subscriptions set logins_used = 10");
+        commit("update subscriptions set logins_used = 10");
         return (MockHttpSession) mvc.perform(formLogin("/login").user("admin").password("Admin@12345"))
                 .andExpect(redirectedUrl("/subscription"))
                 .andReturn().getRequest().getSession(false);
@@ -196,7 +196,7 @@ class SubscriptionIT {
 
     @Test
     void expiredPaidPlanBlocksNewLogins() throws Exception {
-        jdbc.update("update subscriptions set plan = 'MONTHLY', expires_at = ?", java.time.LocalDateTime.now().minusDays(1));
+        commit("update subscriptions set plan = 'MONTHLY', expires_at = ?", java.time.LocalDateTime.now().minusDays(1));
         mvc.perform(formLogin("/login").user("teacher").password("Demo@12345"))
                 .andExpect(unauthenticated()).andExpect(redirectedUrl("/login?trialEnded"));
     }
@@ -211,5 +211,10 @@ class SubscriptionIT {
                 .andExpect(jsonPath("$.trial").value(true))
                 .andExpect(jsonPath("$.loginsUsed").value(1))
                 .andExpect(jsonPath("$.trialRemaining").value(9));
+    }
+
+    /** Auto-commit is off (see application.properties), so a direct write needs a transaction to be kept. */
+    private void commit(String sql, Object... args) {
+        tx.executeWithoutResult(status -> jdbc.update(sql, args));
     }
 }

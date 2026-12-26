@@ -1,5 +1,6 @@
 package com.school.controller;
 
+import org.springframework.transaction.annotation.Transactional;
 import com.school.dto.StudentForm;
 import com.school.entity.AcademicYear;
 import com.school.entity.Student;
@@ -133,6 +134,7 @@ public class StudentController {
         return "redirect:/students/" + saved.getId();
     }
 
+    @Transactional(readOnly = true)
     @GetMapping("/{id}")
     public String view(@PathVariable Long id, Model model) {
         Student student = studentService.get(id);

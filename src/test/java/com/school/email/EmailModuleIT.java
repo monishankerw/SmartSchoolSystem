@@ -110,12 +110,12 @@ class EmailModuleIT {
 
     @AfterEach
     void cleanUp() {
-        jdbc.update("delete from email_notifications");
-        jdbc.update("delete from password_reset_tokens");
-        jdbc.update("delete from otp_codes");
-        jdbc.update("delete from email_templates");
-        jdbc.update("delete from fee_receipts where payment_id in (select id from fee_payments where payment_reference like 'mailtest-%')");
-        jdbc.update("delete from fee_payments where payment_reference like 'mailtest-%'");
+        commit("delete from email_notifications");
+        commit("delete from password_reset_tokens");
+        commit("delete from otp_codes");
+        commit("delete from email_templates");
+        commit("delete from fee_receipts where payment_id in (select id from fee_payments where payment_reference like 'mailtest-%')");
+        commit("delete from fee_payments where payment_reference like 'mailtest-%'");
     }
 
     private ResultActions postJson(String url, Object body) throws Exception {
@@ -124,7 +124,7 @@ class EmailModuleIT {
 
     private Student studentWithParentEmail(String admissionNo, String email) {
         Student s = studentRepository.findAll().stream().filter(x -> x.getAdmissionNo().equals(admissionNo)).findFirst().orElseThrow();
-        jdbc.update("update parents set email = ? where id = (select parent_id from students where id = ?)", email, s.getId());
+        commit("update parents set email = ? where id = (select parent_id from students where id = ?)", email, s.getId());
         return s;
     }
 
@@ -226,7 +226,7 @@ class EmailModuleIT {
 
         greenMail.stop();   // SMTP server down
         for (int attempt = 1; attempt <= 4; attempt++) {
-            jdbc.update("update email_notifications set next_attempt_at = ? where id = ?", java.time.LocalDateTime.now().minusSeconds(1), id);
+            commit("update email_notifications set next_attempt_at = ? where id = ?", java.time.LocalDateTime.now().minusSeconds(1), id);
             worker.processDue();
             EmailNotification n = notificationRepository.findById(id).orElseThrow();
             assertThat(n.getAttempts()).isEqualTo(attempt);
@@ -256,7 +256,7 @@ class EmailModuleIT {
                 emailEvents.otp(userRepository.findByUsernameIgnoreCase("admin").orElseThrow(), "123456", 900_000 + i, 10);
             }
         });
-        jdbc.update("update users set email = null where username = 'admin'");
+        commit("update users set email = null where username = 'admin'");
         List<Long> ids = jdbc.queryForList("select id from email_notifications", Long.class);
         ExecutorService pool = Executors.newFixedThreadPool(4);
         List<Future<Integer>> claims = new ArrayList<>();
@@ -277,7 +277,7 @@ class EmailModuleIT {
 
     @Test
     void passwordResetFlowByEmail() throws Exception {
-        jdbc.update("update users set email = 'admin@school.test' where username = 'admin'");
+        commit("update users set email = 'admin@school.test' where username = 'admin'");
         try {
             postJson("/api/auth/forgot-password", Map.of("usernameOrEmail", "admin@school.test"))
                     .andExpect(status().isAccepted());
@@ -298,7 +298,7 @@ class EmailModuleIT {
             postJson("/api/auth/reset-password", Map.of("token", token, "newPassword", "Other2026x", "confirmPassword", "Other2026x"))
                     .andExpect(status().isBadRequest());   // single use
         } finally {
-            jdbc.update("update users set email = null, password = ? where username = 'admin'",
+            commit("update users set email = null, password = ? where username = 'admin'",
                     new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4).encode("Admin@12345"));
         }
     }
@@ -315,7 +315,7 @@ class EmailModuleIT {
 
     @Test
     void otpVerifiesEmailAddress() throws Exception {
-        jdbc.update("update users set email = 'teacher@school.test', email_verified = false where username = 'teacher'");
+        commit("update users set email = 'teacher@school.test', email_verified = false where username = 'teacher'");
         try {
             String token = json.readTree(postJson("/api/auth/login", Map.of("username", "teacher", "password", "Demo@12345"))
                     .andReturn().getResponse().getContentAsString()).get("accessToken").asText();
@@ -337,7 +337,7 @@ class EmailModuleIT {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.emailVerified").value(true));
         } finally {
-            jdbc.update("update users set email = null, email_verified = false where username = 'teacher'");
+            commit("update users set email = null, email_verified = false where username = 'teacher'");
         }
     }
 
@@ -395,10 +395,10 @@ class EmailModuleIT {
 
     @Test
     void emailsOfAnotherSchoolAreInvisible() throws Exception {
-        jdbc.update("insert into schools (name, code, created_at, version, background_rotation_seconds) values ('Other School', 'OTHR', current_timestamp, 0, 8)");
+        commit("insert into schools (name, code, created_at, version, background_rotation_seconds) values ('Other School', 'OTHR', current_timestamp, 0, 8)");
         Long otherSchool = jdbc.queryForObject("select id from schools where code = 'OTHR'", Long.class);
         try {
-            jdbc.update("insert into email_notifications (school_id, event_id, template_key, recipient_email, subject, text_body, status, "
+            commit("insert into email_notifications (school_id, event_id, template_key, recipient_email, subject, text_body, status, "
                     + "attempts, max_attempts, next_attempt_at, created_at, version) values (?, 'X:1', 'GENERAL', 'x@other.test', 'Other', 'b', "
                     + "'FAILED', 4, 4, current_timestamp, current_timestamp, 0)", otherSchool);
             Long foreignId = jdbc.queryForObject("select id from email_notifications where school_id = ?", Long.class, otherSchool);
@@ -408,8 +408,8 @@ class EmailModuleIT {
                     .andExpect(jsonPath("$.totalElements").value(0));
             mvc.perform(post("/api/email/retry-failed").with(user("admin").roles("ADMIN"))).andExpect(jsonPath("$.requeued").value(0));
         } finally {
-            jdbc.update("delete from email_notifications where school_id = ?", otherSchool);
-            jdbc.update("delete from schools where id = ?", otherSchool);
+            commit("delete from email_notifications where school_id = ?", otherSchool);
+            commit("delete from schools where id = ?", otherSchool);
         }
     }
 
@@ -432,5 +432,10 @@ class EmailModuleIT {
     void teachersCannotOpenEmailPages() throws Exception {
         mvc.perform(get("/email")).andExpect(status().isForbidden());
         mvc.perform(get("/email/settings")).andExpect(status().isForbidden());
+    }
+
+    /** Auto-commit is off (see application.properties), so a direct write needs a transaction to be kept. */
+    private void commit(String sql, Object... args) {
+        tx.executeWithoutResult(status -> jdbc.update(sql, args));
     }
 }

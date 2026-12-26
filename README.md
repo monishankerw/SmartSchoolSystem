@@ -21,6 +21,7 @@ Bootstrap 5, Chart.js, OpenPDF and Apache POI**, packaged as an executable **WAR
 | Salary | Salary structure (earnings/deductions), monthly payroll with attendance-based proration, one payment per employee per month, PDF payslips |
 | Notices & notifications | Audience-targeted notice board, in-app notifications (bell) |
 | Parent & student portals | Attendance, results & report cards, fees & receipts, timetable, library – with strict ownership checks |
+| Help PDFs | *How it works (PDF)* in the menu: flow diagram and step-by-step guide for the signed-in user's roles (`/guide/how-it-works.pdf`); public sign-in guide on the login page (`/guide/getting-started.pdf`) and product overview, who uses it and how (`/guide/about.pdf`). Edit the steps in `GuidePdfService` |
 | Subscription | Free trial of 10 logins per school, then MONTHLY/YEARLY plans activated with vendor-signed (Ed25519) license keys — see [docs/SUBSCRIPTION.md](docs/SUBSCRIPTION.md) |
 | Email notifications | Gmail / Brevo / Amazon SES SMTP; admission, absence, fee receipt (PDF), fee reminders, exam, report card (PDF), salary slip (PDF), announcements, forgot password, OTP; transactional outbox with retries, history dashboard, templates — see [docs/EMAIL.md](docs/EMAIL.md) |
 | Branding & images | Upload/replace every image (login & dashboard backgrounds, logo, favicon, student placeholder, student photos) via REST API or Settings page; backgrounds rotate automatically |

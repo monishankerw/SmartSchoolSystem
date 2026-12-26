@@ -21,7 +21,7 @@ public class SubscriptionRestrictionFilter extends OncePerRequestFilter {
     public static final String RESTRICTED = "subscription.restricted";
 
     private static final List<String> ALLOWED_PREFIXES = List.of("/subscription", "/api/subscription", "/logout",
-            "/login", "/css/", "/js/", "/images/", "/media/", "/error", "/favicon", "/access-denied");
+            "/login", "/css/", "/js/", "/images/", "/media/", "/error", "/favicon", "/access-denied", "/guide/");
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)

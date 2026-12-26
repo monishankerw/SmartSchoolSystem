@@ -92,6 +92,9 @@
             <a class="nav-link ${activeMenu == 'settings' ? 'active' : ''}" href="<c:url value='/settings'/>"><i class="bi bi-gear"></i><span>Settings</span></a>
             <a class="nav-link ${activeMenu == 'audit' ? 'active' : ''}" href="<c:url value='/audit'/>"><i class="bi bi-shield-check"></i><span>Audit logs</span></a>
         </sec:authorize>
+        <div class="ss-nav-section">Help</div>
+        <a class="nav-link" href="<c:url value='/guide/how-it-works.pdf'/>" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf"></i><span>How it works (PDF)</span></a>
+        <a class="nav-link" href="<c:url value='/guide/about.pdf'/>" target="_blank" rel="noopener"><i class="bi bi-info-circle"></i><span>Who uses it (PDF)</span></a>
     </nav>
     <div class="ss-sidebar-footer">
         <c:if test="${not empty currentYear}">Academic year <c:out value="${currentYear.name}"/></c:if>
@@ -119,6 +122,7 @@
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                     <li><a class="dropdown-item" href="<c:url value='/profile'/>"><i class="bi bi-person me-2"></i>My profile</a></li>
+                    <li><a class="dropdown-item" href="<c:url value='/guide/how-it-works.pdf'/>" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf me-2"></i>How it works (PDF)</a></li>
                     <li><a class="dropdown-item" href="<c:url value='/profile/password'/>"><i class="bi bi-key me-2"></i>Change password</a></li>
                     <li><hr class="dropdown-divider"></li>
                     <li>

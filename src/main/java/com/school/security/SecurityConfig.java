@@ -72,7 +72,8 @@ public class SecurityConfig {
                 .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR, DispatcherType.INCLUDE).permitAll()
                 .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico", "/login", "/register", "/setup", "/forgot-password", "/reset-password", "/error", "/media/**",
                         "/actuator/health", "/actuator/health/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/logout").permitAll()
+                .requestMatchers(HttpMethod.GET, "/logout", "/guide/getting-started.pdf",
+                        "/guide/about.pdf").permitAll()
                 .requestMatchers("/portal/**").hasAnyRole("STUDENT", "PARENT")
                 .requestMatchers("/admin/**", "/users/**", "/settings/**", "/audit/**", "/email/**", "/subscription/**").hasRole("ADMIN")
                 .requestMatchers("/fees/**").hasAnyRole("ADMIN", "PRINCIPAL", "ACCOUNTANT")

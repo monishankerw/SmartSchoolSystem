@@ -95,7 +95,9 @@
             </form>
             <p class="text-center small mt-4 mb-1">Parent or student without a login?
                 <a href="<c:url value='/register'/>" class="fw-semibold">Create your account</a></p>
-            <p class="text-center small mb-0"><a href="<c:url value='/forgot-password'/>">Forgot your password?</a></p>
+            <p class="text-center small mb-0"><a href="<c:url value='/forgot-password'/>">Forgot your password?</a>
+                &middot; <a href="<c:url value='/guide/getting-started.pdf'/>" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf"></i> How to sign in (PDF)</a></p>
+            <p class="text-center small mt-1 mb-0"><a href="<c:url value='/guide/about.pdf'/>" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf"></i> Who uses SmartSchool ERP, and how (PDF)</a></p>
         </div>
     </section>
 </div>

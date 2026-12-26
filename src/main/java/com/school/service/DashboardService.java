@@ -32,16 +32,16 @@ public class DashboardService {
     /** Works on MySQL and H2. The order matches the reads in {@link #fillTotals}. */
     private static final String TOTALS = """
             select
-              (select count(*) from teachers t join employees e on e.id = t.employee_id where e.status = 'ACTIVE'),
-              (select count(*) from employees where status = 'ACTIVE'),
-              (select count(*) from classes),
+              (select count(*) from teachers t join employees e on e.id = t.employee_id where e.status = 'ACTIVE' and t.school_id = :schoolId),
+              (select count(*) from employees where status = 'ACTIVE' and school_id = :schoolId),
+              (select count(*) from classes where school_id = :schoolId),
               (select coalesce(sum(p.amount), 0) from fee_payments p join fee_structure f on f.id = p.fee_structure_id
-                where p.status = 'SUCCESS' and f.academic_year_id = :yearId),
+                where p.status = 'SUCCESS' and p.school_id = :schoolId and f.academic_year_id = :yearId),
               (select coalesce(sum(f.amount), 0) from fee_structure f join sections sec on sec.class_id = f.class_id
-                join students s on s.section_id = sec.id where s.status = 'ACTIVE' and f.academic_year_id = :yearId),
-              (select count(*) from book_issues where status = 'ISSUED'),
-              (select count(*) from book_issues where status = 'ISSUED' and due_date < :today),
-              (select count(*) from student_transport where active = true)
+                join students s on s.section_id = sec.id where s.status = 'ACTIVE' and s.school_id = :schoolId and f.academic_year_id = :yearId),
+              (select count(*) from book_issues where status = 'ISSUED' and school_id = :schoolId),
+              (select count(*) from book_issues where status = 'ISSUED' and due_date < :today and school_id = :schoolId),
+              (select count(*) from student_transport where active = true and school_id = :schoolId)
             """;
 
     private final StudentRepository studentRepository;
@@ -49,10 +49,12 @@ public class DashboardService {
     private final StudentAttendanceRepository attendanceRepository;
     private final AcademicYearService academicYearService;
     private final EntityManager em;
+    private final SchoolContext schoolContext;
 
     public DashboardService(StudentRepository studentRepository, FeePaymentRepository feePaymentRepository,
                             StudentAttendanceRepository attendanceRepository, AcademicYearService academicYearService,
-                            EntityManager em) {
+                            EntityManager em, SchoolContext schoolContext) {
+        this.schoolContext = schoolContext;
         this.studentRepository = studentRepository;
         this.feePaymentRepository = feePaymentRepository;
         this.attendanceRepository = attendanceRepository;
@@ -74,7 +76,7 @@ public class DashboardService {
     private void fillTotals(DashboardStats s, LocalDate today) {
         long yearId = academicYearService.findCurrent().map(y -> y.getId()).orElse(-1L);
         Object[] row = (Object[]) em.createNativeQuery(TOTALS)
-                .setParameter("yearId", yearId).setParameter("today", today).getSingleResult();
+                .setParameter("schoolId", schoolContext.currentSchoolId()).setParameter("yearId", yearId).setParameter("today", today).getSingleResult();
         s.setTotalTeachers(number(row[0]));
         s.setTotalEmployees(number(row[1]));
         s.setTotalClasses(number(row[2]));

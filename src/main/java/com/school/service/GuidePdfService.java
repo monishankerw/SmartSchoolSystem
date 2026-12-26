@@ -57,12 +57,16 @@ public class GuidePdfService {
     static final Map<RoleName, Flow> FLOWS = new EnumMap<>(RoleName.class);
 
     static {
+        FLOWS.put(RoleName.OWNER, new Flow("Owner", "Adds schools and pauses or resumes their access.", List.of(
+                new Step("Add a school and give its first administrator the login.", "Schools", "/owner/schools"))));
         FLOWS.put(RoleName.ADMIN, new Flow("Administrator", "Sets up the school, then manages users and settings.", List.of(
                 new Step("Fill in the school profile and check the current academic year.", "Settings", "/settings"),
                 new Step("Create classes and their sections.", "Classes & sections", "/academics/classes"),
                 new Step("Add the subjects of each class.", "Subjects", "/academics/subjects"),
                 new Step("Add staff. Open an employee to create their login.", "Employees", "/employees"),
-                new Step("Create other accounts and tick their roles.", "Users & roles", "/users"),
+                new Step("Register anybody by role, with a username and password.", "Register", "/users/register"),
+                new Step("Approve or reject people who asked for an account.", "Requests", "/users/requests"),
+                new Step("Create logins for people already on record: pick the person.", "Create login", "/users/people"),
                 new Step("Admit students. Use Create portal logins on the student's page for the family.", "Students", "/students"),
                 new Step("Choose the email provider and send a test email.", "Email", "/email/settings"),
                 new Step("Check the plan, or activate a license key.", "Subscription", "/subscription"),
@@ -108,9 +112,8 @@ public class GuidePdfService {
     }
 
     private static final Flow SIGN_IN = new Flow("Signing in", "The same for everyone.", List.of(
-            new Step("Enter your username and password. Staff get theirs from the administrator.", "Sign in", "/login"),
-            new Step("Parents and students without a login: verify with the admission number and the registered mobile "
-                    + "number (parent) or date of birth (student).", "Create your account", "/register"),
+            new Step("Enter your username and password. The administrator creates them for staff, parents and students.", "Sign in", "/login"),
+            new Step("Signing in the first time? Change the temporary password you were given.", "My profile", "/profile"),
             new Step("Forgot your password? Ask for a reset link. This needs an email address on your account.",
                     "Forgot password", "/forgot-password")));
 
@@ -199,7 +202,7 @@ public class GuidePdfService {
         doc.add(keep);
         addTable(doc, "How a school gets started", new float[]{1, 16}, new String[]{"#", "Step"}, START);
         Paragraph notes = new Paragraph("Good to know: grades follow a CBSE-style nine-point scale. Fees are recorded at the "
-                + "school office; online payment is not included. Each installation serves one school.", PdfSupport.NORMAL);
+                + "school office; online payment is not included. Many schools can share one installation; each sees only its own data.", PdfSupport.NORMAL);
         notes.setLeading(14);
         doc.add(notes);
         doc.close();
@@ -236,7 +239,7 @@ public class GuidePdfService {
     public byte[] forRoles(Collection<RoleName> roles, String baseUrl) {
         boolean all = roles.contains(RoleName.ADMIN);
         List<Flow> flows = FLOWS.entrySet().stream()
-                .filter(e -> all || roles.contains(e.getKey())).map(Map.Entry::getValue).toList();
+                .filter(e -> all && e.getKey() != RoleName.OWNER || roles.contains(e.getKey())).map(Map.Entry::getValue).toList();
         boolean staff = roles.stream().anyMatch(r -> r != RoleName.PARENT && r != RoleName.STUDENT);
         return build("HOW IT WORKS", staff, flows, baseUrl);
     }

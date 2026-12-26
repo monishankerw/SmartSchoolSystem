@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "otp_codes", indexes = @Index(name = "idx_otp_user_purpose", columnList = "user_id, purpose, consumed_at"))
-public class OtpCode extends BaseEntity {
+public class OtpCode extends SchoolEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)

@@ -52,6 +52,10 @@ public class LoginSuccessHandler extends SavedRequestAwareAuthenticationSuccessH
             }
             userRepository.updateLastLogin(user.getId(), LocalDateTime.now());
             auditService.log("LOGIN", "User", user.getId(), "Successful login");
+            if (user.hasRole("OWNER")) {
+                getRedirectStrategy().sendRedirect(request, response, "/owner/schools");
+                return;
+            }
             if (user.isPortalUser()) {
                 getRedirectStrategy().sendRedirect(request, response, "/portal");
                 return;

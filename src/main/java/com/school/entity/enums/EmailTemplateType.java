@@ -15,8 +15,8 @@ public enum EmailTemplateType {
                     + "<p>We are delighted to confirm the admission of <strong>{{studentName}}</strong> to "
                     + "<strong>{{className}}</strong> at {{schoolName}}.</p>"
                     + "{{{detailsTable}}}"
-                    + "<p>Please keep the admission number for all future communication. You can create a parent portal "
-                    + "login to follow attendance, results and fees.</p>{{{portalButton}}}",
+                    + "<p>Please keep the admission number for all future communication. With a parent portal login you can "
+                    + "follow attendance, results and fees.</p>{{{portalButton}}}",
             List.of("recipientName", "studentName", "admissionNo", "className", "admissionDate", "schoolName")),
 
     ATTENDANCE_ABSENT("Parent attendance notification", "Parent",

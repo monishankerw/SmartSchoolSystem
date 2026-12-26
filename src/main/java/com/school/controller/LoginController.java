@@ -10,8 +10,20 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class LoginController {
 
     private final com.school.service.SetupService setupService;
+    private final com.school.tenancy.SchoolDirectory schools;
+    private final com.school.tenancy.CurrentSchool currentSchool;
+    private final com.school.service.RegistrationService registrationService;
+    private final com.school.service.RegistrationRequestService registrationRequests;
 
-    public LoginController(com.school.service.SetupService setupService) {
+    public LoginController(com.school.service.SetupService setupService,
+                           com.school.service.RegistrationService registrationService,
+                           com.school.service.RegistrationRequestService registrationRequests,
+                           com.school.tenancy.SchoolDirectory schools,
+                           com.school.tenancy.CurrentSchool currentSchool) {
+        this.schools = schools;
+        this.currentSchool = currentSchool;
+        this.registrationRequests = registrationRequests;
+        this.registrationService = registrationService;
         this.setupService = setupService;
     }
 
@@ -21,6 +33,15 @@ public class LoginController {
             return "redirect:/";
         }
         model.addAttribute("setupRequired", setupService.isSetupRequired());
+        model.addAttribute("registrationEnabled", registrationService.isEnabled());
+        model.addAttribute("requestsEnabled", registrationRequests.isEnabled());
+        com.school.tenancy.SchoolDirectory.Info chosen = currentSchool.idOrNull() == null ? null
+                : schools.byId(currentSchool.idOrNull()).orElse(null);
+        // With a single school nobody needs a code; the owner opens /login?school=OWNER.
+        model.addAttribute("askSchool", chosen == null || chosen.platform() || schools.onlySchool().isEmpty());
+        model.addAttribute("schoolCode", chosen == null ? "" : chosen.code());
+        model.addAttribute("schoolName", chosen == null ? "" : chosen.name());
+        model.addAttribute("schoolChosen", chosen != null && !chosen.platform());
         return "login";
     }
 

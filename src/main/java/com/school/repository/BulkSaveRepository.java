@@ -1,5 +1,6 @@
 package com.school.repository;
 
+import com.school.tenancy.CurrentSchool;
 import com.school.entity.BaseEntity;
 import com.school.entity.Mark;
 import com.school.entity.Notification;
@@ -32,8 +33,10 @@ public class BulkSaveRepository {
     private static final int BATCH_SIZE = 500;
 
     private final JdbcTemplate jdbc;
+    private final CurrentSchool currentSchool;
 
-    public BulkSaveRepository(JdbcTemplate jdbc) {
+    public BulkSaveRepository(JdbcTemplate jdbc, CurrentSchool currentSchool) {
+        this.currentSchool = currentSchool;
         this.jdbc = jdbc;
     }
 
@@ -97,7 +100,10 @@ public class BulkSaveRepository {
     private <T extends BaseEntity> void insertNew(String sql, List<T> rows, ParameterizedPreparedStatementSetter<T> setter) {
         List<T> added = rows.stream().filter(BaseEntity::isNew).toList();
         if (!added.isEmpty()) {
-            jdbc.batchUpdate(sql, added, BATCH_SIZE, setter);
+            // Hibernate does not see these inserts, so the school (a number, not user input) is added here.
+            String withSchool = sql.replaceFirst("\\(", "(school_id, ")
+                    .replace("values (", "values (" + currentSchool.resolveCurrentTenantIdentifier() + ", ");
+            jdbc.batchUpdate(withSchool, added, BATCH_SIZE, setter);
         }
     }
 

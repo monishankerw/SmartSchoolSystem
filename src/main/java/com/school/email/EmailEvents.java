@@ -1,5 +1,6 @@
 package com.school.email;
 
+import com.school.service.SchoolContext;
 import com.school.config.AppProperties;
 import com.school.dto.FeeDueView;
 import com.school.entity.Employee;
@@ -40,8 +41,10 @@ public class EmailEvents {
 
     private final EmailOutboxService outbox;
     private final AppProperties properties;
+    private final SchoolContext schoolContext;
 
-    public EmailEvents(EmailOutboxService outbox, AppProperties properties) {
+    public EmailEvents(EmailOutboxService outbox, AppProperties properties, SchoolContext schoolContext) {
+        this.schoolContext = schoolContext;
         this.outbox = outbox;
         this.properties = properties;
     }
@@ -59,7 +62,9 @@ public class EmailEvents {
                 .var("studentName", s.getFullName()).var("admissionNo", s.getAdmissionNo())
                 .var("className", s.getSection().getDisplayName()).var("admissionDate", date(s.getAdmissionDate()))
                 .var("detailsTable", EmailTemplateRenderer.detailsTable(rows))
-                .var("portalButton", EmailTemplateRenderer.button("Create parent portal login", url("/register")))
+                .var("portalButton", properties.getRegistration().isEnabled()
+                        ? EmailTemplateRenderer.button("Create parent portal login", url("/register"))
+                        : EmailTemplateRenderer.button("Open the parent portal", url("/login")))
                 .related("Student", s.getId()));
     }
 
@@ -199,7 +204,8 @@ public class EmailEvents {
 
     private String url(String path) {
         String base = properties.getBaseUrl() == null ? "" : properties.getBaseUrl().replaceAll("/+$", "");
-        return base + path;
+        // The code opens the right school's sign-in page.
+        return base + path + (path.contains("?") ? "&" : "?") + "school=" + schoolContext.currentSchool().getCode();
     }
 
     private static String parentEmail(Parent p) {

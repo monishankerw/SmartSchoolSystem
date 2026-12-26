@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 /** Attachment: stored bytes, or a reference rendered to PDF at send time (see AttachmentRenderer). */
 @Entity
 @Table(name = "email_attachments", indexes = @Index(name = "idx_email_attachment_notification", columnList = "notification_id"))
-public class EmailAttachment extends BaseEntity {
+public class EmailAttachment extends SchoolEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "notification_id", nullable = false)

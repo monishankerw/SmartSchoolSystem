@@ -1,10 +1,13 @@
 package com.school.email;
 
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import com.school.tenancy.SchoolScope;
+import com.school.tenancy.SchoolDirectory;
 import com.school.dto.PendingFeeRow;
 import com.school.entity.EmailSettings;
 import com.school.service.AuditService;
 import com.school.service.FeeService;
-import com.school.service.SchoolContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -20,15 +23,18 @@ public class FeeReminderService {
     private final FeeService feeService;
     private final EmailEvents emailEvents;
     private final EmailSettingsService settingsService;
-    private final SchoolContext schoolContext;
+    private final SchoolDirectory schools;
+    private final TransactionTemplate tx;
     private final AuditService auditService;
 
     public FeeReminderService(FeeService feeService, EmailEvents emailEvents, EmailSettingsService settingsService,
-                              SchoolContext schoolContext, AuditService auditService) {
+                              SchoolDirectory schools, PlatformTransactionManager transactionManager,
+                              AuditService auditService) {
         this.feeService = feeService;
         this.emailEvents = emailEvents;
         this.settingsService = settingsService;
-        this.schoolContext = schoolContext;
+        this.schools = schools;
+        this.tx = new TransactionTemplate(transactionManager);
         this.auditService = auditService;
     }
 
@@ -46,14 +52,23 @@ public class FeeReminderService {
         return queued;
     }
 
+    /** One transaction per school; a failure in one school does not stop the others. */
     @Scheduled(cron = "${app.mail.fee-reminder-cron:0 0 9 * * MON}", zone = "Asia/Kolkata")
-    @Transactional
     public void scheduledReminders() {
-        EmailSettings settings = settingsService.forSchool(schoolContext.currentSchoolId());
+        for (SchoolDirectory.Info school : schools.activeSchools()) {
+            try {
+                SchoolScope.run(school.id(), () -> tx.executeWithoutResult(status -> remindSchool(school)));
+            } catch (RuntimeException e) {
+                log.error("Fee reminders of school {} failed", school.code(), e);
+            }
+        }
+    }
+
+    private void remindSchool(SchoolDirectory.Info school) {
+        EmailSettings settings = settingsService.forSchool(school.id());
         if (!settings.isEnabled() || !settings.isFeeRemindersEnabled()) {
             return;
         }
-        int n = sendReminders(null);
-        log.info("Scheduled fee reminders: {} email(s) queued", n);
+        log.info("Scheduled fee reminders of {}: {} email(s) queued", school.code(), sendReminders(null));
     }
 }

@@ -39,11 +39,14 @@
             <div class="text-center mb-4">
                 <img src="<c:url value='${branding.logoUrl}'/>" alt="SmartSchool" width="56" height="56" class="mb-3 d-lg-none">
                 <h2 class="fw-bold mb-1">Welcome back</h2>
-                <p class="text-secondary">Sign in to continue to your dashboard</p>
+                <p class="text-secondary"><c:choose>
+                    <c:when test="${not empty schoolName}">Sign in to <strong><c:out value="${schoolName}"/></strong></c:when>
+                    <c:otherwise>Sign in with your school code</c:otherwise>
+                </c:choose></p>
             </div>
             <c:if test="${param.error != null}">
                 <div class="alert alert-danger d-flex align-items-center" role="alert">
-                    <i class="bi bi-exclamation-triangle me-2"></i>Invalid username or password, or the account is disabled.
+                    <i class="bi bi-exclamation-triangle me-2"></i>${askSchool ? "Wrong school code, username or password, or the account is disabled." : "Invalid username or password, or the account is disabled."}
                 </div>
             </c:if>
             <c:if test="${setupRequired}">
@@ -52,15 +55,28 @@
                     <a href="<c:url value='/setup'/>" class="alert-link">Create the first administrator</a>.
                 </div>
             </c:if>
+            <c:if test="${param.paused != null}">
+                <div class="alert alert-warning" role="alert"><i class="bi bi-pause-circle me-2"></i>This school's access is paused. Please contact your school office.</div>
+            </c:if>
+            <c:if test="${param.chooseSchool != null}">
+                <div class="alert alert-info" role="status">Enter your school code first.</div>
+                <form method="get" action="<c:url value='/login'/>" class="input-group mb-3">
+                    <input type="text" name="school" class="form-control" maxlength="30" placeholder="School code" aria-label="School code" required>
+                    <button class="btn btn-outline-primary">Continue</button>
+                </form>
+            </c:if>
             <c:if test="${param.setup != null}">
                 <div class="alert alert-success" role="status"><i class="bi bi-check-circle me-2"></i>Administrator created. Sign in to continue.</div>
             </c:if>
             <c:if test="${param.trialEnded != null}">
-                <div class="alert alert-warning" role="alert"><i class="bi bi-lock me-2"></i>The free trial (10 logins) has ended.
+                <div class="alert alert-warning" role="alert"><i class="bi bi-lock me-2"></i>The free trial has ended.
                     Please ask your school administrator to activate a subscription.</div>
             </c:if>
             <c:if test="${param.reset != null}">
                 <div class="alert alert-success" role="status"><i class="bi bi-check-circle me-2"></i>Your password has been changed. Sign in with the new password.</div>
+            </c:if>
+            <c:if test="${param.requested != null}">
+                <div class="alert alert-success" role="status"><i class="bi bi-check-circle me-2"></i>Your request was sent. You can sign in with your username and password after the school office approves it.</div>
             </c:if>
             <c:if test="${param.registered != null}">
                 <div class="alert alert-success" role="status"><i class="bi bi-check-circle me-2"></i>Your account has been created. You can sign in now.</div>
@@ -73,6 +89,16 @@
             </c:if>
             <form method="post" action="<c:url value='/login'/>" novalidate>
                 <sec:csrfInput/>
+                <c:if test="${askSchool}">
+                    <div class="mb-3">
+                        <label for="school" class="form-label">School code</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-building"></i></span>
+                            <input type="text" id="school" name="school" class="form-control" required maxlength="30"
+                                   autocomplete="organization" value="<c:out value='${schoolCode}'/>">
+                        </div>
+                    </div>
+                </c:if>
                 <div class="mb-3">
                     <label for="username" class="form-label">Username</label>
                     <div class="input-group">
@@ -93,8 +119,20 @@
                     Sign in <i class="bi bi-arrow-right ms-1"></i>
                 </button>
             </form>
-            <p class="text-center small mt-4 mb-1">Parent or student without a login?
-                <a href="<c:url value='/register'/>" class="fw-semibold">Create your account</a></p>
+            <c:choose>
+                <c:when test="${schoolCode == 'OWNER'}"></c:when>
+                <c:when test="${registrationEnabled}">
+                    <p class="text-center small mt-4 mb-1">Parent or student without a login?
+                        <a href="<c:url value='/register'/>" class="fw-semibold">Create your account</a></p>
+                </c:when>
+                <c:when test="${requestsEnabled and not setupRequired}">
+                    <p class="text-center small mt-4 mb-1">No login yet?
+                        <a href="<c:url value='/register/request'/>" class="fw-semibold">Register</a> and the school office will approve it.</p>
+                </c:when>
+                <c:otherwise>
+                    <p class="text-center small mt-4 mb-1">No login yet? Ask the school office. The administrator creates every account.</p>
+                </c:otherwise>
+            </c:choose>
             <p class="text-center small mb-0"><a href="<c:url value='/forgot-password'/>">Forgot your password?</a>
                 &middot; <a href="<c:url value='/guide/getting-started.pdf'/>" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf"></i> How to sign in (PDF)</a></p>
             <p class="text-center small mt-1 mb-0"><a href="<c:url value='/guide/about.pdf'/>" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf"></i> Who uses SmartSchool ERP, and how (PDF)</a></p>

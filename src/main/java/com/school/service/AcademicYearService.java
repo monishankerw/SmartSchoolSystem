@@ -1,7 +1,8 @@
 package com.school.service;
 
+import com.school.tenancy.CurrentSchool;
+import com.school.tenancy.PerSchoolCache;
 import java.time.Duration;
-import com.school.utility.CachedValue;
 import com.school.dto.AcademicYearForm;
 import com.school.entity.AcademicYear;
 import com.school.exception.BusinessException;
@@ -19,12 +20,13 @@ public class AcademicYearService {
 
     private final AcademicYearRepository repository;
     private final AuditService auditService;
-    private final CachedValue<AcademicYear> cached;
+    private final PerSchoolCache<AcademicYear> cached;
 
-    public AcademicYearService(AcademicYearRepository repository, AuditService auditService) {
+    public AcademicYearService(AcademicYearRepository repository, AuditService auditService,
+                               CurrentSchool currentSchool) {
         this.repository = repository;
         this.auditService = auditService;
-        this.cached = new CachedValue<>(Duration.ofSeconds(60), () -> repository.findFirstByCurrentTrue().orElse(null));
+        this.cached = new PerSchoolCache<>(currentSchool, Duration.ofSeconds(60), () -> repository.findFirstByCurrentTrue().orElse(null));
     }
 
     /** Current year for reading its id, name and dates, from memory (detached). */

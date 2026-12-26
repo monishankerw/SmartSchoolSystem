@@ -34,6 +34,9 @@ public class HomeController {
         if (user == null) {
             return "redirect:/login";
         }
+        if (user.hasRole("OWNER")) {
+            return "redirect:/owner/schools";
+        }
         return user.isPortalUser() ? "redirect:/portal" : "redirect:/dashboard";
     }
 

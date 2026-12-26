@@ -8,7 +8,7 @@ Bootstrap 5, Chart.js, OpenPDF and Apache POI**, packaged as an executable **WAR
 
 | Module | What it does |
 |--------|--------------|
-| Login & roles | Web form login (sessions) **and a stateless JWT REST API**, parent/student self-registration, BCrypt (cost 12), 7 roles (Admin, Principal, Teacher, Student, Parent, Accountant, Librarian), URL + method-level authorization, session-fixation protection, CSRF, CSP and security headers |
+| Login & roles | Web form login (sessions) **and a stateless JWT REST API**, accounts created only by the administrator, BCrypt (cost 12), 7 roles (Admin, Principal, Teacher, Student, Parent, Accountant, Librarian), URL + method-level authorization, session-fixation protection, CSRF, CSP and security headers |
 | Students | Admission with auto admission/roll numbers, sibling detection by parent mobile, section capacity checks, search / filter / sort / pagination, profile, Excel export, portal-login creation |
 | Teachers & employees | Staff records, teacher profiles, class-teacher sections, timetable per teacher, login creation |
 | Classes, sections, subjects | Class levels, sections with class teacher and capacity, subjects per class with max/pass marks |
@@ -149,26 +149,39 @@ If `APP_ADMIN_PASSWORD` is not set, the database starts with **no accounts**. Th
 Enter it on **/setup** (or `POST /api/auth/setup` with `setupCode`, `fullName`, `username`, `password`,
 `confirmPassword`). Setup closes for good as soon as any account exists.
 
-### Self-registration (parents and students)
-Staff accounts are created by the administrator. Parents and students of admitted pupils can create their own
-portal login on **/register** or via the API, after verifying details the school already holds:
+### Many schools
+One installation serves many schools in one database. Each school signs in with its own **school code** and sees only its
+own data; usernames, admission numbers and so on may repeat between schools. With a single school no code is asked.
 
-* **Parent**: admission number + the mobile number registered with the school
-* **Student**: admission number + date of birth
+* **Owner login**: set `APP_OWNER_PASSWORD` (and optionally `APP_OWNER_USERNAME`, default `owner`), restart, then open
+  `/login?school=OWNER`. The owner adds schools, creates each first administrator, and pauses or resumes access. The owner
+  cannot open a school's records.
+* **API**: send the code in the `X-School-Code` header for public calls such as `/api/auth/login`. Tokens are bound to
+  their school.
+* **How data is kept apart**: entities extend `SchoolEntity`, whose `@TenantId` makes Hibernate add the school to every
+  query, lookup, update and delete. Native SQL and JDBC are not covered and must filter by `school_id` themselves.
+  `SchoolIsolationIT` checks every table, entity and page.
 
-Registration only works for students who are already admitted (Students → New admission), so on an empty
-database every attempt is rejected. The same error is returned for an unknown admission number and for wrong
-details; the real reason ("admission number not found", "mobile number does not match"...) is written to the
-server log and to Admin → Audit logs (`REGISTER_REJECTED`), an existing account is never
-overwritten, every registration is audited and administrators are notified. Disable with
-`APP_REGISTRATION_ENABLED=false`.
+### Who creates accounts
+Only the administrator. **Users & roles > Register** saves a new student (with parent), parent or employee and their
+login in one step; username and password can be typed or generated. **Users & roles > Create login** lists students, parents and employees without a login; one
+click creates it with a temporary password (shown once) and the role of that person. Principals, accountants,
+librarians and other administrators can also be added with **New office user**.
+
+Anyone can ask for an account on **/register/request** (linked from the sign-in page). Nothing works until the
+administrator approves it under **Users & roles > Requests**. Student and parent requests must match the school's records
+(date of birth or registered mobile). Set `APP_REGISTRATION_REQUESTS=false` to close the page.
+
+Parents and students cannot get an account without approval unless `APP_REGISTRATION_ENABLED=true` is set. Then **/register** and
+the API below let them create their own login after verifying the admission number plus the registered mobile number
+(parent) or date of birth (student).
 
 ### API endpoints
 
 | Method | Path | Auth | Purpose |
 |--------|------|------|---------|
 | POST | `/api/auth/setup` | public, first run only | Create the first administrator with the setup code |
-| POST | `/api/auth/register` | public | Create a parent/student account → `201` user |
+| POST | `/api/auth/register` | public | Create a parent/student account → `201` user (off by default) |
 | POST | `/api/auth/login` | public | Username + password → access + refresh token |
 | POST | `/api/auth/refresh` | public (refresh token) | New token pair |
 | GET | `/api/auth/me` | Bearer | Current user |
@@ -262,7 +275,9 @@ curl -X PUT http://localhost:8080/api/branding/rotation -H "Authorization: Beare
 | `APP_DEMO_USERS` / `APP_DEMO_PASSWORD` | `false` / – | Demo logins for each role |
 | `JWT_SECRET` | random per start (warning logged) | API token signing key, ≥ 32 bytes; **required in production** |
 | `JWT_ACCESS_MINUTES` / `JWT_REFRESH_DAYS` | 30 / 7 | Token lifetimes |
-| `APP_REGISTRATION_ENABLED` | `true` | Parent/student self-registration |
+| `APP_OWNER_USERNAME` / `APP_OWNER_PASSWORD` / `APP_OWNER_EMAIL` | `owner` / – / – | Owner login that adds schools, created only if there is none |
+| `APP_REGISTRATION_ENABLED` | `false` | Let parents and students register themselves without approval |
+| `APP_REGISTRATION_REQUESTS` | `true` | Let anyone ask for an account; the administrator approves |
 | `APP_BASE_URL` | `http://localhost:8080` | Public URL used in email links |
 | `MAIL_PROVIDER` + provider credentials | `LOG` | Email delivery; see [docs/EMAIL.md](docs/EMAIL.md) |
 | `SUBSCRIPTION_LICENSE_PUBLIC_KEY` | – | Vendor public key; needed to activate a subscription ([docs/SUBSCRIPTION.md](docs/SUBSCRIPTION.md)) |

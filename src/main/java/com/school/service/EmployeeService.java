@@ -187,6 +187,14 @@ public class EmployeeService {
      */
     @Transactional
     public String createLoginAccount(Long employeeId, RoleName requestedRole) {
+        String password = ReferenceGenerator.randomPassword(10);
+        createLoginAccount(employeeId, requestedRole, null, password);
+        return password;
+    }
+
+    /** Same with a chosen username (null: made from the employee code) and password. */
+    @Transactional
+    public User createLoginAccount(Long employeeId, RoleName requestedRole, String username, String password) {
         Employee employee = get(employeeId);
         if (employee.getUser() != null) {
             throw new BusinessException(employee.getFullName() + " already has a login (" + employee.getUser().getUsername() + ").");
@@ -203,12 +211,13 @@ public class EmployeeService {
             }
             role = requestedRole;
         }
-        String password = ReferenceGenerator.randomPassword(10);
-        User user = userService.createLinkedAccount(employee.getEmployeeCode().toLowerCase(), employee.getFullName(),
-                employee.getEmail(), role, password);
+        User user = StringUtils.hasText(username)
+                ? userService.createLinkedAccountNamed(username, employee.getFullName(), employee.getEmail(), role, password)
+                : userService.createLinkedAccount(employee.getEmployeeCode().toLowerCase(), employee.getFullName(),
+                        employee.getEmail(), role, password);
         employee.setUser(user);
         auditService.log("UPDATE", "Employee", employeeId, "Created login " + user.getUsername() + " (" + role + ")");
-        return password;
+        return user;
     }
 
     private String resolveCode(String requested, Long employeeId) {

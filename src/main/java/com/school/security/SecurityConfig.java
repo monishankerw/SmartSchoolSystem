@@ -1,5 +1,8 @@
 package com.school.security;
 
+import org.springframework.security.web.context.SecurityContextHolderFilter;
+import com.school.tenancy.SchoolScopeFilter;
+import com.school.tenancy.SchoolDirectory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -41,9 +44,11 @@ public class SecurityConfig {
     @Bean
     @Order(1)
     public SecurityFilterChain apiSecurityFilterChain(HttpSecurity http, JwtUserAuthenticationConverter jwtConverter,
-                                                      ApiAuthenticationEntryPoint apiErrors) throws Exception {
+                                                      ApiAuthenticationEntryPoint apiErrors,
+                                                      SchoolDirectory schools) throws Exception {
         http
             .securityMatcher("/api/**")
+            .addFilterAfter(new SchoolScopeFilter(schools), SecurityContextHolderFilter.class)
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register", "/api/auth/refresh",
                         "/api/auth/setup", "/api/auth/forgot-password", "/api/auth/reset-password").permitAll()
@@ -66,14 +71,17 @@ public class SecurityConfig {
 
     @Bean
     @Order(2)
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, LoginSuccessHandler successHandler) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, LoginSuccessHandler successHandler,
+                                                   SchoolDirectory schools) throws Exception {
         http
+            .addFilterAfter(new SchoolScopeFilter(schools), SecurityContextHolderFilter.class)
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR, DispatcherType.INCLUDE).permitAll()
-                .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico", "/login", "/register", "/setup", "/forgot-password", "/reset-password", "/error", "/media/**",
+                .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico", "/login", "/register", "/register/request", "/setup", "/forgot-password", "/reset-password", "/error", "/media/**",
                         "/actuator/health", "/actuator/health/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/logout", "/guide/getting-started.pdf",
                         "/guide/about.pdf").permitAll()
+                .requestMatchers("/owner/**").hasRole("OWNER")
                 .requestMatchers("/portal/**").hasAnyRole("STUDENT", "PARENT")
                 .requestMatchers("/admin/**", "/users/**", "/settings/**", "/audit/**", "/email/**", "/subscription/**").hasRole("ADMIN")
                 .requestMatchers("/fees/**").hasAnyRole("ADMIN", "PRINCIPAL", "ACCOUNTANT")

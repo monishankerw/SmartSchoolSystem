@@ -1,6 +1,6 @@
 <%@ include file="/WEB-INF/views/common/taglibs.jspf" %>
 <c:set var="editing" value="${not empty userForm.id}"/>
-<c:set var="pageTitle" value="${editing ? 'Edit user' : 'New user'}"/>
+<c:set var="pageTitle" value="${editing ? 'Edit user' : 'New office user'}"/>
 <c:set var="activeMenu" value="users"/>
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
 <div class="card" style="max-width:820px">
@@ -36,6 +36,8 @@
                             </div>
                         </c:forEach>
                     </div>
+                    <c:if test="${not editing}"><div class="form-text">For a student, parent or teacher, use
+                        <a href="<c:url value='/users/people'/>">Create login</a> and pick the person.</div></c:if>
                     <form:errors path="roles" cssClass="invalid-feedback d-block" element="div"/>
                 </div>
             </div>

@@ -3,38 +3,42 @@ package com.school.service;
 import com.school.entity.School;
 import com.school.exception.BusinessException;
 import com.school.repository.SchoolRepository;
+import com.school.tenancy.CurrentSchool;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Resolves the school (tenant) of the current request. The application currently runs one school per deployment,
- * so this returns that school; the email module stores and filters every row by this id, so it already isolates data
- * when more schools are added (only this class has to change to resolve the school from the user or host name).
- */
+import java.util.Optional;
+
+/** The school of the current request or job (see {@link com.school.tenancy.SchoolScope}). */
 @Component
 public class SchoolContext {
 
     private final SchoolRepository schoolRepository;
-    /** The id never changes once the school exists. */
-    private volatile Long schoolId;
+    private final CurrentSchool currentSchool;
 
-    public SchoolContext(SchoolRepository schoolRepository) {
+    public SchoolContext(SchoolRepository schoolRepository, CurrentSchool currentSchool) {
         this.schoolRepository = schoolRepository;
+        this.currentSchool = currentSchool;
     }
 
     public Long currentSchoolId() {
-        Long id = schoolId;
+        Long id = currentSchool.idOrNull();
         if (id == null) {
-            id = currentSchool().getId();
-            schoolId = id;
+            throw new BusinessException("Choose your school first.");
         }
         return id;
     }
 
+    /** Empty while the visitor has not chosen a school yet. */
+    @Transactional(readOnly = true)
+    public Optional<School> findCurrentSchool() {
+        Long id = currentSchool.idOrNull();
+        return id == null ? Optional.empty() : schoolRepository.findById(id);
+    }
+
     @Transactional(readOnly = true)
     public School currentSchool() {
-        return schoolRepository.findFirstByOrderByIdAsc()
-                .orElseThrow(() -> new BusinessException("School profile is missing"));
+        return school(currentSchoolId());
     }
 
     @Transactional(readOnly = true)

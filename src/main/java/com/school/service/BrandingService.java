@@ -1,13 +1,13 @@
 package com.school.service;
 
-import com.school.utility.CachedValue;
+import com.school.tenancy.CurrentSchool;
+import com.school.tenancy.PerSchoolCache;
 import com.school.dto.BrandingView;
 import com.school.entity.MediaFile;
 import com.school.entity.School;
 import com.school.entity.enums.ImageSlot;
 import com.school.exception.BusinessException;
 import com.school.repository.MediaFileRepository;
-import com.school.repository.SchoolRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -27,15 +27,16 @@ public class BrandingService {
     private static final Duration TTL = Duration.ofSeconds(60);
 
     private final MediaFileRepository mediaRepository;
-    private final SchoolRepository schoolRepository;
+    private final SchoolContext schoolContext;
     private final AuditService auditService;
 
-    private final CachedValue<BrandingView> cached = new CachedValue<>(TTL, this::load);
+    private final PerSchoolCache<BrandingView> cached;
 
-    public BrandingService(MediaFileRepository mediaRepository, SchoolRepository schoolRepository,
+    public BrandingService(MediaFileRepository mediaRepository, SchoolContext schoolContext, CurrentSchool currentSchool,
                            AuditService auditService) {
         this.mediaRepository = mediaRepository;
-        this.schoolRepository = schoolRepository;
+        this.schoolContext = schoolContext;
+        this.cached = new PerSchoolCache<>(currentSchool, TTL, this::load);
         this.auditService = auditService;
     }
 
@@ -55,7 +56,7 @@ public class BrandingService {
         if (seconds != 0 && (seconds < 3 || seconds > 3600)) {
             throw new BusinessException("Rotation interval must be 0 (off) or between 3 and 3600 seconds.");
         }
-        School school = schoolRepository.findFirstByOrderByIdAsc()
+        School school = schoolContext.findCurrentSchool()
                 .orElseThrow(() -> new BusinessException("School profile is missing"));
         school.setBackgroundRotationSeconds(seconds);
         auditService.log("UPDATE", "School", school.getId(), "Background rotation set to " + seconds + " s");
@@ -68,7 +69,7 @@ public class BrandingService {
         for (MediaFile m : mediaRepository.findActiveBranding()) {
             urls.computeIfAbsent(m.getSlot(), k -> new java.util.ArrayList<>()).add(m.getUrl());
         }
-        School school = schoolRepository.findFirstByOrderByIdAsc().orElse(null);
+        School school = schoolContext.findCurrentSchool().orElse(null);
         String schoolLogo = school != null && StringUtils.hasText(school.getLogoUrl()) ? school.getLogoUrl() : null;
         int rotation = school != null && school.getBackgroundRotationSeconds() != null
                 ? school.getBackgroundRotationSeconds() : 8;

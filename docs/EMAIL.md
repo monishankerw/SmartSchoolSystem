@@ -70,6 +70,9 @@ UI). Choose the provider and sender address under **Email → Settings**, then u
    Host `smtp.gmail.com:587` (STARTTLS). Gmail limits sending to about 500 recipients/day (2,000 for Workspace);
    the From address must be the account or a verified alias.
 
+Put these settings in a `.env` file in the project folder (git ignores it) or in real environment variables. The app
+reads both at startup.
+
 ### Brevo SMTP
 1. Brevo → SMTP & API → SMTP: copy the SMTP login and generate an SMTP key.
 2. Verify your sender (Senders & IP) and authenticate your domain (SPF/DKIM).

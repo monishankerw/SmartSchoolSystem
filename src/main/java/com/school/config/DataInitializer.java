@@ -1,5 +1,10 @@
 package com.school.config;
 
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import com.school.security.PasswordPolicy;
+import com.school.tenancy.SchoolScope;
+import com.school.tenancy.SchoolDirectory;
 import com.school.entity.Employee;
 import com.school.entity.Parent;
 import com.school.entity.Role;
@@ -17,7 +22,6 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.util.HashSet;
@@ -40,10 +44,15 @@ public class DataInitializer implements ApplicationRunner {
     private final StudentRepository studentRepository;
     private final ParentRepository parentRepository;
     private final PasswordEncoder passwordEncoder;
+    private final SchoolDirectory schools;
+    private final TransactionTemplate tx;
 
     public DataInitializer(AppProperties properties, UserRepository userRepository, RoleRepository roleRepository,
                            EmployeeRepository employeeRepository, StudentRepository studentRepository,
-                           ParentRepository parentRepository, PasswordEncoder passwordEncoder) {
+                           ParentRepository parentRepository, PasswordEncoder passwordEncoder,
+                           SchoolDirectory schools, PlatformTransactionManager transactionManager) {
+        this.schools = schools;
+        this.tx = new TransactionTemplate(transactionManager);
         this.properties = properties;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
@@ -54,8 +63,26 @@ public class DataInitializer implements ApplicationRunner {
     }
 
     @Override
-    @Transactional
     public void run(ApplicationArguments args) {
+        schools.firstSchool().ifPresent(school ->
+                SchoolScope.run(school.id(), () -> tx.executeWithoutResult(status -> createSchoolUsers())));
+        SchoolScope.run(schools.platform().id(), () -> tx.executeWithoutResult(status -> createOwner()));
+    }
+
+    private void createOwner() {
+        AppProperties.Owner cfg = properties.getOwner();
+        if (!StringUtils.hasText(cfg.getPassword()) || userRepository.count() > 0) {
+            return;
+        }
+        if (!PasswordPolicy.isStrong(cfg.getPassword())) {
+            log.warn("APP_OWNER_PASSWORD needs 8 to 72 characters with letters and digits: owner login not created.");
+            return;
+        }
+        createUser(cfg.getUsername(), cfg.getPassword(), "Platform Owner", cfg.getEmail(), RoleName.OWNER);
+        log.info("Created owner login '{}' (school code {})", cfg.getUsername(), schools.platform().code());
+    }
+
+    private void createSchoolUsers() {
         AppProperties.Bootstrap cfg = properties.getBootstrap();
         if (userRepository.count() == 0) {
             if (!StringUtils.hasText(cfg.getAdminPassword())) {

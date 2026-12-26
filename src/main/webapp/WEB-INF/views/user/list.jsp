@@ -9,7 +9,12 @@
                 <input type="search" name="q" class="form-control" value="<c:out value='${q}'/>" placeholder="Username, name or email">
                 <button class="btn btn-outline-primary"><i class="bi bi-search"></i></button>
             </form>
-            <a class="btn btn-primary" href="<c:url value='/users/new'/>"><i class="bi bi-person-plus me-1"></i>New user</a>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-outline-primary" href="<c:url value='/users/requests'/>"><i class="bi bi-inbox me-1"></i>Requests<c:if test="${pendingRequests > 0}"> <span class="badge text-bg-danger">${pendingRequests}</span></c:if></a>
+                <a class="btn btn-primary" href="<c:url value='/users/register'/>"><i class="bi bi-person-plus me-1"></i>Register</a>
+                <a class="btn btn-outline-primary" href="<c:url value='/users/people'/>"><i class="bi bi-person-lock me-1"></i>Create login</a>
+                <a class="btn btn-outline-primary" href="<c:url value='/users/new'/>"><i class="bi bi-person-plus me-1"></i>New office user</a>
+            </div>
         </div>
         <div class="table-responsive">
             <table class="table table-hover">

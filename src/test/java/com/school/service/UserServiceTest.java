@@ -34,6 +34,9 @@ class UserServiceTest {
     @Mock PasswordEncoder passwordEncoder;
     @Mock CurrentUserService currentUserService;
     @Mock AuditService auditService;
+    @Mock com.school.repository.StudentRepository studentRepository;
+    @Mock com.school.repository.ParentRepository parentRepository;
+    @Mock com.school.repository.EmployeeRepository employeeRepository;
     @InjectMocks UserService userService;
 
     private UserForm form(String password) {

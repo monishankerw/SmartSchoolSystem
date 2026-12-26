@@ -66,7 +66,9 @@ class GuideControllerIT {
                 case ADMIN -> "admin";
                 default -> e.getKey().name().toLowerCase();
             };
-            var principal = userDetailsService.loadUserByUsername(login);
+            Long school = e.getKey() == com.school.entity.enums.RoleName.OWNER ? schools.platform().id()
+                    : schools.firstSchool().orElseThrow().id();
+            var principal = com.school.tenancy.SchoolScope.call(school, () -> userDetailsService.loadUserByUsername(login));
             for (String path : e.getValue()) {
                 int status = mvc.perform(get(path).with(user(principal))).andReturn().getResponse().getStatus();
                 assertThat(status).as(e.getKey() + " " + path).isEqualTo(200);
@@ -75,4 +77,5 @@ class GuideControllerIT {
     }
 
     @Autowired com.school.security.CustomUserDetailsService userDetailsService;
+    @Autowired com.school.tenancy.SchoolDirectory schools;
 }

@@ -1,0 +1,49 @@
+<%@ include file="/WEB-INF/views/common/taglibs.jspf" %>
+<c:set var="pageTitle" value="Schools"/>
+<c:set var="activeMenu" value="schools"/>
+<%@ include file="/WEB-INF/views/common/header.jspf" %>
+<c:if test="${not empty newCode}">
+    <div class="alert alert-warning">
+        <h6 class="alert-heading"><i class="bi bi-key me-1"></i>First administrator (shown only once)</h6>
+        School code <strong><c:out value="${newCode}"/></strong> &mdash; username <strong><c:out value="${newUsername}"/></strong> &mdash;
+        <c:choose>
+            <c:when test="${not empty newPassword}">password <code><c:out value="${newPassword}"/></code></c:when>
+            <c:otherwise>with the password you entered</c:otherwise>
+        </c:choose>
+        <div class="small mt-2">Next: this administrator signs in and opens <strong>Users &rarr; Register</strong> to create the logins of teachers, students, parents and other staff.</div>
+    </div>
+</c:if>
+<div class="card">
+    <div class="card-body">
+        <div class="ss-toolbar">
+            <p class="text-secondary small mb-0">Each school signs in with its own code and sees only its own data.</p>
+            <a class="btn btn-primary" href="<c:url value='/owner/schools/new'/>"><i class="bi bi-plus-lg me-1"></i>Add school</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead><tr><th>School</th><th>Code</th><th class="text-end">Students</th><th class="text-end">Logins</th><th>Plan</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                <c:forEach var="s" items="${schools}">
+                    <tr>
+                        <td><span class="fw-semibold"><c:out value="${s.name}"/></span><div class="small text-secondary"><c:out value="${s.place}"/></div></td>
+                        <td><code><c:out value="${s.code}"/></code></td>
+                        <td class="text-end">${s.students}</td>
+                        <td class="text-end">${s.users}</td>
+                        <td class="small"><c:out value="${s.plan}"/></td>
+                        <td><span class="badge rounded-pill ${s.active ? 'text-bg-success' : 'text-bg-warning'}">${s.active ? 'Active' : 'Paused'}</span></td>
+                        <td class="text-end">
+                            <form method="post" action="<c:url value='/owner/schools/${s.id}/active'/>"
+                                  data-confirm="${s.active ? 'Pause' : 'Resume'} <c:out value='${s.name}'/>?${s.active ? ' Nobody of this school can sign in until you resume it.' : ''}">
+                                <sec:csrfInput/>
+                                <input type="hidden" name="active" value="${not s.active}">
+                                <button class="btn btn-sm btn-light">${s.active ? 'Pause' : 'Resume'}</button>
+                            </form>
+                        </td>
+                    </tr>
+                </c:forEach>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<%@ include file="/WEB-INF/views/common/footer.jspf" %>

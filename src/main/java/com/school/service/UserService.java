@@ -1,5 +1,10 @@
 package com.school.service;
 
+import java.util.stream.Collectors;
+import java.util.Set;
+import com.school.repository.EmployeeRepository;
+import com.school.repository.ParentRepository;
+import com.school.repository.StudentRepository;
 import com.school.dto.PasswordChangeForm;
 import com.school.dto.UserForm;
 import com.school.entity.Role;
@@ -31,9 +36,17 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final CurrentUserService currentUserService;
     private final AuditService auditService;
+    private final StudentRepository studentRepository;
+    private final ParentRepository parentRepository;
+    private final EmployeeRepository employeeRepository;
 
     public UserService(UserRepository userRepository, RoleRepository roleRepository, PasswordEncoder passwordEncoder,
-                       CurrentUserService currentUserService, AuditService auditService) {
+                       CurrentUserService currentUserService, AuditService auditService,
+                       StudentRepository studentRepository, ParentRepository parentRepository,
+                       EmployeeRepository employeeRepository) {
+        this.studentRepository = studentRepository;
+        this.parentRepository = parentRepository;
+        this.employeeRepository = employeeRepository;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
@@ -51,9 +64,33 @@ public class UserService {
         return userRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("User", id));
     }
 
+    /** Roles the form may offer: student, parent and teacher only when the account is linked to such a person. */
     @Transactional(readOnly = true)
-    public List<Role> allRoles() {
-        return roleRepository.findAllByOrderByNameAsc();
+    public List<Role> assignableRoles(Long userId) {
+        Set<String> current = userId == null ? Set.of() : roleNames(get(userId));
+        return roleRepository.findAllByOrderByNameAsc().stream()
+                .filter(r -> current.contains(r.getName()) || isLinked(userId, r.getName())).toList();
+    }
+
+    private static Set<String> roleNames(User user) {
+        return user.getRoles().stream().map(Role::getName).collect(Collectors.toSet());
+    }
+
+    /** A student, parent or teacher login without its person record would show empty pages. */
+    private boolean isLinked(Long userId, String role) {
+        if (role.equals(RoleName.OWNER.authority())) {
+            return false;   // never given out by a school
+        }
+        if (role.equals(RoleName.STUDENT.authority())) {
+            return userId != null && studentRepository.findByUserId(userId).isPresent();
+        }
+        if (role.equals(RoleName.PARENT.authority())) {
+            return userId != null && parentRepository.findByUserId(userId).isPresent();
+        }
+        if (role.equals(RoleName.TEACHER.authority())) {
+            return userId != null && employeeRepository.findByUserId(userId).isPresent();
+        }
+        return true;
     }
 
     @Transactional
@@ -73,6 +110,16 @@ public class UserService {
         List<Role> roles = roleRepository.findByNameIn(form.getRoles());
         if (roles.isEmpty() || roles.size() != form.getRoles().size()) {
             throw new BusinessException("Select valid roles.");
+        }
+        if (form.getRoles().contains(RoleName.OWNER.authority())) {
+            throw new BusinessException("Select valid roles.");
+        }
+        Set<String> current = roleNames(user);
+        for (Role r : roles) {
+            if (!current.contains(r.getName()) && !isLinked(form.getId(), r.getName())) {
+                throw new BusinessException("Student, parent and teacher logins must belong to a person on record. "
+                        + "Use Users & roles > Create login and pick the person.");
+            }
         }
         boolean editingSelf = !creating && currentUserService.principal()
                 .map(p -> Objects.equals(p.getId(), form.getId())).orElse(false);
@@ -108,7 +155,21 @@ public class UserService {
     @Transactional
     public User createLinkedAccount(String preferredUsername, String fullName, String email, RoleName role,
                                     String temporaryPassword) {
-        String username = uniqueUsername(preferredUsername);
+        return createAccount(uniqueUsername(preferredUsername), fullName, email, role, temporaryPassword);
+    }
+
+    /** Same, with the username the administrator chose. */
+    @Transactional
+    public User createLinkedAccountNamed(String username, String fullName, String email, RoleName role, String password) {
+        String name = username.trim();
+        if (userRepository.existsByUsernameIgnoreCase(name)) {
+            throw new DuplicateResourceException("Username '" + name + "' is already taken.");
+        }
+        PasswordPolicy.require(password);
+        return createAccount(name, fullName, email, role, password);
+    }
+
+    private User createAccount(String username, String fullName, String email, RoleName role, String temporaryPassword) {
         Role r = roleRepository.findByName(role.authority())
                 .orElseThrow(() -> new IllegalStateException("Missing role " + role));
         User user = new User();

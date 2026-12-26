@@ -78,4 +78,23 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
             + "where s.status = com.school.entity.enums.StudentStatus.ACTIVE "
             + "group by c.name, c.numericLevel, s.gender order by c.numericLevel, c.name")
     List<Object[]> countActiveByClassAndGender();
+
+    /** Active students without a login. */
+    @Query(value = "select s from Student s join fetch s.section sec join fetch sec.schoolClass where s.user is null "
+            + "and s.status = com.school.entity.enums.StudentStatus.ACTIVE and (:q is null "
+            + "or lower(concat(s.firstName, ' ', coalesce(s.lastName, ''))) like lower(concat('%', :q, '%')) "
+            + "or lower(s.admissionNo) like lower(concat('%', :q, '%'))) order by s.firstName, s.lastName, s.id",
+            countQuery = "select count(s) from Student s where s.user is null "
+            + "and s.status = com.school.entity.enums.StudentStatus.ACTIVE and (:q is null "
+            + "or lower(concat(s.firstName, ' ', coalesce(s.lastName, ''))) like lower(concat('%', :q, '%')) "
+            + "or lower(s.admissionNo) like lower(concat('%', :q, '%')))")
+    Page<Student> findWithoutLogin(@Param("q") String q, Pageable pageable);
+
+    @Query("select s from Student s join fetch s.section sec join fetch sec.schoolClass where s.parent.id in :parentIds "
+            + "and s.status = com.school.entity.enums.StudentStatus.ACTIVE order by s.firstName")
+    List<Student> findActiveByParentIds(@Param("parentIds") java.util.Collection<Long> parentIds);
+
+    @Query("select s from Student s join fetch s.section sec join fetch sec.schoolClass left join fetch s.parent "
+            + "where s.admissionNo in :numbers")
+    List<Student> findWithFamilyByAdmissionNos(@Param("numbers") java.util.Collection<String> numbers);
 }

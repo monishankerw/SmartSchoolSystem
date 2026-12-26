@@ -73,6 +73,9 @@ public class SubscriptionService {
     /** Called once per successful login (after the password check). */
     @Transactional
     public LoginDecision recordLogin(SecurityUser user) {
+        if (user.hasRole("OWNER")) {
+            return LoginDecision.ALLOWED;   // not part of any school
+        }
         Long schoolId = schoolContext.currentSchoolId();
         Subscription s = ensure(schoolId);
         SubscriptionStatus status = new SubscriptionStatus(s, config.isEnforce(), licenseKeys.canVerify());

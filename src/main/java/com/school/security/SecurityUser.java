@@ -17,6 +17,7 @@ public class SecurityUser implements UserDetails, Serializable {
     private static final long serialVersionUID = 1L;
 
     private final Long id;
+    private final Long schoolId;
     private final String username;
     private final String password;
     private final String fullName;
@@ -25,6 +26,7 @@ public class SecurityUser implements UserDetails, Serializable {
 
     public SecurityUser(User user) {
         this.id = user.getId();
+        this.schoolId = user.getSchoolId();
         this.username = user.getUsername();
         this.password = user.getPassword();
         this.fullName = user.getFullName();
@@ -34,6 +36,11 @@ public class SecurityUser implements UserDetails, Serializable {
 
     public Long getId() {
         return id;
+    }
+
+    /** The school this account belongs to; the owner belongs to the platform row. */
+    public Long getSchoolId() {
+        return schoolId;
     }
 
     public String getFullName() {

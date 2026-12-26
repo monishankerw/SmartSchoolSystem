@@ -1,5 +1,6 @@
 package com.school.email;
 
+import com.school.tenancy.SchoolScope;
 import com.school.config.AppProperties;
 import com.school.entity.EmailAttachment;
 import com.school.entity.EmailNotification;
@@ -129,9 +130,12 @@ public class EmailWorker {
 
     private boolean deliver(Long id) {
         EmailNotification n = tx.execute(s -> repository.findById(id).orElse(null));
-        if (n == null) {
-            return false;
-        }
+        // The queue holds the emails of all schools; settings and attachments are read as the email's own school.
+        return n != null && SchoolScope.call(n.getSchoolId(), () -> deliver(n));
+    }
+
+    private boolean deliver(EmailNotification n) {
+        Long id = n.getId();
         try {
             EmailSettings settings = tx.execute(s -> settingsService.forSchool(n.getSchoolId()));
             List<EmailAttachment> attachments = tx.execute(s -> attachmentRepository.findByNotificationId(id));

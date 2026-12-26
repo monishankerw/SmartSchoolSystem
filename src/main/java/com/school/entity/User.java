@@ -12,9 +12,9 @@ import java.util.Set;
 
 @Entity
 @Table(name = "users")
-public class User extends BaseEntity {
+public class User extends SchoolEntity {
 
-    @Column(nullable = false, unique = true, length = 60)
+    @Column(nullable = false, length = 60)
     private String username;
 
     @Column(nullable = false, length = 100)
@@ -23,7 +23,7 @@ public class User extends BaseEntity {
     @Column(nullable = false, length = 120)
     private String fullName;
 
-    @Column(unique = true, length = 120)
+    @Column(length = 120)
     private String email;
 
     @Column(length = 20)

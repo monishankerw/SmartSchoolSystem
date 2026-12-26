@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 public class AppProperties {
 
     private final Bootstrap bootstrap = new Bootstrap();
+    private final Owner owner = new Owner();
     private final Library library = new Library();
     private final Jwt jwt = new Jwt();
     private final Mail mail = new Mail();
@@ -183,9 +184,19 @@ public class AppProperties {
         }
     }
 
-    /** Self-registration of parent and student portal accounts. */
+    /** Self-registration of parent and student portal accounts. Off: only the administrator creates accounts. */
     public static class Registration {
-        private boolean enabled = true;
+        private boolean enabled = false;
+        /** Public Register page where anyone can ask for an account; the administrator approves. */
+        private boolean requestsEnabled = true;
+
+        public boolean isRequestsEnabled() {
+            return requestsEnabled;
+        }
+
+        public void setRequestsEnabled(boolean requestsEnabled) {
+            this.requestsEnabled = requestsEnabled;
+        }
 
         public boolean isEnabled() {
             return enabled;
@@ -194,6 +205,10 @@ public class AppProperties {
         public void setEnabled(boolean enabled) {
             this.enabled = enabled;
         }
+    }
+
+    public Owner getOwner() {
+        return owner;
     }
 
     public Bootstrap getBootstrap() {
@@ -205,6 +220,20 @@ public class AppProperties {
     }
 
     /** First-run administrator account and optional demo logins. */
+    /** First owner login (adds and pauses schools), created at startup when there is none and a password is set. */
+    public static class Owner {
+        private String username = "owner";
+        private String password;
+        private String email;
+
+        public String getUsername() { return username; }
+        public void setUsername(String username) { this.username = username; }
+        public String getPassword() { return password; }
+        public void setPassword(String password) { this.password = password; }
+        public String getEmail() { return email; }
+        public void setEmail(String email) { this.email = email; }
+    }
+
     public static class Bootstrap {
         private String adminUsername = "admin";
         private String adminPassword;

@@ -38,7 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Reproduces a fresh installation without APP_ADMIN_PASSWORD (no user accounts at all) and walks the whole path:
  * first-run setup -> admin admits a student -> parent registers via the API -> parent logs in via the API.
  */
-@SpringBootTest
+@SpringBootTest(properties = "app.registration.enabled=true")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional

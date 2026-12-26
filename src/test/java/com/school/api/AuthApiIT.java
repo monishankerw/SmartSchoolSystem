@@ -35,7 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** End-to-end JWT flows: registration, login, protected calls, refresh rotation and token misuse. */
-@SpringBootTest
+@SpringBootTest(properties = "app.registration.enabled=true")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional

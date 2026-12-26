@@ -1,5 +1,6 @@
 package com.school.service;
 
+import com.school.tenancy.CurrentSchool;
 import com.school.email.EmailEvents;
 import com.school.entity.PasswordResetToken;
 import com.school.entity.User;
@@ -42,10 +43,12 @@ public class PasswordResetService {
     private final EmailEvents emailEvents;
     private final RateLimiter rateLimiter;
     private final AuditService auditService;
+    private final CurrentSchool currentSchool;
 
     public PasswordResetService(UserRepository userRepository, PasswordResetTokenRepository tokenRepository,
                                 PasswordEncoder passwordEncoder, EmailEvents emailEvents, RateLimiter rateLimiter,
-                                AuditService auditService) {
+                                AuditService auditService, CurrentSchool currentSchool) {
+        this.currentSchool = currentSchool;
         this.userRepository = userRepository;
         this.tokenRepository = tokenRepository;
         this.passwordEncoder = passwordEncoder;
@@ -60,7 +63,7 @@ public class PasswordResetService {
         String id = usernameOrEmail == null ? "" : usernameOrEmail.trim().toLowerCase();
         rateLimiter.check("pwreset:ip:" + clientIp, 10, Duration.ofMinutes(15),
                 "Too many password reset requests. Please try again later.");
-        rateLimiter.check("pwreset:id:" + id, 3, Duration.ofMinutes(15),
+        rateLimiter.check("pwreset:id:" + currentSchool.idOrNull() + ":" + id, 3, Duration.ofMinutes(15),
                 "Too many password reset requests for this account. Please try again later.");
         if (id.isEmpty()) {
             return;

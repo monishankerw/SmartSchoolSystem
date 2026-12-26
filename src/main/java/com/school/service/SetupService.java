@@ -1,10 +1,10 @@
 package com.school.service;
 
+import com.school.tenancy.SchoolDirectory;
 import com.school.dto.auth.SetupForm;
 import com.school.entity.User;
 import com.school.entity.enums.RoleName;
 import com.school.exception.BusinessException;
-import com.school.repository.UserRepository;
 import com.school.utility.ReferenceGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,14 +27,14 @@ public class SetupService {
 
     private static final Logger log = LoggerFactory.getLogger(SetupService.class);
 
-    private final UserRepository userRepository;
+    private final SchoolDirectory schools;
     private final UserService userService;
     private final AuditService auditService;
 
     private volatile String setupCode;
 
-    public SetupService(UserRepository userRepository, UserService userService, AuditService auditService) {
-        this.userRepository = userRepository;
+    public SetupService(SchoolDirectory schools, UserService userService, AuditService auditService) {
+        this.schools = schools;
         this.userService = userService;
         this.auditService = auditService;
     }
@@ -50,7 +50,7 @@ public class SetupService {
     }
 
     public boolean isSetupRequired() {
-        return userRepository.count() == 0;
+        return !schools.anySchoolUser();
     }
 
     /** The current one-time code (generated on first use while setup is required). */

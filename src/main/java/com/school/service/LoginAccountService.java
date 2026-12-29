@@ -130,6 +130,7 @@ public class LoginAccountService {
         List<NewLogin> logins = new ArrayList<>();
         logins.add(login(form.getUsername(), form.getPassword(), student.getAdmissionNo(), student.getFullName(),
                 student.getEmail(), RoleName.STUDENT, student::setUser));
+        userService.mailStudentLogin(student);
         if (form.isParentLogin() && student.getParent().getUser() == null) {
             logins.add(parentLogin(student.getParent(), null, null));
         }
@@ -213,8 +214,10 @@ public class LoginAccountService {
             throw new BusinessException("Logins can only be created for active students.");
         }
         requireNoLogin(student.getUser(), student.getFullName());
-        return login(null, null, student.getAdmissionNo(), student.getFullName(), student.getEmail(), RoleName.STUDENT,
+        NewLogin login = login(null, null, student.getAdmissionNo(), student.getFullName(), student.getEmail(), RoleName.STUDENT,
                 student::setUser);
+        userService.mailStudentLogin(student);
+        return login;
     }
 
     private NewLogin forParent(Long id) {

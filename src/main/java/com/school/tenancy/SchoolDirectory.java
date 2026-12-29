@@ -37,6 +37,15 @@ public class SchoolDirectory {
                 : cached.get().stream().filter(s -> s.code().equalsIgnoreCase(code.trim())).findFirst();
     }
 
+    /** People know the name of their school rather than its code. A name that several schools have finds none of them. */
+    public Optional<Info> byCodeOrName(String text) {
+        return byCode(text).or(() -> {
+            String name = text == null ? "" : text.trim().replaceAll("\\s+", " ");
+            List<Info> same = cached.get().stream().filter(s -> !s.platform() && s.name().trim().equalsIgnoreCase(name)).toList();
+            return same.size() == 1 ? Optional.of(same.get(0)) : Optional.empty();
+        });
+    }
+
     /** Real schools that are not paused. */
     public List<Info> activeSchools() {
         return cached.get().stream().filter(s -> s.active() && !s.platform()).toList();

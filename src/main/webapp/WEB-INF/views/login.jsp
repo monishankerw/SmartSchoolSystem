@@ -43,12 +43,12 @@
                 <p class="text-secondary"><c:choose>
                     <c:when test="${not empty schoolName}">Sign in to <strong><c:out value="${schoolName}"/></strong></c:when>
                     <c:when test="${platformChosen}">Administrator sign-in</c:when>
-                    <c:otherwise>Sign in with your institute code</c:otherwise>
+                    <c:otherwise>Sign in to your account</c:otherwise>
                 </c:choose></p>
             </div>
             <c:if test="${param.error != null}">
                 <div class="alert alert-danger d-flex align-items-center" role="alert" data-old-message>
-                    <i class="bi bi-exclamation-triangle me-2"></i>${askSchool ? "Wrong institute code, username or password, or the account is disabled or locked." : "Invalid username or password, or the account is disabled or locked."}
+                    <i class="bi bi-exclamation-triangle me-2"></i>Wrong username or password, or the account is disabled or locked.
                 </div>
             </c:if>
             <c:if test="${setupRequired}">
@@ -64,9 +64,9 @@
                 <div class="alert alert-warning" role="alert"><i class="bi bi-pause-circle me-2"></i>Access is paused. Please contact the office.</div>
             </c:if>
             <c:if test="${param.chooseSchool != null}">
-                <div class="alert alert-info" role="status">Enter your institute code first.</div>
-                <form method="get" action="<c:url value='/login'/>" class="input-group mb-3">
-                    <input type="text" name="school" class="form-control" maxlength="30" placeholder="Institute code" aria-label="Institute code" required>
+                <div class="alert alert-info" role="status">${param.unknown != null ? "We could not find that school. Check the spelling, or ask the office." : "Which school do you belong to?"}</div>
+                <form method="get" action="<c:url value='${nextPage}'/>" class="input-group mb-3">
+                    <input type="text" name="school" class="form-control" maxlength="150" placeholder="Full name of your school" aria-label="Full name of your school" required autofocus>
                     <button class="btn btn-outline-primary">Continue</button>
                 </form>
             </c:if>
@@ -97,16 +97,6 @@
                   data-expired="<c:url value='/login?expired'/>" data-csrf-header="${_csrf.headerName}" data-csrf-name="${_csrf.parameterName}" novalidate>
                 <sec:csrfInput/>
                 <c:if test="${not askSchool and not empty schoolCode}"><input type="hidden" name="school" value="<c:out value='${schoolCode}'/>"></c:if>
-                <c:if test="${askSchool}">
-                    <div class="mb-3">
-                        <label for="school" class="form-label">Institute code</label>
-                        <div class="input-group">
-                            <span class="input-group-text"><i class="bi bi-building"></i></span>
-                            <input type="text" id="school" name="school" class="form-control" required maxlength="30"
-                                   autocomplete="organization" value="<c:out value='${schoolCode}'/>">
-                        </div>
-                    </div>
-                </c:if>
                 <div class="mb-3">
                     <label for="username" class="form-label">Username</label>
                     <div class="input-group">

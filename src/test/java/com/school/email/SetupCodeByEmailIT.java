@@ -154,7 +154,7 @@ class SetupCodeByEmailIT {
             }
             var session = (MockHttpSession) result.andExpect(redirectedUrl("/setup/verify")).andReturn().getRequest().getSession();
             mvc.perform(post("/setup/verify").with(csrf()).session(session).param("code", lastMail(OTP)))
-                    .andExpect(redirectedUrl("/login?setup"));
+                    .andExpect(redirectedUrl("/school/SSPS/login?setup"));
         }
         assertThat(jdbc.queryForObject("select email_verified from users where username = 'firstadmin'", Boolean.class)).isTrue();
     }

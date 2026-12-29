@@ -5,7 +5,7 @@
 <c:if test="${not empty newPassword}">
     <div class="alert alert-warning">
         <h6 class="alert-heading"><i class="bi bi-key me-1"></i>Temporary password (shown only once)</h6>
-        Institute code <strong><c:out value="${place.code}"/></strong> &mdash; username <strong><c:out value="${newUsername}"/></strong> &mdash; password <code><c:out value="${newPassword}"/></code>
+        <ui:signInAt code="${place.code}"/> &mdash; username <strong><c:out value="${newUsername}"/></strong> &mdash; password <code><c:out value="${newPassword}"/></code>
         <div class="small mt-1">It must be changed at the next sign-in.</div>
     </div>
 </c:if>

@@ -52,10 +52,13 @@ public class StudentController {
     private final FeeService feeService;
     private final com.school.service.MediaService mediaService;
 
+    private final com.school.service.LoginMailNotes mailNotes;
+
     public StudentController(StudentService studentService, AcademicService academicService,
                              AcademicYearService academicYearService, FeeService feeService,
                              com.school.service.MediaService mediaService,
-            com.school.service.DocumentService documents, com.school.service.PermissionService permissions) {
+            com.school.service.DocumentService documents, com.school.service.PermissionService permissions, com.school.service.LoginMailNotes mailNotes) {
+        this.mailNotes = mailNotes;
         this.documents = documents;
         this.permissions = permissions;
         this.studentService = studentService;
@@ -192,6 +195,7 @@ public class StudentController {
     public String createAccounts(@PathVariable Long id, RedirectAttributes redirect) {
         Map<String, String> created = studentService.createPortalAccounts(id);
         redirect.addFlashAttribute("createdAccounts", created);
+        redirect.addFlashAttribute("mailNotes", mailNotes.of(created.keySet()));
         redirect.addFlashAttribute("successMessage", "Portal accounts created. Share the temporary passwords securely.");
         return "redirect:/students/" + id;
     }

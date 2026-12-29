@@ -41,7 +41,10 @@ public class PersonRegistrationController {
     private final LoginAccountService loginAccounts;
     private final AcademicService academicService;
 
-    public PersonRegistrationController(LoginAccountService loginAccounts, AcademicService academicService) {
+    private final com.school.service.LoginMailNotes mailNotes;
+
+    public PersonRegistrationController(LoginAccountService loginAccounts, AcademicService academicService, com.school.service.LoginMailNotes mailNotes) {
+        this.mailNotes = mailNotes;
         this.loginAccounts = loginAccounts;
         this.academicService = academicService;
     }
@@ -116,6 +119,7 @@ public class PersonRegistrationController {
         Map<String, String> created = new LinkedHashMap<>();
         logins.forEach(l -> created.put(l.username(), l.temporaryPassword()));
         redirect.addFlashAttribute("createdAccounts", created);
+        redirect.addFlashAttribute("mailNotes", mailNotes.of(created.keySet()));
         redirect.addFlashAttribute("successMessage", "Registered. Share the login details securely.");
         return "redirect:/users/register?type=" + type;
     }

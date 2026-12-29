@@ -91,11 +91,17 @@ public class PasswordResetService {
      */
     @Transactional
     public boolean sendActivation(User user) {
-        if (!StringUtils.hasText(user.getEmail())) {
+        return sendActivation(user, user.getEmail());
+    }
+
+    /** To an address of the person's record: members of a family may share one, but only one account can own it. */
+    @Transactional
+    public boolean sendActivation(User user, String address) {
+        if (!StringUtils.hasText(address)) {
             return false;
         }
         PasswordResetToken t = newToken(user, TokenPurpose.ACTIVATION, LocalDateTime.now().plusHours(ACTIVATION_HOURS), null);
-        emailEvents.accountActivation(user, t.getRawToken(), t.getId(), ACTIVATION_HOURS);
+        emailEvents.accountActivation(user, address.trim(), t.getRawToken(), t.getId(), ACTIVATION_HOURS);
         return true;
     }
 

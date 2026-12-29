@@ -11,6 +11,7 @@
                 <li>Username <strong><c:out value="${e.key}"/></strong> &mdash; password <code><c:out value="${e.value}"/></code></li>
             </c:forEach>
         </ul>
+        <ui:loginMail/>
     </div>
 </c:if>
 

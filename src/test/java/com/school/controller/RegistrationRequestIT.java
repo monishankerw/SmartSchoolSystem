@@ -40,7 +40,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 /** People register themselves; the login exists only after the owner approves. */
-@SpringBootTest
+@SpringBootTest(properties = {"app.registration.requests-enabled=true",
+        "spring.datasource.url=jdbc:h2:mem:requests;MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional

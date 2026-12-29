@@ -45,6 +45,10 @@
                 window.location.assign(answer.redirect);
                 return;   // stays disabled until the next page opens
             }
+            if (answer.code === 'OPEN_PAGE') {
+                window.location.assign(answer.redirect);
+                return;
+            }
             if (answer.code === 'PAGE_EXPIRED') {
                 window.location.assign(form.dataset.expired);
                 return;

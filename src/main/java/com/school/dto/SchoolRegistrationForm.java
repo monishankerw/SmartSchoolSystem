@@ -15,7 +15,7 @@ public class SchoolRegistrationForm {
     @Size(max = 150)
     private String name;
 
-    @NotBlank(message = "Institute code is required")
+    /** Part of the sign-in address. Blank: made from the name. */
     @Pattern(regexp = "^$|^[A-Za-z0-9-]{3,20}$", message = "Use 3 to 20 letters, digits or hyphens")
     private String code;
 

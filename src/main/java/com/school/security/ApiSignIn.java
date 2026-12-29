@@ -108,10 +108,20 @@ public final class ApiSignIn {
             if (matches(request)) {
                 // One message for every reason: it must not reveal which usernames or schools exist.
                 answer(response, 401, Map.of("message",
-                        "Wrong institute code, username or password, or the account is disabled or locked."));
+                        "Wrong username or password, or the account is disabled or locked."));
                 return;
             }
             super.onAuthenticationFailure(request, response, exception);
+        }
+    }
+
+    /** Refused before the password is checked by the usual sign-in: the page opens {@code url}. */
+    public static void sendBack(HttpServletRequest request, HttpServletResponse response, int status, String url, String message)
+            throws IOException {
+        if (matches(request)) {
+            answer(response, status, Map.of("code", "OPEN_PAGE", "message", message, "redirect", request.getContextPath() + url));
+        } else {
+            response.sendRedirect(request.getContextPath() + url);
         }
     }
 

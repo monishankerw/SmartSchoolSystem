@@ -1,5 +1,6 @@
 package com.school.tenancy;
 
+import com.school.config.AppProperties;
 import com.school.security.SecurityUser;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
@@ -37,13 +38,18 @@ public class SchoolScopeFilter implements Filter {
     public static final String HEADER = "X-School-Code";
     public static final String COOKIE = "SCHOOL";
 
-    private static final List<String> NEED_SCHOOL = List.of("/register", "/forgot-password", "/reset-password", "/login/otp",
+    private static final List<String> NEED_SCHOOL = List.of("/register", "/reset-password", "/login/otp",
             "/school/", "/api/auth/login/otp");
 
-    private final SchoolDirectory schools;
+    /** Pages that {@code /login?chooseSchool=} may lead to. */
+    public static final List<String> NEXT = List.of("/register", "/register/request", "/login/otp");
 
-    public SchoolScopeFilter(SchoolDirectory schools) {
+    private final SchoolDirectory schools;
+    private final AppProperties.Registration registration;
+
+    public SchoolScopeFilter(SchoolDirectory schools, AppProperties.Registration registration) {
         this.schools = schools;
+        this.registration = registration;
     }
 
     @Override
@@ -77,11 +83,12 @@ public class SchoolScopeFilter implements Filter {
                 if (path.startsWith("/register")) {
                     school = school.filter(s -> !s.platform());   // nobody registers with the administrator
                 }
-                if (school.isEmpty() && NEED_SCHOOL.stream().anyMatch(path::startsWith)) {
+                if (school.isEmpty() && NEED_SCHOOL.stream().anyMatch(path::startsWith) && !closed(path)) {
                     if (path.startsWith("/api/")) {
                         json(response, 400, "Bad Request", "Send the institute code in the " + HEADER + " header.");
                     } else {
-                        response.sendRedirect(request.getContextPath() + "/login?chooseSchool");
+                        response.sendRedirect(request.getContextPath() + "/login?chooseSchool" + next(path)
+                                + (given(request) == null ? "" : "&unknown"));
                     }
                     return;
                 }
@@ -91,6 +98,16 @@ public class SchoolScopeFilter implements Filter {
         } finally {
             SchoolScope.set(before);
         }
+    }
+
+    /** A closed Register page leads to the sign-in page; asking for the school first would be pointless. */
+    private boolean closed(String path) {
+        return path.startsWith("/register") && !registration.isEnabled() && !registration.isRequestsEnabled();
+    }
+
+    /** After choosing the school the visitor goes on to the page they wanted. Only these, never an address from outside. */
+    private static String next(String path) {
+        return NEXT.contains(path) ? "=" + path : "";
     }
 
     /** /school/{code}/login is a school's own sign-in address, /admin/login the administrator's. */
@@ -110,13 +127,19 @@ public class SchoolScopeFilter implements Filter {
         response.getWriter().write("{\"status\":" + status + ",\"error\":\"" + error + "\",\"message\":\"" + message + "\"}");
     }
 
-    private Optional<SchoolDirectory.Info> visitorSchool(HttpServletRequest request, HttpServletResponse response) {
+    /** The code or name that the visitor or program sent, or null. */
+    static String given(HttpServletRequest request) {
         String given = request.getHeader(HEADER);
         if (given == null) {
             given = request.getParameter(PARAMETER);
         }
-        if (given != null && !given.isBlank()) {
-            Optional<SchoolDirectory.Info> school = schools.byCode(given);
+        return given == null || given.isBlank() ? null : given;
+    }
+
+    private Optional<SchoolDirectory.Info> visitorSchool(HttpServletRequest request, HttpServletResponse response) {
+        String given = given(request);
+        if (given != null) {
+            Optional<SchoolDirectory.Info> school = schools.byCodeOrName(given);
             school.ifPresent(s -> remember(request, response, s.code()));
             return school;   // a wrong code must not silently open another school
         }
@@ -135,7 +158,7 @@ public class SchoolScopeFilter implements Filter {
     }
 
     /** Only a convenience for the sign-in page: it holds the public school code and grants nothing. */
-    private static void remember(HttpServletRequest request, HttpServletResponse response, String code) {
+    static void remember(HttpServletRequest request, HttpServletResponse response, String code) {
         response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(COOKIE, code).httpOnly(true).sameSite("Lax")
                 .secure(request.isSecure()).path(request.getContextPath() + "/").maxAge(Duration.ofDays(365)).build().toString());
     }

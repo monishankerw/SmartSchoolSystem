@@ -183,13 +183,16 @@ One installation serves many schools in one database. Each has a unique **code**
 * **Open** lets the administrator work inside one school until **Back to all schools**. The school's audit log shows these
   visits and changes as `superadmin (administrator)`.
 * **Pause** closes a school for a while, **Block** closes it with a reason. Its data stays.
-* **API**: send the code in the `X-School-Code` header for public calls such as `/api/auth/login`. Tokens are bound to
+* **API for programs**: send the code in the `X-School-Code` header for public calls such as `/api/auth/login`. Tokens are bound to
   their school.
 * **How data is kept apart**: entities extend `SchoolEntity`, whose `@TenantId` makes Hibernate add the school to every
   query, lookup, update and delete. Native SQL and JDBC are not covered and must filter by `school_id` themselves.
   `SchoolIsolationIT` checks every table, entity and page.
 
 ### Signing in
+* **No institute code**: `/login` asks for username and password only and finds the school by them. If the same login fits
+  several schools, it asks for the school's name. `/school/{code}/login` always means that one school.
+* A new school needs no code either: left empty, it is made from the name. New logins are shown with their sign-in address.
 * **Password**: five wrong ones lock the account for 15 minutes (`APP_MAX_FAILED_LOGINS`, `APP_LOCK_MINUTES`).
 * **Code by email** (`/login/otp`): 6 digits, valid 5 minutes, 5 attempts, a new one after 60 seconds, usable once. Offered when
   email is set up. The page answers the same for unknown addresses.
@@ -203,9 +206,10 @@ employee and their login in one step. **Users & roles > Create login** lists peo
 buttons to reset a password, send the set-password link, disable and delete a login. Logins that collected fees or paid
 salaries cannot be deleted, only disabled, so the books keep their names.
 
-Anyone can ask for an account on **/register/request** (linked from the sign-in page). Nothing works until the
+There is no public Register page. With `APP_REGISTRATION_REQUESTS=true` anyone can ask for an account on
+**/register/request** (linked from the sign-in page). Nothing works until the
 owner approves it under **Users & roles > Requests**. Student and parent requests must match the school's records
-(date of birth or registered mobile). Set `APP_REGISTRATION_REQUESTS=false` to close the page.
+(date of birth or registered mobile).
 
 Parents and students cannot get an account without approval unless `APP_REGISTRATION_ENABLED=true` is set. Then **/register** and
 the API below let them create their own login after verifying the admission number plus the registered mobile number
@@ -320,7 +324,7 @@ curl -X PUT http://localhost:8080/api/branding/rotation -H "Authorization: Beare
 | `APP_PRODUCT_NAME` | `SmartSchool ERP` | Name on administrator pages; schools show their own |
 | `APP_MAX_FAILED_LOGINS` / `APP_LOCK_MINUTES` | 5 / 15 | Locking after wrong passwords |
 | `APP_REGISTRATION_ENABLED` | `false` | Let parents and students register themselves without approval |
-| `APP_REGISTRATION_REQUESTS` | `true` | Let anyone ask for an account; the owner approves |
+| `APP_REGISTRATION_REQUESTS` | `false` | Let anyone ask for an account; the owner approves |
 | `APP_BASE_URL` | `http://localhost:8080` | Public URL used in email links |
 | `MAIL_PROVIDER` + provider credentials | `LOG` | Email delivery; see [docs/EMAIL.md](docs/EMAIL.md) |
 | `SUBSCRIPTION_LICENSE_PUBLIC_KEY` | – | Vendor public key; needed to activate a subscription ([docs/SUBSCRIPTION.md](docs/SUBSCRIPTION.md)) |

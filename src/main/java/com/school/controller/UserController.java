@@ -39,8 +39,11 @@ public class UserController {
     private final LoginAccountService loginAccounts;
     private final com.school.service.RegistrationRequestService registrationRequests;
 
+    private final com.school.service.LoginMailNotes mailNotes;
+
     public UserController(UserService userService, UserMapper mapper, LoginAccountService loginAccounts,
-                          com.school.service.RegistrationRequestService registrationRequests) {
+                          com.school.service.RegistrationRequestService registrationRequests, com.school.service.LoginMailNotes mailNotes) {
+        this.mailNotes = mailNotes;
         this.registrationRequests = registrationRequests;
         this.loginAccounts = loginAccounts;
         this.userService = userService;
@@ -54,6 +57,7 @@ public class UserController {
                 PageUtils.pageable(page, size, sort, SORTABLE, Sort.by("username"))));
         model.addAttribute("q", q);
         model.addAttribute("sort", sort);
+        model.addAttribute("requestsEnabled", registrationRequests.isEnabled());
         model.addAttribute("pendingRequests", registrationRequests.pendingCount());
         model.addAttribute("filterQuery", PageUtils.queryString(Map.of("q", q == null ? "" : q)));
         model.addAttribute("pageQuery", PageUtils.queryString(Map.of("q", q == null ? "" : q, "sort", sort == null ? "" : sort)));
@@ -77,6 +81,7 @@ public class UserController {
                               @RequestParam(required = false) RoleName role, RedirectAttributes redirect) {
         LoginAccountService.NewLogin login = loginAccounts.create(type, id, role);
         redirect.addFlashAttribute("createdAccounts", Map.of(login.username(), login.temporaryPassword()));
+        redirect.addFlashAttribute("mailNotes", mailNotes.of(java.util.List.of(login.username())));
         redirect.addFlashAttribute("successMessage", "Login created. Share the temporary password securely.");
         return "redirect:/users/people?type=" + type;
     }

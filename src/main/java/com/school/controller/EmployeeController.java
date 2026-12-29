@@ -49,8 +49,11 @@ public class EmployeeController {
     private final EmployeeService employeeService;
     private final SalaryService salaryService;
 
+    private final com.school.service.LoginMailNotes mailNotes;
+
     public EmployeeController(EmployeeService employeeService, SalaryService salaryService,
-            com.school.service.DocumentService documents, com.school.service.PermissionService permissions) {
+            com.school.service.DocumentService documents, com.school.service.PermissionService permissions, com.school.service.LoginMailNotes mailNotes) {
+        this.mailNotes = mailNotes;
         this.documents = documents;
         this.permissions = permissions;
         this.employeeService = employeeService;
@@ -182,6 +185,7 @@ public class EmployeeController {
         String password = employeeService.createLoginAccount(id, role);
         Employee employee = employeeService.get(id);
         redirect.addFlashAttribute("createdAccounts", Map.of(employee.getUser().getUsername(), password));
+        redirect.addFlashAttribute("mailNotes", mailNotes.of(java.util.List.of(employee.getUser().getUsername())));
         redirect.addFlashAttribute("successMessage", "Login created. Share the temporary password securely.");
         return "redirect:/employees/" + id;
     }

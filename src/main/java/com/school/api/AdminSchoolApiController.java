@@ -30,8 +30,11 @@ public class AdminSchoolApiController {
 
     private final PlatformService platform;
     private final SchoolSupportService support;
+    private final com.school.tenancy.SchoolCleanService cleaner;
 
-    public AdminSchoolApiController(PlatformService platform, SchoolSupportService support) {
+    public AdminSchoolApiController(PlatformService platform, SchoolSupportService support,
+                                    com.school.tenancy.SchoolCleanService cleaner) {
+        this.cleaner = cleaner;
         this.support = support;
         this.platform = platform;
     }
@@ -75,6 +78,27 @@ public class AdminSchoolApiController {
     public ResponseEntity<Void> update(@PathVariable Long id, @Valid @RequestBody com.school.dto.SchoolForm form) {
         support.update(id, form);
         return ResponseEntity.noContent().build();
+    }
+
+    /** What cleaning would delete, as rows per table. Changes nothing. */
+    @GetMapping("/{id}/clean")
+    public com.school.tenancy.SchoolCleanService.Summary previewClean(@PathVariable Long id) {
+        return cleaner.preview(id);
+    }
+
+    /** The institute code of the school and the administrator's own password. */
+    public record CleanRequest(@jakarta.validation.constraints.NotBlank String code,
+                               @jakarta.validation.constraints.NotBlank String password) {
+        @Override
+        public String toString() {
+            return "CleanRequest[code=" + code + "]";
+        }
+    }
+
+    /** Deletes the school's records for good; school, owners and set-up stay. */
+    @PostMapping("/{id}/clean")
+    public com.school.tenancy.SchoolCleanService.Summary clean(@PathVariable Long id, @Valid @RequestBody CleanRequest body) {
+        return cleaner.clean(id, body.code(), body.password());
     }
 
     public record OwnerView(Long id, String username, String fullName, String email, boolean enabled) {

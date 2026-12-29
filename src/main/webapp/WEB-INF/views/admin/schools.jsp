@@ -5,7 +5,7 @@
 <c:if test="${not empty newCode}">
     <div class="alert alert-warning">
         <h6 class="alert-heading"><i class="bi bi-key me-1"></i>First owner (shown only once)</h6>
-        Institute code <strong><c:out value="${newCode}"/></strong> &mdash; username <strong><c:out value="${newUsername}"/></strong> &mdash;
+        <ui:signInAt code="${newCode}"/> &mdash; username <strong><c:out value="${newUsername}"/></strong> &mdash;
         <c:choose>
             <c:when test="${not empty newPassword}">password <code><c:out value="${newPassword}"/></code></c:when>
             <c:otherwise>with the password you entered</c:otherwise>

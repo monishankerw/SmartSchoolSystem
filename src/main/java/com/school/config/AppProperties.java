@@ -203,7 +203,7 @@ public class AppProperties {
     public static class Registration {
         private boolean enabled = false;
         /** Public Register page where anyone can ask for an account; the owner approves. */
-        private boolean requestsEnabled = true;
+        private boolean requestsEnabled = false;
 
         public boolean isRequestsEnabled() {
             return requestsEnabled;

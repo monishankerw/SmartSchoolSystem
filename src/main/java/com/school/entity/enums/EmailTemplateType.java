@@ -76,7 +76,7 @@ public enum EmailTemplateType {
             "Your {{schoolName}} account",
             "<p>Hello {{recipientName}},</p>"
                     + "<p>An account was created for you at <strong>{{schoolName}}</strong>. Your username is "
-                    + "<strong>{{username}}</strong> and the institute code is <strong>{{schoolCode}}</strong>.</p>"
+                    + "<strong>{{username}}</strong>.</p>"
                     + "{{{activateButton}}}"
                     + "<p>This link expires in <strong>{{expiresInHours}} hours</strong> and can be used once. After that, use "
                     + "<em>Forgot password</em> on the sign-in page.</p>",

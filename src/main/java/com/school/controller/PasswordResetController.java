@@ -1,5 +1,8 @@
 package com.school.controller;
 
+import com.school.tenancy.SchoolScope;
+import com.school.tenancy.SchoolScopeFilter;
+import java.util.List;
 import com.school.exception.BusinessException;
 import com.school.exception.RateLimitExceededException;
 import com.school.service.PasswordResetService;
@@ -15,8 +18,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class PasswordResetController {
 
     private final PasswordResetService passwordResetService;
+    private final com.school.security.SchoolFinder schoolFinder;
 
-    public PasswordResetController(PasswordResetService passwordResetService) {
+    public PasswordResetController(PasswordResetService passwordResetService, com.school.security.SchoolFinder schoolFinder) {
+        this.schoolFinder = schoolFinder;
         this.passwordResetService = passwordResetService;
     }
 
@@ -28,12 +33,22 @@ public class PasswordResetController {
     @PostMapping("/forgot-password")
     public String forgot(@RequestParam(required = false) String usernameOrEmail, HttpServletRequest request, Model model) {
         try {
-            passwordResetService.requestReset(usernameOrEmail, request.getRemoteAddr());
+            List<Long> found = named(request) ? List.of() : schoolFinder.schoolsToReset(usernameOrEmail);
+            for (Long school : found) {
+                SchoolScope.run(school, () -> passwordResetService.requestReset(usernameOrEmail, request.getRemoteAddr()));
+            }
+            if (found.isEmpty()) {   // the same limits and the same answer as for a known account
+                passwordResetService.requestReset(usernameOrEmail, request.getRemoteAddr());
+            }
             model.addAttribute("sent", true);
         } catch (RateLimitExceededException e) {
             model.addAttribute("error", e.getMessage());
         }
         return "forgot-password";
+    }
+
+    private static boolean named(HttpServletRequest request) {
+        return org.springframework.util.StringUtils.hasText(request.getParameter(SchoolScopeFilter.PARAMETER));
     }
 
     @GetMapping("/reset-password")

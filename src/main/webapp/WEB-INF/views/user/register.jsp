@@ -6,12 +6,13 @@
     <div class="alert alert-warning">
         <h6 class="alert-heading"><i class="bi bi-key me-1"></i>Login details (shown only once)</h6>
         <c:forEach var="a" items="${createdAccounts}">
-            <div>Institute code <strong><c:out value="${school.code}"/></strong> &mdash; username <strong><c:out value="${a.key}"/></strong> &mdash;
+            <div><ui:signInAt code="${school.code}"/> &mdash; username <strong><c:out value="${a.key}"/></strong> &mdash;
                 <c:choose>
                     <c:when test="${not empty a.value}">password <code><c:out value="${a.value}"/></code></c:when>
                     <c:otherwise>with the password you entered</c:otherwise>
                 </c:choose></div>
         </c:forEach>
+        <ui:loginMail/>
     </div>
 </c:if>
 <ul class="nav nav-tabs mb-3">

@@ -150,7 +150,7 @@ public class PlatformService {
     /** Creates the school with its academic year, the usual classes of its type and the first owner, or nothing at all. */
     @Transactional
     public NewSchool add(SchoolRegistrationForm form) {
-        String code = form.getCode().trim().toUpperCase(Locale.ROOT);
+        String code = StringUtils.hasText(form.getCode()) ? form.getCode().trim().toUpperCase(Locale.ROOT) : freeCode(form.getName());
         Integer taken = jdbc.queryForObject("select count(*) from schools where upper(code) = ?", Integer.class, code);
         if (taken != null && taken > 0) {
             throw new DuplicateResourceException("Institute code '" + code + "' is already used.");
@@ -191,6 +191,24 @@ public class PlatformService {
         } catch (DuplicateKeyException e) {
             throw new DuplicateResourceException("Institute code '" + code + "' is already used.");
         }
+    }
+
+    /** Initials, e.g. DPSP for "Delhi Public School, Pune", with a number when they are taken. */
+    private String freeCode(String name) {
+        StringBuilder initials = new StringBuilder();
+        for (String word : name.toUpperCase(Locale.ROOT).split("[^A-Z0-9]+")) {
+            if (!word.isEmpty() && initials.length() < 10) {
+                initials.append(word.charAt(0));
+            }
+        }
+        String letters = name.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "");
+        String base = initials.length() >= 3 ? initials.toString() : letters.length() >= 3 ? letters.substring(0, Math.min(8, letters.length())) : "SCHOOL";
+        List<String> taken = jdbc.queryForList("select upper(code) from schools", String.class);
+        String code = base;
+        for (int n = 2; taken.contains(code); n++) {
+            code = base + n;
+        }
+        return code;
     }
 
     /**

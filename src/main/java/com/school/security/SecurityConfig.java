@@ -65,12 +65,12 @@ public class SecurityConfig {
     @Order(1)
     public SecurityFilterChain apiSecurityFilterChain(HttpSecurity http, JwtUserAuthenticationConverter jwtConverter,
                                                       ApiAuthenticationEntryPoint apiErrors,
-                                                      SchoolDirectory schools) throws Exception {
+                                                      SchoolDirectory schools, com.school.config.AppProperties properties) throws Exception {
         http
             // The pages' own sign-in needs a session, so the chain below handles it.
             .securityMatchers(m -> m.requestMatchers(new AndRequestMatcher(PathPatternRequestMatcher.withDefaults().matcher("/api/**"),
                     new NegatedRequestMatcher(ApiSignIn::matches))))
-            .addFilterAfter(new SchoolScopeFilter(schools), SecurityContextHolderFilter.class)
+            .addFilterAfter(new SchoolScopeFilter(schools, properties.getRegistration()), SecurityContextHolderFilter.class)
             .addFilterBefore(new PasswordChangeFilter(), AuthorizationFilter.class)
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/login/otp", "/api/auth/login/otp/verify", "/api/auth/register", "/api/auth/refresh",
@@ -96,11 +96,11 @@ public class SecurityConfig {
 
     @Bean
     @Order(2)
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, LoginSuccessHandler successHandler, OtpLogin otpLogin,
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, LoginSuccessHandler successHandler, OtpLogin otpLogin, SchoolFinder schoolFinder,
                                                    org.springframework.security.core.session.SessionRegistry sessionRegistry,
-                                                   SchoolDirectory schools) throws Exception {
+                                                   SchoolDirectory schools, com.school.config.AppProperties properties) throws Exception {
         http
-            .addFilterAfter(new SchoolScopeFilter(schools), SecurityContextHolderFilter.class)
+            .addFilterAfter(new SchoolScopeFilter(schools, properties.getRegistration()), SecurityContextHolderFilter.class)
             .addFilterBefore(new PasswordChangeFilter(), AuthorizationFilter.class)
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR, DispatcherType.INCLUDE).permitAll()
@@ -140,6 +140,7 @@ public class SecurityConfig {
                 .permitAll())
             .with(otpLogin.configurer(), Customizer.withDefaults())
             .addFilterBefore(new ApiSignIn.BodyFilter(), UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(new com.school.tenancy.SchoolFinderFilter(schoolFinder), UsernamePasswordAuthenticationFilter.class)
             .logout(logout -> logout
                 .logoutUrl("/logout")
                 .logoutSuccessUrl("/login?logout")

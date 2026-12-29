@@ -6,8 +6,9 @@
     <div class="alert alert-warning">
         <h6 class="alert-heading"><i class="bi bi-key me-1"></i>Temporary password (shown only once)</h6>
         <c:forEach var="a" items="${createdAccounts}">
-            <div>Institute code <strong><c:out value="${school.code}"/></strong> &mdash; username <strong><c:out value="${a.key}"/></strong> &mdash; password <code><c:out value="${a.value}"/></code></div>
+            <div><ui:signInAt code="${school.code}"/> &mdash; username <strong><c:out value="${a.key}"/></strong> &mdash; password <code><c:out value="${a.value}"/></code></div>
         </c:forEach>
+        <ui:loginMail/>
     </div>
 </c:if>
 <ul class="nav nav-tabs mb-3">

@@ -92,7 +92,7 @@ public class SetupController {
             return "redirect:" + path(kind) + "/verify";
         }
         request.getSession().removeAttribute(pending(kind));
-        return signIn(kind, true);
+        return kind == Kind.OWNER ? "redirect:" + service.ownersSignInPath() + "?setup" : signIn(kind, true);
     }
 
     @PostMapping({"/setup/resend", "/setup/admin/resend"})

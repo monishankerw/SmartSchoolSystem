@@ -146,7 +146,8 @@ public class FirstAccountService {
     }
 
     public boolean isRequired(Kind kind) {
-        return kind == Kind.SUPER_ADMIN ? !schools.superAdminExists() : !schools.anySchoolUser();
+        return kind == Kind.SUPER_ADMIN ? !schools.superAdminExists()
+                : !schools.anySchoolUser() && !schools.activeSchools().isEmpty();   // else the administrator adds or resumes one
     }
 
     /** Whether this visitor may use the page at all. */
@@ -277,6 +278,17 @@ public class FirstAccountService {
     }
 
     private Long schoolId(Kind kind) {
-        return (kind == Kind.SUPER_ADMIN ? schools.platform() : schools.firstSchool().orElseThrow()).id();
+        return (kind == Kind.SUPER_ADMIN ? schools.platform() : ownersSchool()).id();
+    }
+
+    /** The first one that is not paused: nobody can sign in to a paused school. */
+    private SchoolDirectory.Info ownersSchool() {
+        return schools.activeSchools().stream().findFirst()
+                .orElseThrow(() -> new BusinessException("Every school is paused. The administrator has to resume one first."));
+    }
+
+    /** The sign-in address of the school that the first owner belongs to, so that nobody has to know its code. */
+    public String ownersSignInPath() {
+        return "/school/" + org.springframework.web.util.UriUtils.encodePathSegment(ownersSchool().code(), java.nio.charset.StandardCharsets.UTF_8) + "/login";
     }
 }

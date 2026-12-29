@@ -30,7 +30,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 /** Every feature through the REST API with real tokens. Own database and no test transaction, as on a server. */
 @SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:all_api;MODE=MySQL;DATABASE_TO_LOWER=TRUE;"
-        + "CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1", "app.schools.fallback-id=0"})
+        + "CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1", "app.schools.fallback-id=0", "app.registration.requests-enabled=true"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class AllFeaturesApiIT {
@@ -456,5 +456,11 @@ class AllFeaturesApiIT {
         ok(204, "superadmin", "POST", "/api/admin/schools/" + id + "/resume", null);
         get("other", "/api/students");
         ok(403, "superadmin", "GET", "/api/students", null);
+        ok(200, "superadmin", "GET", "/api/admin/schools/" + id + "/clean", null);
+        ok(403, "other", "POST", "/api/admin/schools/" + id + "/clean", map("code", "API-S", "password", "x"));
+        long audits = id("select count(*) from audit_logs where action = 'CLEAN'");
+        ok(200, "superadmin", "POST", "/api/admin/schools/" + id + "/clean", map("code", "API-S", "password", "Owner@12345"));
+        assertThat(id("select count(*) from audit_logs where action = 'CLEAN'")).isEqualTo(audits + 1);
+        get("other", "/api/students");   // the owner's account stays
     }
 }

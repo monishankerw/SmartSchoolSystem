@@ -68,7 +68,6 @@ public class GuidePdfService {
                 new Step("Add the subjects of each class.", "Subjects", "/academics/subjects"),
                 new Step("Add staff. Open an employee to create their login.", "Employees", "/employees"),
                 new Step("Register anybody by role, with a username and password.", "Register", "/users/register"),
-                new Step("Approve or reject people who asked for an account.", "Requests", "/users/requests"),
                 new Step("Create logins for people already on record: pick the person.", "Create login", "/users/people"),
                 new Step("Admit students. Use Create portal logins on the student's page for the family.", "Students", "/students"),
                 new Step("Choose the email provider and send a test email.", "Email", "/email/settings"),

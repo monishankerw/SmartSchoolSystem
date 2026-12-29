@@ -194,7 +194,7 @@ public class UserService {
         user.setRoles(new HashSet<>(List.of(r)));
         User saved = userRepository.save(user);
         auditService.log("CREATE", "User", saved.getId(), "Portal account " + username + " (" + role + ")");
-        passwordResets.sendActivation(saved);
+        passwordResets.sendActivation(saved, email);
         return saved;
     }
 
@@ -236,6 +236,34 @@ public class UserService {
         return password;
     }
 
+    /** A student without an own address: the link goes to the parent. */
+    @Transactional
+    public void mailStudentLogin(com.school.entity.Student student) {
+        if (!StringUtils.hasText(student.getEmail())) {
+            passwordResets.sendActivation(student.getUser(), contactEmail(student));
+        }
+    }
+
+    /** Where to write to the person of this login, or null. */
+    @Transactional(readOnly = true)
+    public String contactEmail(String username) {
+        return userRepository.findByUsernameIgnoreCase(username).map(this::contactEmail).orElse(null);
+    }
+
+    private String contactEmail(User user) {
+        if (StringUtils.hasText(user.getEmail())) {
+            return user.getEmail();
+        }
+        return studentRepository.findByUserId(user.getId()).map(UserService::contactEmail)
+                .or(() -> parentRepository.findByUserId(user.getId()).map(com.school.entity.Parent::getEmail))
+                .or(() -> employeeRepository.findByUserId(user.getId()).map(com.school.entity.Employee::getEmail))
+                .filter(StringUtils::hasText).orElse(null);
+    }
+
+    private static String contactEmail(com.school.entity.Student s) {
+        return StringUtils.hasText(s.getEmail()) ? s.getEmail() : s.getParent() == null ? null : s.getParent().getEmail();
+    }
+
     /** Emails the set-password link again, for an account that was never used. */
     @Transactional
     public void resendActivation(Long id) {
@@ -243,8 +271,8 @@ public class UserService {
         if (!user.isMustChangePassword() || !user.isEnabled()) {
             throw new BusinessException("This account already has its own password. The person can use Forgot password.");
         }
-        if (!passwordResets.sendActivation(user)) {
-            throw new BusinessException("This account has no email address.");
+        if (!passwordResets.sendActivation(user, contactEmail(user))) {
+            throw new BusinessException("There is no email address on record for this person.");
         }
         auditService.log("ACTIVATION_SENT", "User", id, "Set-password link emailed to " + user.getUsername());
     }

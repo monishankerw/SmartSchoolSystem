@@ -51,6 +51,8 @@ one school; `X-School-Code` is only needed for calls without a token. The admini
 | POST | `/api/admin/schools/{id}/pause` | SUPER_ADMIN |  |
 | POST | `/api/admin/schools/{id}/resume` | SUPER_ADMIN |  |
 | POST | `/api/admin/schools/{id}/block` | SUPER_ADMIN | `{"reason"}` |
+| GET | `/api/admin/schools/{id}/clean` | SUPER_ADMIN | what cleaning would delete; changes nothing |
+| POST | `/api/admin/schools/{id}/clean` | SUPER_ADMIN | `{"code","password"}`; **deletes the school's records for good** (students, staff, other logins, fees, exams, ...). The school, its owners, settings, classes, subjects, fee structure and audit trail stay |
 | PUT | `/api/admin/schools/{id}` | SUPER_ADMIN | `SchoolForm` |
 | GET, POST | `/api/admin/schools/{id}/owners` | SUPER_ADMIN | `OwnerForm` |
 | POST | `/api/admin/schools/{id}/owners/{userId}/reset-password` | SUPER_ADMIN | returns `temporaryPassword` |
@@ -76,7 +78,7 @@ one school; `X-School-Code` is only needed for calls without a token. The admini
 
 | Method | Path | Who | Body and parameters |
 |---|---|---|---|
-| POST | `/api/registration-requests` | Anybody | `AccountRequestForm` |
+| POST | `/api/registration-requests` | Anybody, off by default | `AccountRequestForm` |
 | GET | `/api/registration-requests` | OWNER | ?page, size |
 | POST | `/api/registration-requests/{id}/approve` | OWNER | ?role |
 | POST | `/api/registration-requests/{id}/reject` | OWNER |  |

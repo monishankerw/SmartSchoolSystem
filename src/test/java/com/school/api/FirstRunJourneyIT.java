@@ -120,7 +120,7 @@ class FirstRunJourneyIT {
         mvc.perform(get("/setup/verify").session(session)).andExpect(status().isOk()).andExpect(view().name("setup-verify"));
         mvc.perform(get("/setup/admin/verify").session(session)).andExpect(redirectedUrl("/setup/admin"));
         mvc.perform(post("/setup/verify").with(csrf()).session(session).param("code", lastCode(log)))
-                .andExpect(redirectedUrl("/login?setup"));
+                .andExpect(redirectedUrl("/school/SSPS/login?setup"));
         assertThat(jdbc.queryForObject("select count(*) from users u join schools s on s.id = u.school_id "
                 + "where u.username = 'head' and s.platform = false", Long.class)).isEqualTo(1);
     }

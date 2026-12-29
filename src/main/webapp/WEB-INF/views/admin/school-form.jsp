@@ -14,7 +14,7 @@
                 <form:errors path="type" cssClass="invalid-feedback d-block" element="div"/>
             </div>
             <ui:field path="name" label="Name" required="true" col="col-md-8" maxlength="150"/>
-            <ui:field path="code" label="Institute code" required="true" col="col-md-4" maxlength="20" placeholder="DPS-PUNE" help="Everyone there types it to sign in"/>
+            <ui:field path="code" label="Short code (optional)" col="col-md-4" maxlength="20" placeholder="Made from the name" help="Part of the sign-in address. Nobody has to type it."/>
             <div class="col-md-4">
                 <form:label path="board" cssClass="form-label">Board or university</form:label>
                 <form:select path="board" cssClass="form-select"><form:option value="" label="Select"/><form:options items="${boards}"/></form:select>

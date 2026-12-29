@@ -17,7 +17,7 @@
                 <button class="btn btn-outline-primary"><i class="bi bi-search"></i></button>
             </form>
             <div class="d-flex flex-wrap gap-2">
-                <a class="btn btn-outline-primary" href="<c:url value='/users/requests'/>"><i class="bi bi-inbox me-1"></i>Requests<c:if test="${pendingRequests > 0}"> <span class="badge text-bg-danger">${pendingRequests}</span></c:if></a>
+                <c:if test="${requestsEnabled or pendingRequests > 0}"><a class="btn btn-outline-primary" href="<c:url value='/users/requests'/>"><i class="bi bi-inbox me-1"></i>Requests<c:if test="${pendingRequests > 0}"> <span class="badge text-bg-danger">${pendingRequests}</span></c:if></a></c:if>
                 <a class="btn btn-primary" href="<c:url value='/users/register'/>"><i class="bi bi-person-plus me-1"></i>Register</a>
                 <a class="btn btn-outline-primary" href="<c:url value='/users/people'/>"><i class="bi bi-person-lock me-1"></i>Create login</a>
                 <a class="btn btn-outline-primary" href="<c:url value='/users/new'/>"><i class="bi bi-person-plus me-1"></i>New office user</a>
@@ -55,7 +55,7 @@
                                       data-confirm="Set a new temporary password for <c:out value='${u.username}'/>? The current one stops working.">
                                     <sec:csrfInput/><button class="btn btn-sm btn-light" title="Reset password"><i class="bi bi-key"></i></button>
                                 </form>
-                                <c:if test="${u.mustChangePassword and u.enabled and not empty u.email}">
+                                <c:if test="${u.mustChangePassword and u.enabled}">
                                     <form method="post" action="<c:url value='/users/${u.id}/activation'/>" class="d-inline">
                                         <sec:csrfInput/><button class="btn btn-sm btn-light" title="Email the set-password link"><i class="bi bi-envelope"></i></button>
                                     </form>

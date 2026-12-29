@@ -194,6 +194,7 @@ public class StudentService {
             User u = userService.createLinkedAccount(student.getAdmissionNo(), student.getFullName(),
                     student.getEmail(), RoleName.STUDENT, pwd);
             student.setUser(u);
+            userService.mailStudentLogin(student);
             created.put(u.getUsername(), pwd);
         }
         Parent parent = student.getParent();

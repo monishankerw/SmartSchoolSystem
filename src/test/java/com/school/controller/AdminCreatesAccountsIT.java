@@ -108,7 +108,16 @@ class AdminCreatesAccountsIT {
                 {"accountType":"PARENT","admissionNo":"%s","parentPhone":"%s","username":"selfmade",
                  "password":"Webpass123","confirmPassword":"Webpass123"}"""
                 .formatted(s.getAdmissionNo(), s.getParent().getPrimaryPhone()))).andExpect(status().isBadRequest());
-        mvc.perform(get("/login")).andExpect(model().attribute("registrationEnabled", false));
+        mvc.perform(get("/login")).andExpect(model().attribute("registrationEnabled", false))
+                .andExpect(model().attribute("requestsEnabled", false));
+        // Asking for an account is off too, on the page and through the API.
+        mvc.perform(get("/register/request")).andExpect(redirectedUrl("/login"));
+        mvc.perform(post("/register/request").with(csrf()).param("firstName", "Me")).andExpect(redirectedUrl("/login"));
+        mvc.perform(post("/api/registration-requests").contentType(MediaType.APPLICATION_JSON).content("""
+                {"personType":"EMPLOYEE","firstName":"Me","phone":"9123400096","gender":"MALE","designation":"Clerk",
+                 "username":"selfmade","password":"Webpass123","confirmPassword":"Webpass123"}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(org.hamcrest.Matchers.containsString("closed")));
         assertThat(userRepository.count()).isEqualTo(before);
     }
 

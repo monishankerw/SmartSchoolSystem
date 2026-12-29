@@ -42,12 +42,14 @@ public class LoginController {
         model.addAttribute("requestsEnabled", registrationRequests.isEnabled());
         com.school.tenancy.SchoolDirectory.Info chosen = currentSchool.idOrNull() == null ? null
                 : schools.byId(currentSchool.idOrNull()).orElse(null);
-        // With a single school nobody needs a code; the administrator opens /login?school=PLATFORM.
         model.addAttribute("superAdminMissing", chosen != null && chosen.platform() && !schools.superAdminExists());
-        boolean ownAddress = !"/login".equals(request.getRequestURI().substring(request.getContextPath().length()));
-        model.addAttribute("askSchool", chosen == null || !ownAddress && (chosen.platform() || schools.onlySchool().isEmpty()));
+        boolean named = org.springframework.util.StringUtils.hasText(request.getParameter("school"));
+        boolean ownAddress = named || !"/login".equals(request.getRequestURI().substring(request.getContextPath().length()));
+        model.addAttribute("askSchool", chosen == null || !ownAddress);   // the username and password then find the school
+        String next = request.getParameter("chooseSchool");
+        model.addAttribute("nextPage", com.school.tenancy.SchoolScopeFilter.NEXT.contains(String.valueOf(next)) ? next : "/login");
         model.addAttribute("schoolCode", chosen == null ? "" : chosen.code());
-        model.addAttribute("schoolName", chosen == null || chosen.platform() ? "" : chosen.name());
+        model.addAttribute("schoolName", chosen == null || chosen.platform() || !ownAddress ? "" : chosen.name());
         model.addAttribute("platformChosen", chosen != null && chosen.platform());
         model.addAttribute("otpEnabled", chosen != null && otpService.canSendEmail());
         model.addAttribute("schoolChosen", chosen != null && !chosen.platform());

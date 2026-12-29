@@ -52,7 +52,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * surrounding transactions: exactly how a server runs.
  */
 @SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:many_schools;MODE=MySQL;DATABASE_TO_LOWER=TRUE;"
-        + "CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1", "app.schools.fallback-id=0"})
+        + "CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1", "app.schools.fallback-id=0", "app.registration.requests-enabled=true"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class SchoolIsolationIT {
@@ -253,11 +253,11 @@ class SchoolIsolationIT {
     }
 
     @Test
-    void sameUsernameInBothSchoolsAndTheCodeDecides() throws Exception {
+    void sameUsernameInBothSchoolsAndANamedSchoolDecides() throws Exception {
         assertThat(tryLogin(A, "admin", B_PASSWORD).getResponse().getRedirectedUrl()).isEqualTo("/login?error");
         assertThat(tryLogin(B, "admin", "Admin@12345").getResponse().getRedirectedUrl()).isEqualTo("/login?error");
         assertThat(tryLogin("NOPE", "admin", B_PASSWORD).getResponse().getRedirectedUrl()).isEqualTo("/login?error");
-        assertThat(tryLogin(null, "admin", B_PASSWORD).getResponse().getRedirectedUrl()).isEqualTo("/login?error");
+        assertThat(tryLogin(null, "admin", B_PASSWORD).getResponse().getRedirectedUrl()).isEqualTo("/dashboard");   // found by the password
         MockHttpSession inA = login(A, "admin", "Admin@12345");
         MockHttpSession inB = adminB();
         // Every page shows the own school, also from the cache, and the request cannot switch it.
@@ -274,13 +274,13 @@ class SchoolIsolationIT {
     }
 
     @Test
-    void signInPageAsksForTheCode() throws Exception {
+    void pagesOfOneSchoolNeedItsName() throws Exception {
         mvc.perform(get("/login")).andExpect(model().attribute("askSchool", true)).andExpect(model().attribute("schoolCode", ""));
-        mvc.perform(get("/login").cookie(new Cookie("SCHOOL", B))).andExpect(model().attribute("schoolName", "Pune Public School"));
-        mvc.perform(get("/register/request")).andExpect(redirectedUrl("/login?chooseSchool"));
-        mvc.perform(get("/register/request").param("school", "PLATFORM")).andExpect(redirectedUrl("/login?chooseSchool"));
+        mvc.perform(get("/login").param("school", B)).andExpect(model().attribute("schoolName", "Pune Public School"));
+        mvc.perform(get("/register/request")).andExpect(redirectedUrl("/login?chooseSchool=/register/request"));
+        mvc.perform(get("/register/request").param("school", "PLATFORM")).andExpect(redirectedUrl("/login?chooseSchool=/register/request&unknown"));
         mvc.perform(get("/register/request").param("school", B)).andExpect(status().isOk());
-        mvc.perform(get("/forgot-password")).andExpect(redirectedUrl("/login?chooseSchool"));
+        mvc.perform(get("/forgot-password")).andExpect(status().isOk());
     }
 
     @Test

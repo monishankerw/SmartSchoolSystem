@@ -105,7 +105,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR, DispatcherType.INCLUDE).permitAll()
                 .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico", "/login", "/login/otp", "/login/otp/**", "/school/*/login", "/admin/login",
-                        "/register", "/register/request", "/setup", "/setup/admin",
+                        "/register", "/register/request", "/register/school", "/register/school/verify", "/register/school/resend", "/setup", "/setup/admin",
                         "/setup/verify", "/setup/resend", "/setup/admin/verify", "/setup/admin/resend", "/forgot-password", "/reset-password", "/error", "/media/**",
                         "/actuator/health", "/actuator/health/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/logout", "/guide/getting-started.pdf",

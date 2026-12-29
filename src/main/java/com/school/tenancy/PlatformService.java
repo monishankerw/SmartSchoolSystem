@@ -193,6 +193,19 @@ public class PlatformService {
         }
     }
 
+    /**
+     * For {@link com.school.service.OwnerSignupService} only, after the emailed code was right: the visitor is nobody yet,
+     * so this one method is open. Everything else here stays with the administrator.
+     */
+    @PreAuthorize("permitAll()")
+    @Transactional
+    public NewSchool addForOwner(SchoolRegistrationForm form, String passwordHash, boolean emailVerified) {
+        NewSchool school = add(form);
+        jdbc.update("update users set password = ?, must_change_password = false, email_verified = ? where id = ? and school_id = ?",
+                passwordHash, emailVerified, school.ownerId(), school.schoolId());
+        return school;
+    }
+
     /** Initials, e.g. DPSP for "Delhi Public School, Pune", with a number when they are taken. */
     private String freeCode(String name) {
         StringBuilder initials = new StringBuilder();

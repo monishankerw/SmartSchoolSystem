@@ -102,7 +102,8 @@ public class SchoolScopeFilter implements Filter {
 
     /** A closed Register page leads to the sign-in page; asking for the school first would be pointless. */
     private boolean closed(String path) {
-        return path.startsWith("/register") && !registration.isEnabled() && !registration.isRequestsEnabled();
+        return path.startsWith("/register/school")   // creates a school instead of belonging to one
+                || path.startsWith("/register") && !registration.isEnabled() && !registration.isRequestsEnabled();
     }
 
     /** After choosing the school the visitor goes on to the page they wanted. Only these, never an address from outside. */

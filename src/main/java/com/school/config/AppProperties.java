@@ -205,6 +205,17 @@ public class AppProperties {
         /** Public Register page where anyone can ask for an account; the owner approves. */
         private boolean requestsEnabled = false;
 
+        /** Public page where a new owner registers a new, separate school, confirmed by a code sent by email. */
+        private boolean ownersEnabled = true;
+
+        public boolean isOwnersEnabled() {
+            return ownersEnabled;
+        }
+
+        public void setOwnersEnabled(boolean ownersEnabled) {
+            this.ownersEnabled = ownersEnabled;
+        }
+
         public boolean isRequestsEnabled() {
             return requestsEnabled;
         }

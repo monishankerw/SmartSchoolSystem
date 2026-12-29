@@ -201,6 +201,10 @@ One installation serves many schools in one database. Each has a unique **code**
 * At most three sessions per account. Disabling an account, changing its role or its password ends its sessions.
 
 ### Who creates accounts
+**A new owner** uses **Create owner account** on the sign-in page (`/register/school`): details, then a 6-digit code sent by
+email. This always creates a new, separate school and never gives access to an existing one. It needs working email; without
+it, only a visitor on the same computer can go on, with the code from the log. `APP_REGISTRATION_OWNERS=false` closes it.
+
 Only the owner (and the administrator for owners). **Users & roles > Register** saves a new student (with parent), parent or
 employee and their login in one step. **Users & roles > Create login** lists people without a login. The list of users has
 buttons to reset a password, send the set-password link, disable and delete a login. Logins that collected fees or paid
@@ -324,6 +328,7 @@ curl -X PUT http://localhost:8080/api/branding/rotation -H "Authorization: Beare
 | `APP_PRODUCT_NAME` | `SmartSchool ERP` | Name on administrator pages; schools show their own |
 | `APP_MAX_FAILED_LOGINS` / `APP_LOCK_MINUTES` | 5 / 15 | Locking after wrong passwords |
 | `APP_REGISTRATION_ENABLED` | `false` | Let parents and students register themselves without approval |
+| `APP_REGISTRATION_OWNERS` | `true` | New owners register a new school themselves, confirmed by email |
 | `APP_REGISTRATION_REQUESTS` | `false` | Let anyone ask for an account; the owner approves |
 | `APP_BASE_URL` | `http://localhost:8080` | Public URL used in email links |
 | `MAIL_PROVIDER` + provider credentials | `LOG` | Email delivery; see [docs/EMAIL.md](docs/EMAIL.md) |

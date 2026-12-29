@@ -14,11 +14,12 @@ public class LoginController {
     private final com.school.service.OtpService otpService;
     private final com.school.tenancy.CurrentSchool currentSchool;
     private final com.school.service.RegistrationService registrationService;
+    private final com.school.service.OwnerSignupService ownerSignup;
     private final com.school.service.RegistrationRequestService registrationRequests;
 
     public LoginController(com.school.service.FirstAccountService setupService,
                            com.school.service.RegistrationService registrationService,
-                           com.school.service.RegistrationRequestService registrationRequests,
+                           com.school.service.RegistrationRequestService registrationRequests, com.school.service.OwnerSignupService ownerSignup,
                            com.school.tenancy.SchoolDirectory schools,
                            com.school.tenancy.CurrentSchool currentSchool,
                            com.school.service.OtpService otpService) {
@@ -26,6 +27,7 @@ public class LoginController {
         this.schools = schools;
         this.currentSchool = currentSchool;
         this.registrationRequests = registrationRequests;
+        this.ownerSignup = ownerSignup;
         this.registrationService = registrationService;
         this.setupService = setupService;
     }
@@ -39,6 +41,7 @@ public class LoginController {
         }
         model.addAttribute("setupRequired", setupService.isRequired(com.school.service.FirstAccountService.Kind.OWNER));
         model.addAttribute("registrationEnabled", registrationService.isEnabled());
+        model.addAttribute("ownersEnabled", ownerSignup.isEnabled());
         model.addAttribute("requestsEnabled", registrationRequests.isEnabled());
         com.school.tenancy.SchoolDirectory.Info chosen = currentSchool.idOrNull() == null ? null
                 : schools.byId(currentSchool.idOrNull()).orElse(null);

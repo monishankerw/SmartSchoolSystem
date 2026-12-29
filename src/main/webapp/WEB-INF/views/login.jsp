@@ -134,6 +134,10 @@
                     <p class="text-center small mt-4 mb-1">No login yet? Ask the office. The owner creates every account.</p>
                 </c:otherwise>
             </c:choose>
+            <c:if test="${ownersEnabled and not platformChosen}">
+                <p class="text-center small mb-2">New school, college or coaching centre?
+                    <a href="<c:url value='/register/school'/>" class="fw-semibold">Create owner account</a></p>
+            </c:if>
             <p class="text-center small mb-0"><a href="<c:url value='/forgot-password'/>">Forgot your password?</a>
                 &middot; <a href="<c:url value='/guide/getting-started.pdf'/>" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf"></i> How to sign in (PDF)</a></p>
             <p class="text-center small mt-1 mb-0"><a href="<c:url value='/guide/about.pdf'/>" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf"></i> About this system (PDF)</a></p>

@@ -102,7 +102,7 @@
                     <input type="text" id="composeSubject" name="subject" class="form-control" required maxlength="200"></div>
                 <div><label class="form-label required" for="composeMessage">Message</label>
                     <textarea id="composeMessage" name="message" class="form-control" rows="8" required maxlength="10000"></textarea></div>
-                <div class="form-text">Sent with the school email layout through the outbox.</div>
+                <div class="form-text">Sent with the standard email layout through the outbox.</div>
             </div>
             <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
                 <button class="btn btn-primary" type="submit"><i class="bi bi-send me-1"></i>Queue email</button></div>

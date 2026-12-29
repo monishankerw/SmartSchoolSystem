@@ -1,6 +1,6 @@
 <%@ include file="/WEB-INF/views/common/taglibs.jspf" %>
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="light">
+<html lang="en" data-bs-theme="light" data-place="${terms}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -34,7 +34,7 @@
                         <input type="text" id="usernameOrEmail" name="usernameOrEmail" class="form-control" required maxlength="150" autofocus autocomplete="username">
                         <button class="btn btn-primary w-100 mt-3 py-2" type="submit" data-loading-text="Sending...">Send reset link</button>
                     </form>
-                    <p class="small text-secondary mt-3 mb-0">No email address on your account? Contact the school office.</p>
+                    <p class="small text-secondary mt-3 mb-0">No email address on your account? Contact the office.</p>
                 </c:otherwise>
             </c:choose>
             <p class="text-center small mt-4 mb-0"><a href="<c:url value='/login'/>">Back to sign in</a></p>

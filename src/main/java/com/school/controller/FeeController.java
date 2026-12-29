@@ -124,7 +124,7 @@ public class FeeController {
                     p.getAmount(), p.getStatus().name(), p.getCollectedBy() == null ? "" : p.getCollectedBy().getFullName()));
         }
         ExcelExporter.writeToResponse(response, "fee-payments-" + LocalDate.now() + ".xlsx", "Payments",
-                List.of("Date", "Admission No", "Student", "Class", "Fee", "Mode", "Reference", "Amount", "Status", "Collected by"),
+                List.of("Date", "Admission No", "Student", "Class/Course", "Fee", "Mode", "Reference", "Amount", "Status", "Collected by"),
                 rows);
     }
 
@@ -288,6 +288,6 @@ public class FeeController {
                     r.getBalance(), r.getOverdueHeads()));
         }
         ExcelExporter.writeToResponse(response, "pending-fees-" + LocalDate.now() + ".xlsx", "Pending fees",
-                List.of("Admission No", "Student", "Class", "Parent phone", "Total due", "Paid", "Balance", "Overdue heads"), rows);
+                List.of("Admission No", "Student", "Class/Course", "Parent phone", "Total due", "Paid", "Balance", "Overdue heads"), rows);
     }
 }

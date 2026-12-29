@@ -45,7 +45,7 @@
             <table class="table table-hover">
                 <thead><tr>
                     <th><ui:sortLink field="paymentDate" label="Date" baseUrl="/fees" sort="${sort}" query="${filterQuery}"/></th>
-                    <th>Student</th><th>Class</th><th>Fee</th>
+                    <th>Student</th><th>${terms.unit}</th><th>Fee</th>
                     <th><ui:sortLink field="paymentMode" label="Mode" baseUrl="/fees" sort="${sort}" query="${filterQuery}"/></th>
                     <th class="text-end"><ui:sortLink field="amount" label="Amount" baseUrl="/fees" sort="${sort}" query="${filterQuery}"/></th>
                     <th><ui:sortLink field="status" label="Status" baseUrl="/fees" sort="${sort}" query="${filterQuery}"/></th>

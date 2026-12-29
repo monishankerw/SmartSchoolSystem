@@ -1,5 +1,5 @@
 <%@ include file="/WEB-INF/views/common/taglibs.jspf" %>
-<c:set var="pageTitle" value="Add school"/>
+<c:set var="pageTitle" value="Add school, college or coaching centre"/>
 <c:set var="activeMenu" value="schools"/>
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
 <form:form modelAttribute="schoolForm" action="${pageContext.request.contextPath}/owner/schools" method="post" novalidate="novalidate">
@@ -7,10 +7,16 @@
     <div class="card-body">
         <form:errors path="*" cssClass="alert alert-danger d-block" element="div"/>
         <div class="row g-3">
-            <ui:field path="name" label="School name" required="true" col="col-md-8" maxlength="150"/>
-            <ui:field path="code" label="School code" required="true" col="col-md-4" maxlength="20" placeholder="DPS-PUNE" help="Everyone of this school types it to sign in"/>
             <div class="col-md-4">
-                <form:label path="board" cssClass="form-label">Board</form:label>
+                <form:label path="type" cssClass="form-label required">Type</form:label>
+                <form:select path="type" cssClass="form-select" items="${types}" itemLabel="label"/>
+                <div class="form-text">Sets the words, colours and first classes or courses</div>
+                <form:errors path="type" cssClass="invalid-feedback d-block" element="div"/>
+            </div>
+            <ui:field path="name" label="Name" required="true" col="col-md-8" maxlength="150"/>
+            <ui:field path="code" label="Institute code" required="true" col="col-md-4" maxlength="20" placeholder="DPS-PUNE" help="Everyone there types it to sign in"/>
+            <div class="col-md-4">
+                <form:label path="board" cssClass="form-label">Board or university</form:label>
                 <form:select path="board" cssClass="form-select"><form:option value="" label="Select"/><form:options items="${boards}"/></form:select>
             </div>
             <div class="col-md-4">
@@ -21,7 +27,7 @@
             <ui:field path="city" label="City" col="col-md-4" maxlength="80"/>
             <ui:field path="pincode" label="PIN code" col="col-md-4" maxlength="6"/>
             <ui:field path="phone" label="Phone" type="tel" col="col-md-4" maxlength="20"/>
-            <ui:field path="email" label="School email" type="email" col="col-md-4" maxlength="120"/>
+            <ui:field path="email" label="Office email" type="email" col="col-md-4" maxlength="120"/>
         </div>
         <div class="ss-form-section">First administrator</div>
         <div class="row g-3">
@@ -33,7 +39,7 @@
         </div>
         <div class="d-flex justify-content-end gap-2 mt-4">
             <a class="btn btn-light" href="<c:url value='/owner/schools'/>">Cancel</a>
-            <button class="btn btn-primary" type="submit" data-loading-text="Saving...">Add school</button>
+            <button class="btn btn-primary" type="submit" data-loading-text="Saving...">Add</button>
         </div>
     </div>
 </div>

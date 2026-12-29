@@ -78,7 +78,7 @@
                     <dd class="col-sm-9"><c:out value="${student.address}"/> <c:out value="${student.city}"/> <c:out value="${student.state}"/> <c:out value="${student.pincode}"/></dd>
                     <dt class="col-sm-3">Admission date</dt><dd class="col-sm-3"><c:out value="${student.admissionDate}"/></dd>
                     <dt class="col-sm-3">Application no</dt><dd class="col-sm-3"><c:out value="${admission.applicationNo}"/></dd>
-                    <dt class="col-sm-3">Previous school</dt><dd class="col-sm-9"><c:out value="${empty admission.previousSchool ? '-' : admission.previousSchool}"/></dd>
+                    <dt class="col-sm-3">Previous school or college</dt><dd class="col-sm-9"><c:out value="${empty admission.previousSchool ? '-' : admission.previousSchool}"/></dd>
                 </dl>
             </div>
         </div>
@@ -118,7 +118,7 @@
                             </td>
                         </tr>
                     </c:forEach>
-                    <c:if test="${empty dues}"><tr><td colspan="6" class="ss-empty">No fee structure defined for this class.</td></tr></c:if>
+                    <c:if test="${empty dues}"><tr><td colspan="6" class="ss-empty">No fee structure defined for this ${terms.unit.toLowerCase()}.</td></tr></c:if>
                     </tbody>
                 </table>
             </div>

@@ -144,6 +144,19 @@ If `APP_ADMIN_PASSWORD` is not set, the database starts with **no accounts**. Th
 `code`. The page works on the computer that runs the application; from elsewhere only for the address in
 `APP_ADMIN_EMAIL`. Setup closes for good as soon as any account exists.
 
+### Schools, colleges and coaching centres
+All three work in the same installation. The Owner picks the **Type** when adding one; its administrator can change it under
+**Settings** (API: `type` = `SCHOOL`, `COLLEGE` or `COACHING` in `/api/owner/schools` and `/api/settings/school`).
+
+| Type | Starts with | Words on the pages | Colour |
+|---|---|---|---|
+| School | Nursery to Class 12, section A | Class, Section, Teacher, Principal | violet-blue |
+| College | B.A., B.Com, B.Sc and BCA by year, section A | Course, Section, Faculty, Principal | teal |
+| Coaching centre | JEE, NEET, CUET and others, Morning and Evening | Course, Batch, Teacher, Director | orange |
+
+Words and starting courses are in `InstitutionType`, colours under `[data-place]` in `app.css`. Migration `V102` adds the
+column; existing places stay schools.
+
 ### Many schools
 One installation serves many schools in one database. Each school signs in with its own **school code** and sees only its
 own data; usernames, admission numbers and so on may repeat between schools. With a single school no code is asked.
@@ -221,8 +234,8 @@ backups, no shared disk needed) and served from `/media/{random-key}/{name}`.
 | `STUDENT_PLACEHOLDER` | Students without a photo | one | `/images/student-placeholder.svg` |
 | `STUDENT_PHOTO` | Individual student photos (sign-in required to view) | one per student | – |
 
-**Settings > Branding & images > Use 3D background** uploads the built-in 3D pictures (`/images/school-3d-login.webp`,
-`/images/school-3d-banner.webp`) to the two background slots through `POST /api/media`.
+**Settings > Branding & images > Use 3D background** uploads the built-in 3D pictures of the type (`/images/school-3d-*.webp`,
+`college-3d-*`, `coaching-3d-*`) to the two background slots through `POST /api/media`.
 
 When a background slot has more than one active image the page cross-fades to the next one every
 *N* seconds (default 8, `0` = off), preloading the next image first and pausing while the tab is hidden.

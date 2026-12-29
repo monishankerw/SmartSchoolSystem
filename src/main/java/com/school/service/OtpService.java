@@ -77,13 +77,13 @@ public class OtpService {
     public void sendEmailVerification() {
         User user = currentUserService.requireCurrentUser();
         if (!StringUtils.hasText(user.getEmail())) {
-            throw new BusinessException("Add an email address to your account first (ask the school office).");
+            throw new BusinessException("Add an email address to your account first (ask the office).");
         }
         if (user.isEmailVerified()) {
             throw new BusinessException("Your email address is already verified.");
         }
         if (!canSendEmail()) {
-            throw new BusinessException("The school has not set up email sending yet, so no code can be sent.");
+            throw new BusinessException("The office has not set up email sending yet, so no code can be sent.");
         }
         rateLimiter.check("otp:send:" + user.getId(), 3, Duration.ofMinutes(10),
                 "Too many codes requested. Please wait a few minutes before asking for another code.");

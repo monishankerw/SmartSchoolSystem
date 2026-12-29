@@ -6,7 +6,7 @@
     <div class="alert alert-warning">
         <h6 class="alert-heading"><i class="bi bi-key me-1"></i>Login details (shown only once)</h6>
         <c:forEach var="a" items="${createdAccounts}">
-            <div>School code <strong><c:out value="${school.code}"/></strong> &mdash; username <strong><c:out value="${a.key}"/></strong> &mdash;
+            <div>Institute code <strong><c:out value="${school.code}"/></strong> &mdash; username <strong><c:out value="${a.key}"/></strong> &mdash;
                 <c:choose>
                     <c:when test="${not empty a.value}">password <code><c:out value="${a.value}"/></code></c:when>
                     <c:otherwise>with the password you entered</c:otherwise>
@@ -17,9 +17,9 @@
 <ul class="nav nav-tabs mb-3">
     <li class="nav-item"><a class="nav-link ${type == 'STUDENT' ? 'active' : ''}" href="<c:url value='/users/register?type=STUDENT'/>">Student</a></li>
     <li class="nav-item"><a class="nav-link ${type == 'PARENT' ? 'active' : ''}" href="<c:url value='/users/register?type=PARENT'/>">Parent</a></li>
-    <li class="nav-item"><a class="nav-link ${type == 'TEACHER' ? 'active' : ''}" href="<c:url value='/users/register?type=TEACHER'/>">Teacher</a></li>
+    <li class="nav-item"><a class="nav-link ${type == 'TEACHER' ? 'active' : ''}" href="<c:url value='/users/register?type=TEACHER'/>">${terms.teacher}</a></li>
     <li class="nav-item"><a class="nav-link ${type == 'EMPLOYEE' ? 'active' : ''}" href="<c:url value='/users/register?type=EMPLOYEE'/>">Accountant / Librarian</a></li>
-    <li class="nav-item"><a class="nav-link ${type == 'PRINCIPAL' ? 'active' : ''}" href="<c:url value='/users/register?type=PRINCIPAL'/>">Principal</a></li>
+    <li class="nav-item"><a class="nav-link ${type == 'PRINCIPAL' ? 'active' : ''}" href="<c:url value='/users/register?type=PRINCIPAL'/>">${terms.head}</a></li>
     <li class="nav-item"><a class="nav-link ${type == 'ADMIN' ? 'active' : ''}" href="<c:url value='/users/register?type=ADMIN'/>">Administrator</a></li>
 </ul>
 <form:form modelAttribute="registerForm" action="${pageContext.request.contextPath}/users/register/${type == 'TEACHER' ? 'employee' : fn:toLowerCase(type)}" method="post" novalidate="novalidate">
@@ -29,7 +29,7 @@
         <c:choose>
         <c:when test="${type == 'STUDENT'}">
             <c:if test="${empty sections}">
-                <div class="alert alert-info">Add a section to a class first: <a href="<c:url value='/academics/classes'/>">Classes &amp; sections</a>.</div>
+                <div class="alert alert-info">Add a ${terms.section.toLowerCase()} to a ${terms.unit.toLowerCase()} first: <a href="<c:url value='/academics/classes'/>">${terms.units} &amp; ${terms.sections.toLowerCase()}</a>.</div>
             </c:if>
             <div class="row g-3">
                 <ui:field path="firstName" label="First name" required="true" col="col-md-4" maxlength="60"/>
@@ -44,7 +44,7 @@
                 </div>
                 <ui:field path="dateOfBirth" label="Date of birth" type="date" required="true" col="col-md-4"/>
                 <div class="col-md-4">
-                    <form:label path="sectionId" cssClass="form-label required">Class &amp; section</form:label>
+                    <form:label path="sectionId" cssClass="form-label required">${terms.unit} &amp; ${terms.section.toLowerCase()}</form:label>
                     <form:select path="sectionId" cssClass="form-select" cssErrorClass="form-select is-invalid">
                         <form:option value="" label="Select"/>
                         <c:forEach var="s" items="${sections}">
@@ -90,7 +90,7 @@
                 <ui:field path="fullName" label="Full name" required="true" col="col-md-6" maxlength="120"/>
                 <ui:field path="email" label="Email" type="email" col="col-md-6" maxlength="120" help="Needed for &quot;Forgot your password?&quot;"/>
             </div>
-            <c:if test="${type == 'ADMIN'}"><p class="small text-secondary mt-3 mb-0">An administrator can manage everything in this school, including all logins.</p></c:if>
+            <c:if test="${type == 'ADMIN'}"><p class="small text-secondary mt-3 mb-0">An administrator can manage everything here, including all logins.</p></c:if>
         </c:when>
         <c:otherwise>
             <div class="row g-3">

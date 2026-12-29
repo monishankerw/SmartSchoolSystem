@@ -6,7 +6,7 @@
     <div class="alert alert-warning">
         <h6 class="alert-heading"><i class="bi bi-key me-1"></i>Temporary password (shown only once)</h6>
         <c:forEach var="a" items="${createdAccounts}">
-            <div>School code <strong><c:out value="${school.code}"/></strong> &mdash; username <strong><c:out value="${a.key}"/></strong> &mdash; password <code><c:out value="${a.value}"/></code></div>
+            <div>Institute code <strong><c:out value="${school.code}"/></strong> &mdash; username <strong><c:out value="${a.key}"/></strong> &mdash; password <code><c:out value="${a.value}"/></code></div>
         </c:forEach>
     </div>
 </c:if>
@@ -32,7 +32,7 @@
                 <thead><tr>
                     <th>Name</th>
                     <th>${type == 'PARENT' ? 'Mobile' : (type == 'STUDENT' ? 'Admission no' : 'Employee code')}</th>
-                    <th>${type == 'PARENT' ? 'Children' : (type == 'STUDENT' ? 'Class' : 'Designation')}</th>
+                    <th>${type == 'PARENT' ? 'Children' : (type == 'STUDENT' ? terms.unit : 'Designation')}</th>
                     <th class="text-end">Login</th>
                 </tr></thead>
                 <tbody>
@@ -48,7 +48,7 @@
                                     <select name="role" class="form-select form-select-sm" style="max-width:150px" aria-label="Role">
                                         <option value="ACCOUNTANT">Accountant</option>
                                         <option value="LIBRARIAN">Librarian</option>
-                                        <option value="TEACHER">Teacher</option>
+                                        <option value="TEACHER">${terms.teacher}</option>
                                     </select>
                                 </c:if>
                                 <button class="btn btn-sm btn-primary text-nowrap"><i class="bi bi-person-lock me-1"></i>Create login</button>

@@ -10,7 +10,7 @@
         </div>
         <div class="table-responsive">
             <table class="table table-hover align-middle">
-                <thead><tr><th>Person</th><th>Details given</th><th>School records</th><th class="text-end">Decision</th></tr></thead>
+                <thead><tr><th>Person</th><th>Details given</th><th>Office records</th><th class="text-end">Decision</th></tr></thead>
                 <tbody>
                 <c:forEach var="row" items="${requests.content}">
                     <c:set var="r" value="${row.request}"/>
@@ -34,7 +34,7 @@
                                         <c:if test="${row.chooseRole}">
                                             <select name="role" class="form-select form-select-sm" aria-label="Role" required>
                                                 <option value="">Role</option>
-                                                <option value="TEACHER">Teacher</option>
+                                                <option value="TEACHER">${terms.teacher}</option>
                                                 <option value="ACCOUNTANT">Accountant</option>
                                                 <option value="LIBRARIAN">Librarian</option>
                                             </select>

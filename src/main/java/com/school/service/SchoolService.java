@@ -33,6 +33,9 @@ public class SchoolService {
     public School update(SchoolForm form) {
         School school = schoolContext.findCurrentSchool()
                 .orElseThrow(() -> new ResourceNotFoundException("School profile is missing"));
+        if (form.getType() != null) {
+            school.setType(form.getType());
+        }
         school.setName(form.getName().trim());
         school.setBoard(form.getBoard());
         school.setAffiliationNo(form.getAffiliationNo());

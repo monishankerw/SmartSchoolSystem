@@ -108,7 +108,7 @@ public class StudentController {
                     s.getAdmissionDate(), s.getStatus().name()));
         }
         ExcelExporter.writeToResponse(response, "students-" + LocalDate.now() + ".xlsx", "Students",
-                List.of("Admission No", "Name", "Class", "Roll No", "Gender", "Date of birth", "Parent", "Parent phone",
+                List.of("Admission No", "Name", "Class/Course", "Roll No", "Gender", "Date of birth", "Parent", "Parent phone",
                         "Admission date", "Status"), rows);
     }
 

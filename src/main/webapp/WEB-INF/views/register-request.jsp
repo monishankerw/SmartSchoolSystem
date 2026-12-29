@@ -1,6 +1,6 @@
 <%@ include file="/WEB-INF/views/common/taglibs.jspf" %>
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="light">
+<html lang="en" data-bs-theme="light" data-place="${terms}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,11 +22,11 @@
             <span class="fs-4 fw-bold">SmartSchool ERP</span>
         </div>
         <div>
-            <h1>Ask for your<br>school account.</h1>
+            <h1>Ask for your<br>account.</h1>
             <p class="lead text-white-50 mb-4">For students, parents and staff.</p>
             <ul class="list-unstyled small text-white-50">
                 <li class="mb-2"><i class="bi bi-1-circle me-2"></i>Fill in your details and choose a username and password.</li>
-                <li class="mb-2"><i class="bi bi-2-circle me-2"></i>The school office checks and approves your request.</li>
+                <li class="mb-2"><i class="bi bi-2-circle me-2"></i>The office checks and approves your request.</li>
                 <li><i class="bi bi-3-circle me-2"></i>Then sign in with your username and password.</li>
             </ul>
         </div>
@@ -36,7 +36,7 @@
         <div class="ss-login-card" style="max-width:460px">
             <div class="text-center mb-4">
                 <h2 class="fw-bold mb-1">Register</h2>
-                <p class="text-secondary">The school office approves every account</p>
+                <p class="text-secondary">The office approves every account</p>
             </div>
             <c:if test="${not empty requestError}">
                 <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle me-2"></i><c:out value="${requestError}"/></div>

@@ -118,7 +118,7 @@ public class SchoolScopeFilter implements Filter {
         if (path.startsWith("/api/")) {
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
             response.setContentType("application/json");
-            response.getWriter().write("{\"status\":403,\"error\":\"Forbidden\",\"message\":\"This school's access is paused.\"}");
+            response.getWriter().write("{\"status\":403,\"error\":\"Forbidden\",\"message\":\"Access is paused.\"}");
         } else {
             response.sendRedirect(request.getContextPath() + "/login?paused");
         }

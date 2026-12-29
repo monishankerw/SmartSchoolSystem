@@ -123,12 +123,14 @@
     const classRows = document.getElementById('classRows');
     const sectionRows = document.getElementById('sectionRows');
     if (classRows && sectionRows) {
+        // The words of this place: class/section, or course/batch.
+        const words = document.getElementById('academicsPage').dataset;
         const sectionClassSelect = document.querySelector('#sectionModal select[name="classId"]');
 
         async function loadClasses() {
             try {
                 const classes = await SS.api('GET', '/api/academics/classes');
-                if (classes.length === 0) emptyRow(classRows, 4, 'No classes yet.');
+                if (classes.length === 0) emptyRow(classRows, 4, 'No ' + words.units.toLowerCase() + ' yet.');
                 else classRows.replaceChildren(...classes.map(c => el('tr', null, [
                     el('td', { text: c.numericLevel }),
                     el('td', { cls: 'fw-semibold', text: c.name }),
@@ -144,7 +146,7 @@
         async function loadSections() {
             try {
                 const sections = await SS.api('GET', '/api/academics/sections');
-                if (sections.length === 0) emptyRow(sectionRows, 5, 'No sections yet.');
+                if (sections.length === 0) emptyRow(sectionRows, 5, 'No ' + words.sections.toLowerCase() + ' yet.');
                 else sectionRows.replaceChildren(...sections.map(s => el('tr', null, [
                     el('td', { cls: 'fw-semibold' }, [el('a', { cls: 'text-decoration-none', text: s.displayName,
                         attrs: { href: ctx + '/students?classId=' + s.classId + '&sectionId=' + s.id } })]),
@@ -159,11 +161,11 @@
         }
 
         const classForm = setupModalForm('classModal', {
-            url: '/api/academics/classes', noun: 'Class',
+            url: '/api/academics/classes', noun: words.unit,
             onSaved: async () => { await loadClasses(); await loadSections(); }
         });
         const sectionForm = setupModalForm('sectionModal', {
-            url: '/api/academics/sections', noun: 'Section', defaults: { capacity: 40 },
+            url: '/api/academics/sections', noun: words.section, defaults: { capacity: 40 },
             onSaved: loadSections
         });
 
@@ -182,7 +184,7 @@
             if (del) {
                 const isClass = del.dataset.delete === 'class';
                 confirmDelete('/api/academics/' + (isClass ? 'classes/' : 'sections/') + del.dataset.id, del.dataset.label,
-                    isClass ? 'Class' : 'Section', isClass ? loadClasses : loadSections);
+                    isClass ? words.unit : words.section, isClass ? loadClasses : loadSections);
             }
         });
 

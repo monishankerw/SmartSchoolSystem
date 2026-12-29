@@ -1,5 +1,6 @@
 package com.school.controller;
 
+import com.school.entity.enums.InstitutionType;
 import com.school.dto.AcademicYearForm;
 import com.school.dto.SchoolForm;
 import com.school.entity.AcademicYear;
@@ -106,6 +107,7 @@ public class SettingsController {
         if (!model.containsAttribute("schoolForm")) {
             model.addAttribute("schoolForm", toForm(schoolService.getSchool()));
         }
+        model.addAttribute("types", InstitutionType.values());
         model.addAttribute("years", academicYearService.findAll());
         if (!model.containsAttribute("yearForm")) {
             model.addAttribute("yearForm", new AcademicYearForm());
@@ -117,12 +119,13 @@ public class SettingsController {
     public String saveSchool(@Valid @ModelAttribute("schoolForm") SchoolForm form, BindingResult result, Model model,
                              RedirectAttributes redirect) {
         if (result.hasErrors()) {
+            model.addAttribute("types", InstitutionType.values());
             model.addAttribute("years", academicYearService.findAll());
             model.addAttribute("yearForm", new AcademicYearForm());
             return "settings/index";
         }
         schoolService.update(form);
-        redirect.addFlashAttribute("successMessage", "School profile updated.");
+        redirect.addFlashAttribute("successMessage", "Profile updated.");
         return "redirect:/settings";
     }
 
@@ -158,6 +161,7 @@ public class SettingsController {
     private static SchoolForm toForm(School s) {
         SchoolForm f = new SchoolForm();
         if (s != null) {
+            f.setType(s.getType());
             f.setName(s.getName());
             f.setBoard(s.getBoard());
             f.setAffiliationNo(s.getAffiliationNo());

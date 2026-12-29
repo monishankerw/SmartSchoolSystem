@@ -7,7 +7,7 @@ package com.school.entity.enums;
 public enum ImageSlot {
     LOGIN_BACKGROUND(true, true, "/images/campus-photo.webp", "Login & registration page background"),
     DASHBOARD_BACKGROUND(true, true, "/images/campus-photo.webp", "Dashboard and portal banner background"),
-    LOGO(false, true, "/images/logo.svg", "School logo (sidebar, login, receipts)"),
+    LOGO(false, true, "/images/logo.svg", "Logo (sidebar, login, receipts)"),
     FAVICON(false, true, "/images/favicon.svg", "Browser tab icon"),
     STUDENT_PLACEHOLDER(false, true, "/images/student-placeholder.svg", "Photo shown for students without a photo"),
     STUDENT_PHOTO(false, false, null, "Individual student photo");

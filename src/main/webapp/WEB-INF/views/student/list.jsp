@@ -9,13 +9,13 @@
             <form method="get" action="<c:url value='/students'/>" role="search">
                 <input type="search" name="q" value="<c:out value='${q}'/>" class="form-control" placeholder="Name or admission no" style="min-width:220px">
                 <select name="classId" id="filterClass" class="form-select" data-autosubmit>
-                    <option value="">All classes</option>
+                    <option value="">All ${terms.units.toLowerCase()}</option>
                     <c:forEach var="c" items="${classes}">
                         <option value="${c.id}" ${c.id == classId ? 'selected' : ''}><c:out value="${c.name}"/></option>
                     </c:forEach>
                 </select>
                 <select name="sectionId" class="form-select" data-filter-source="filterClass" data-autosubmit>
-                    <option value="">All sections</option>
+                    <option value="">All ${terms.sections.toLowerCase()}</option>
                     <c:forEach var="s" items="${sections}">
                         <option value="${s.id}" data-parent="${s.schoolClass.id}" ${s.id == sectionId ? 'selected' : ''}><c:out value="${s.displayName}"/></option>
                     </c:forEach>
@@ -42,7 +42,7 @@
                 <tr>
                     <th><ui:sortLink field="admissionNo" label="Adm. no" baseUrl="/students" sort="${sort}" query="${filterQuery}"/></th>
                     <th><ui:sortLink field="firstName" label="Student" baseUrl="/students" sort="${sort}" query="${filterQuery}"/></th>
-                    <th>Class</th>
+                    <th>${terms.unit}</th>
                     <th><ui:sortLink field="rollNumber" label="Roll" baseUrl="/students" sort="${sort}" query="${filterQuery}"/></th>
                     <th>Parent</th>
                     <th><ui:sortLink field="admissionDate" label="Admitted" baseUrl="/students" sort="${sort}" query="${filterQuery}"/></th>

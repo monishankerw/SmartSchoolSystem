@@ -1,11 +1,11 @@
 <%@ include file="/WEB-INF/views/common/taglibs.jspf" %>
-<c:set var="pageTitle" value="Schools"/>
+<c:set var="pageTitle" value="Schools, colleges and coaching centres"/>
 <c:set var="activeMenu" value="schools"/>
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
 <c:if test="${not empty newCode}">
     <div class="alert alert-warning">
         <h6 class="alert-heading"><i class="bi bi-key me-1"></i>First administrator (shown only once)</h6>
-        School code <strong><c:out value="${newCode}"/></strong> &mdash; username <strong><c:out value="${newUsername}"/></strong> &mdash;
+        Institute code <strong><c:out value="${newCode}"/></strong> &mdash; username <strong><c:out value="${newUsername}"/></strong> &mdash;
         <c:choose>
             <c:when test="${not empty newPassword}">password <code><c:out value="${newPassword}"/></code></c:when>
             <c:otherwise>with the password you entered</c:otherwise>
@@ -13,20 +13,28 @@
         <div class="small mt-2">Next: this administrator signs in and opens <strong>Users &rarr; Register</strong> to create the logins of teachers, students, parents and other staff.</div>
     </div>
 </c:if>
+<div class="row g-3 mb-3">
+    <c:forEach var="t" items="${totals}">
+        <div class="col-md-4"><div class="card h-100"><div class="card-body ss-stat">
+            <div class="ss-stat-icon ${t.type == 'SCHOOL' ? 'bg-soft-primary' : t.type == 'COLLEGE' ? 'bg-soft-purple' : 'bg-soft-warning'}"><i class="bi ${t.type == 'SCHOOL' ? 'bi-building' : t.type == 'COLLEGE' ? 'bi-bank' : 'bi-lightbulb'}"></i></div>
+            <div><div class="ss-stat-label">${t.type.label}s</div><div class="ss-stat-value">${t.places}</div><div class="small text-secondary">${t.students} active students</div></div>
+        </div></div></div>
+    </c:forEach>
+</div>
 <div class="card">
     <div class="card-body">
         <div class="ss-toolbar">
-            <p class="text-secondary small mb-0">Each school signs in with its own code and sees only its own data.</p>
-            <a class="btn btn-primary" href="<c:url value='/owner/schools/new'/>"><i class="bi bi-plus-lg me-1"></i>Add school</a>
+            <p class="text-secondary small mb-0">Each one signs in with its own code and sees only its own data.</p>
+            <a class="btn btn-primary" href="<c:url value='/owner/schools/new'/>"><i class="bi bi-plus-lg me-1"></i>Add new</a>
         </div>
         <div class="table-responsive">
             <table class="table table-hover align-middle">
-                <thead><tr><th>School</th><th>Code</th><th class="text-end">Students</th><th class="text-end">Logins</th><th>Plan</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>Name</th><th>Code</th><th class="text-end">Students</th><th class="text-end">Logins</th><th>Plan</th><th>Status</th><th></th></tr></thead>
                 <tbody>
                 <c:forEach var="s" items="${schools}">
                     <tr>
-                        <td><span class="fw-semibold"><c:out value="${s.name}"/></span><div class="small text-secondary"><c:out value="${s.place}"/></div></td>
-                        <td><code><c:out value="${s.code}"/></code></td>
+                        <td><span class="fw-semibold"><c:out value="${s.name}"/></span><div class="small text-secondary">${s.type.label}<c:if test="${not empty s.place}"> &middot; <c:out value="${s.place}"/></c:if></div></td>
+                        <td class="text-nowrap"><code><c:out value="${s.code}"/></code></td>
                         <td class="text-end">${s.students}</td>
                         <td class="text-end">${s.users}</td>
                         <td class="small"><c:out value="${s.plan}"/></td>

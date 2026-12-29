@@ -40,10 +40,10 @@ public class OwnerVisitController {
     public String open(@PathVariable Long id, @AuthenticationPrincipal SecurityUser owner, HttpServletRequest request,
                        HttpServletResponse response) {
         SchoolDirectory.Info school = schools.byId(id).filter(s -> !s.platform())
-                .orElseThrow(() -> new BusinessException("School not found."));
+                .orElseThrow(() -> new BusinessException("Institute not found."));
         auditService.log("OPEN", "School", id, "Opened " + school.name() + " (" + school.code() + ")");
         signIn(owner.visiting(id), request, response);
-        SchoolScope.run(id, () -> auditService.log("OWNER_OPEN", "School", id, "The owner opened this school"));
+        SchoolScope.run(id, () -> auditService.log("OWNER_OPEN", "School", id, "The owner opened this place"));
         return "redirect:/dashboard";
     }
 
@@ -52,7 +52,7 @@ public class OwnerVisitController {
         if (user == null || !user.isVisiting()) {
             return "redirect:/";
         }
-        auditService.log("OWNER_LEAVE", "School", user.getSchoolId(), "The owner left this school");
+        auditService.log("OWNER_LEAVE", "School", user.getSchoolId(), "The owner left this place");
         signIn(user.getOwner(), request, response);
         return "redirect:/owner/schools";
     }

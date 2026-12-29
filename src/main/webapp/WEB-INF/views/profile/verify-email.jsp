@@ -8,7 +8,7 @@
         <p class="text-secondary">We need to check that <strong><c:out value="${email}"/></strong> is yours. It is used when you forget your password.</p>
         <c:choose>
             <c:when test="${not canSend}">
-                <div class="alert alert-info mb-3">The school has not set up email sending yet, so no code can be sent.</div>
+                <div class="alert alert-info mb-3">The office has not set up email sending yet, so no code can be sent.</div>
             </c:when>
             <c:otherwise>
                 <c:if test="${codeSent}">
@@ -28,7 +28,7 @@
             </c:otherwise>
         </c:choose>
         <a href="<c:url value='/'/>">Not now</a>
-        <p class="small text-secondary mt-3 mb-0">Wrong address? Ask the school office to correct it.</p>
+        <p class="small text-secondary mt-3 mb-0">Wrong address? Ask the office to correct it.</p>
     </div>
 </div>
 <%@ include file="/WEB-INF/views/common/footer.jspf" %>

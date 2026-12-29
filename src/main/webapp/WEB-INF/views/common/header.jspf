@@ -3,7 +3,7 @@
     <c:set var="pageTitle" value="Students"/>   <c:set var="activeMenu" value="students"/>
 --%>
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="light">
+<html lang="en" data-bs-theme="light" data-place="${terms}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -31,7 +31,7 @@
     </a>
     <nav class="ss-nav">
         <sec:authorize access="hasRole('OWNER')">
-            <a class="nav-link ${activeMenu == 'schools' ? 'active' : ''}" href="<c:url value='/owner/schools'/>"><i class="bi bi-buildings"></i><span>Schools</span></a>
+            <a class="nav-link ${activeMenu == 'schools' ? 'active' : ''}" href="<c:url value='/owner/schools'/>"><i class="bi bi-buildings"></i><span>Institutes</span></a>
         </sec:authorize>
         <sec:authorize access="hasAnyRole('STUDENT','PARENT')">
             <div class="ss-nav-section">My portal</div>
@@ -48,14 +48,14 @@
         <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL','TEACHER','ACCOUNTANT')">
             <div class="ss-nav-section">People</div>
             <a class="nav-link ${activeMenu == 'students' ? 'active' : ''}" href="<c:url value='/students'/>"><i class="bi bi-mortarboard"></i><span>Students</span></a>
-            <a class="nav-link ${activeMenu == 'teachers' ? 'active' : ''}" href="<c:url value='/teachers'/>"><i class="bi bi-person-video3"></i><span>Teachers</span></a>
+            <a class="nav-link ${activeMenu == 'teachers' ? 'active' : ''}" href="<c:url value='/teachers'/>"><i class="bi bi-person-video3"></i><span>${terms.teachers}</span></a>
         </sec:authorize>
         <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL','ACCOUNTANT')">
             <a class="nav-link ${activeMenu == 'employees' ? 'active' : ''}" href="<c:url value='/employees'/>"><i class="bi bi-people"></i><span>Employees</span></a>
         </sec:authorize>
         <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL','TEACHER')">
             <div class="ss-nav-section">Academics</div>
-            <a class="nav-link ${activeMenu == 'classes' ? 'active' : ''}" href="<c:url value='/academics/classes'/>"><i class="bi bi-building"></i><span>Classes &amp; sections</span></a>
+            <a class="nav-link ${activeMenu == 'classes' ? 'active' : ''}" href="<c:url value='/academics/classes'/>"><i class="bi bi-building"></i><span>${terms.units} &amp; ${terms.sections.toLowerCase()}</span></a>
             <a class="nav-link ${activeMenu == 'subjects' ? 'active' : ''}" href="<c:url value='/academics/subjects'/>"><i class="bi bi-journal-bookmark"></i><span>Subjects</span></a>
             <a class="nav-link ${activeMenu == 'timetable' ? 'active' : ''}" href="<c:url value='/timetable'/>"><i class="bi bi-calendar3-week"></i><span>Timetable</span></a>
             <a class="nav-link ${activeMenu == 'attendance' ? 'active' : ''}" href="<c:url value='/attendance/students'/>"><i class="bi bi-calendar-check"></i><span>Student attendance</span></a>
@@ -141,9 +141,9 @@
     <main class="ss-content ss-fade-in">
         <c:if test="${currentUser.visiting}">
             <div class="alert alert-primary d-flex align-items-center gap-3 ss-no-print" role="status"><i class="bi bi-buildings"></i>
-                <span class="flex-grow-1">You are working in <strong><c:out value="${school.name}"/></strong> as the Owner. Your changes are saved in this school.</span>
+                <span class="flex-grow-1">You are working in <strong><c:out value="${school.name}"/></strong> as the Owner. Your changes are saved here.</span>
                 <form method="post" action="<c:url value='/owner-visit/leave'/>" class="flex-shrink-0">
-                    <sec:csrfInput/><button class="btn btn-sm btn-primary"><i class="bi bi-arrow-left me-1"></i>Back to all schools</button>
+                    <sec:csrfInput/><button class="btn btn-sm btn-primary"><i class="bi bi-arrow-left me-1"></i>Back to all institutes</button>
                 </form></div>
         </c:if>
         <c:if test="${not empty subscription and subscription.enforced and activeMenu != 'subscription'}">

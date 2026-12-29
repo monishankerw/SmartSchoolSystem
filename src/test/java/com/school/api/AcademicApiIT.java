@@ -70,7 +70,7 @@ class AcademicApiIT {
     @Test
     void validationErrorsComeBackPerField() throws Exception {
         mvc.perform(post("/api/academics/classes").with(user("a").roles("ADMIN"))
-                        .contentType(MediaType.APPLICATION_JSON).content(body(Map.of("name", "", "numericLevel", 20))))
+                        .contentType(MediaType.APPLICATION_JSON).content(body(Map.of("name", "", "numericLevel", 100))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.name").exists())
                 .andExpect(jsonPath("$.errors.numericLevel").exists());

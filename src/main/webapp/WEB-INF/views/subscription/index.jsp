@@ -27,7 +27,7 @@
                         <div class="progress mb-2" role="progressbar" aria-label="Trial logins used" aria-valuenow="${sub.trialPercentUsed}" aria-valuemin="0" aria-valuemax="100" style="height:10px">
                             <div class="progress-bar ${sub.trialRemaining == 0 ? 'bg-danger' : (sub.trialRemaining <= 3 ? 'bg-warning' : '')}" style="width:${sub.trialPercentUsed}%"></div>
                         </div>
-                        <p class="small text-secondary mb-0">Every sign-in by anyone at the school uses one trial login (web or app).
+                        <p class="small text-secondary mb-0">Every sign-in by anyone uses one trial login (web or app).
                             <strong><c:out value="${sub.trialRemaining}"/></strong> left. After that, only an administrator can sign in, to activate a plan.</p>
                     </c:when>
                     <c:otherwise>
@@ -38,7 +38,7 @@
                 </c:choose>
                 <hr>
                 <dl class="row small mb-0 ss-definition">
-                    <dt class="col-6">School code</dt><dd class="col-6"><code><c:out value="${school.code}"/></code></dd>
+                    <dt class="col-6">Institute code</dt><dd class="col-6"><code><c:out value="${school.code}"/></code></dd>
                     <dt class="col-6">Total sign-ins</dt><dd class="col-6"><c:out value="${sub.totalLogins}"/></dd>
                     <c:if test="${not sub.enforced}"><dt class="col-6">Enforcement</dt><dd class="col-6"><span class="badge text-bg-secondary">Off (SUBSCRIPTION_ENFORCE=false)</span></dd></c:if>
                 </dl>

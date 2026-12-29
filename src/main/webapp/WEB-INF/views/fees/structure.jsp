@@ -10,7 +10,7 @@
                     <c:forEach var="y" items="${years}"><option value="${y.id}" ${y.id == yearId ? 'selected' : ''}><c:out value="${y.name}"/></option></c:forEach>
                 </select>
                 <select name="classId" class="form-select" data-autosubmit>
-                    <option value="">All classes</option>
+                    <option value="">All ${terms.units.toLowerCase()}</option>
                     <c:forEach var="c" items="${classes}"><option value="${c.id}" ${c.id == classId ? 'selected' : ''}><c:out value="${c.name}"/></option></c:forEach>
                 </select>
             </form>
@@ -20,7 +20,7 @@
         </div>
         <div class="table-responsive">
             <table class="table table-hover">
-                <thead><tr><th>Class</th><th>Fee type</th><th>Description</th><th>Due date</th><th class="text-end">Amount</th><th></th></tr></thead>
+                <thead><tr><th>${terms.unit}</th><th>Fee type</th><th>Description</th><th>Due date</th><th class="text-end">Amount</th><th></th></tr></thead>
                 <tbody>
                 <c:forEach var="f" items="${structures}">
                     <tr>

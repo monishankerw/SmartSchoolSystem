@@ -54,7 +54,7 @@ public class EmailEvents {
         Map<String, String> rows = new LinkedHashMap<>();
         rows.put("Student", s.getFullName());
         rows.put("Admission number", s.getAdmissionNo());
-        rows.put("Class", s.getSection().getDisplayName());
+        rows.put("Class/Course", s.getSection().getDisplayName());
         rows.put("Roll number", s.getRollNumber() == null ? "-" : s.getRollNumber().toString());
         rows.put("Admission date", date(s.getAdmissionDate()));
         outbox.enqueue(EmailRequest.of("ADMISSION:" + s.getId(), EmailTemplateType.ADMISSION_CONFIRMATION,
@@ -139,7 +139,7 @@ public class EmailEvents {
         rows.put("Examination", exam.getName());
         rows.put("Percentage", r.getPercentage().toPlainString() + "%");
         rows.put("Grade", r.getGrade());
-        rows.put("Class rank", r.getClassRank() == null ? "-" : r.getClassRank().toString());
+        rows.put("Rank", r.getClassRank() == null ? "-" : r.getClassRank().toString());
         rows.put("Result", r.getStatus().name());
         outbox.enqueue(EmailRequest.of("REPORT_CARD:" + exam.getId() + ":" + s.getId(), EmailTemplateType.REPORT_CARD,
                         parentEmail(p), parentName(p))

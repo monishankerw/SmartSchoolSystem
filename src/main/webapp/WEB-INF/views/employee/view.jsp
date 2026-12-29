@@ -41,7 +41,7 @@
                     <a class="btn btn-sm btn-primary" href="<c:url value='/employees/${employee.id}/edit'/>"><i class="bi bi-pencil me-1"></i>Edit</a>
                 </sec:authorize>
                 <c:if test="${not empty teacher}">
-                    <a class="btn btn-sm btn-outline-primary" href="<c:url value='/teachers/${teacher.id}'/>"><i class="bi bi-person-video3 me-1"></i>Teacher page</a>
+                    <a class="btn btn-sm btn-outline-primary" href="<c:url value='/teachers/${teacher.id}'/>"><i class="bi bi-person-video3 me-1"></i>${terms.teacher} page</a>
                 </c:if>
                 <sec:authorize access="hasAnyRole('ADMIN','ACCOUNTANT')">
                     <c:if test="${not empty salaryStructure}">

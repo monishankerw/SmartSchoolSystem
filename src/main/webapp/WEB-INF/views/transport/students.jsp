@@ -29,7 +29,7 @@
                 <thead>
                 <tr>
                     <th>Student</th>
-                    <th>Class</th>
+                    <th>${terms.unit}</th>
                     <th>Route</th>
                     <th>Pickup point</th>
                     <th class="text-end">Monthly fee</th>

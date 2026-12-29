@@ -1,6 +1,6 @@
 <%@ include file="/WEB-INF/views/common/taglibs.jspf" %>
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="light">
+<html lang="en" data-bs-theme="light" data-place="${terms}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

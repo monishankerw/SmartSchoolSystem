@@ -9,7 +9,7 @@
     <p><c:out value="${school.name}"/> &middot; Academic year <c:out value="${currentYear.name}"/></p>
 </div>
 <c:if test="${empty cards}">
-    <div class="alert alert-info">No student is linked to your account yet. Please contact the school office.</div>
+    <div class="alert alert-info">No student is linked to your account yet. Please contact the office.</div>
 </c:if>
 <c:forEach var="card" items="${cards}">
     <c:set var="s" value="${card.student}"/>
@@ -60,7 +60,7 @@
                                     <div class="small text-secondary">Pickup: <c:out value="${card.transport.pickupPoint}"/>
                                         <c:if test="${not empty card.transport.route.vehicle}"><br>Driver: <c:out value="${card.transport.route.vehicle.driverName}"/> (<c:out value="${card.transport.route.vehicle.driverPhone}"/>)</c:if></div>
                                 </c:when>
-                                <c:otherwise><div class="small text-secondary">Not using school transport</div></c:otherwise>
+                                <c:otherwise><div class="small text-secondary">Not using transport</div></c:otherwise>
                             </c:choose></div>
                     </div></div>
                 </div>

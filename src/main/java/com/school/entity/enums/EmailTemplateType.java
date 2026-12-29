@@ -43,7 +43,7 @@ public enum EmailTemplateType {
                     + "<p>Our records show the following fees pending for <strong>{{studentName}}</strong> "
                     + "({{className}}):</p>"
                     + "{{{duesTable}}}"
-                    + "<p>Kindly clear the dues at the school office at the earliest. Please ignore this message if you "
+                    + "<p>Kindly clear the dues at the office at the earliest. Please ignore this message if you "
                     + "have already paid.</p>",
             List.of("recipientName", "studentName", "className", "balance", "schoolName")),
 
@@ -81,7 +81,7 @@ public enum EmailTemplateType {
                     + "school staff will never ask for it.</p>",
             List.of("recipientName", "otp", "expiresInMinutes", "schoolName")),
 
-    SALARY_SLIP("Teacher salary slip", "Employee",
+    SALARY_SLIP("Staff salary slip", "Employee",
             "Salary slip for {{month}}",
             "<p>Dear {{recipientName}},</p>"
                     + "<p>Your salary for <strong>{{month}}</strong> has been credited.</p>"
@@ -89,7 +89,7 @@ public enum EmailTemplateType {
                     + "<p>Your salary slip is attached as a PDF.</p>",
             List.of("recipientName", "month", "netAmount", "paymentDate", "schoolName")),
 
-    ANNOUNCEMENT("School announcement", "Users in the notice audience",
+    ANNOUNCEMENT("Announcement", "Users in the notice audience",
             "{{title}}",
             "<p>Dear {{recipientName}},</p>"
                     + "<h2 style=\"font-size:18px;margin:16px 0 8px\">{{title}}</h2>"

@@ -1,16 +1,21 @@
 package com.school.dto;
 
+import com.school.entity.enums.InstitutionType;
 import com.school.security.PasswordPolicy;
 import jakarta.validation.constraints.*;
 
 /** Owner: a new school and its first administrator. */
 public class SchoolRegistrationForm {
 
-    @NotBlank(message = "School name is required")
+    /** School, college or coaching centre: decides the wording and the classes it starts with. */
+    @NotNull(message = "Choose a type")
+    private InstitutionType type = InstitutionType.SCHOOL;
+
+    @NotBlank(message = "Name is required")
     @Size(max = 150)
     private String name;
 
-    @NotBlank(message = "School code is required")
+    @NotBlank(message = "Institute code is required")
     @Pattern(regexp = "^$|^[A-Za-z0-9-]{3,20}$", message = "Use 3 to 20 letters, digits or hyphens")
     private String code;
 
@@ -64,6 +69,9 @@ public class SchoolRegistrationForm {
     public boolean isPasswordAcceptable() {
         return adminPassword == null || adminPassword.isBlank() || PasswordPolicy.isStrong(adminPassword);
     }
+
+    public InstitutionType getType() { return type; }
+    public void setType(InstitutionType type) { this.type = type; }
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }

@@ -128,7 +128,11 @@ public class GuidePdfService {
             {"Schools run by trusts and societies", "Need clear records of money and changes",
                     "Receipts, Excel reports, role-based access and a log of every change"},
             {"School groups with branches", "Each branch works on its own",
-                    "One separate installation for each branch, with its own data and logo"},
+                    "One central system: each branch has its own code, data and logo; the owner sees them all"},
+            {"Colleges", "Many courses and years, large batches",
+                    "Courses by year, faculty, attendance, semester exams, fees by course, library"},
+            {"Coaching centres", "Morning and evening batches, fees in parts",
+                    "Courses and batches, test marks and ranks, fee reminders, attendance alerts"},
     };
 
     /** People inside a school: who, when they use it, what for. */
@@ -177,16 +181,16 @@ public class GuidePdfService {
         sub.setAlignment(Element.ALIGN_CENTER);
         sub.setSpacingAfter(12);
         doc.add(sub);
-        Paragraph what = new Paragraph("SmartSchool ERP is school management software for small and medium-sized Indian "
-                + "schools, from Nursery to Class 12. It replaces paper registers and separate spreadsheets with one "
+        Paragraph what = new Paragraph("SmartSchool ERP is management software for Indian schools, colleges and "
+                + "coaching centres, all in one central system. It replaces paper registers and separate spreadsheets with one "
                 + "system for the office, teachers, parents and students. It runs in a web browser on a computer or phone.",
                 PdfSupport.NORMAL);
         what.setLeading(14);
         what.setSpacingAfter(12);
         doc.add(what);
-        addTable(doc, "Which schools it is for", new float[]{4, 5, 7},
-                new String[]{"Type of school", "Common problem", "How they use it"}, MARKET);
-        addTable(doc, "Who uses it inside a school", new float[]{4, 4, 8},
+        addTable(doc, "Who it is for", new float[]{4, 5, 7},
+                new String[]{"Type", "Common problem", "How they use it"}, MARKET);
+        addTable(doc, "Who uses it", new float[]{4, 4, 8},
                 new String[]{"Person", "When", "How they use it"}, PEOPLE);
         Paragraph flow = heading("How the work flows");
         flow.setSpacingBefore(6);
@@ -200,9 +204,9 @@ public class GuidePdfService {
         cell.addElement(flowDiagram());
         keep.addCell(cell);
         doc.add(keep);
-        addTable(doc, "How a school gets started", new float[]{1, 16}, new String[]{"#", "Step"}, START);
+        addTable(doc, "How to get started", new float[]{1, 16}, new String[]{"#", "Step"}, START);
         Paragraph notes = new Paragraph("Good to know: grades follow a CBSE-style nine-point scale. Fees are recorded at the "
-                + "school office; online payment is not included. Many schools can share one installation; each sees only its own data.", PdfSupport.NORMAL);
+                + "school office; online payment is not included. Many schools, colleges and coaching centres can share one installation; each sees only its own data.", PdfSupport.NORMAL);
         notes.setLeading(14);
         doc.add(notes);
         doc.close();

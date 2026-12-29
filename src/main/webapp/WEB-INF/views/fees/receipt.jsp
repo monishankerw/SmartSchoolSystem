@@ -24,7 +24,7 @@
             <div class="col-6 text-end"><strong>Date:</strong> <c:out value="${p.paymentDate}"/></div>
             <div class="col-6"><strong>Student:</strong> <c:out value="${p.student.fullName}"/></div>
             <div class="col-6 text-end"><strong>Admission no:</strong> <c:out value="${p.student.admissionNo}"/></div>
-            <div class="col-6"><strong>Class:</strong> <c:out value="${p.student.section.displayName}"/></div>
+            <div class="col-6"><strong>${terms.unit}:</strong> <c:out value="${p.student.section.displayName}"/></div>
             <div class="col-6 text-end"><strong>Academic year:</strong> <c:out value="${p.feeStructure.academicYear.name}"/></div>
         </div>
         <table class="table table-bordered">

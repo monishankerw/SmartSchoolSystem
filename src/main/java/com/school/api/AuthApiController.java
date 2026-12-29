@@ -183,7 +183,7 @@ public class AuthApiController {
         if (subscriptionService.recordLogin(user) != com.school.subscription.SubscriptionService.LoginDecision.ALLOWED) {
             throw new com.school.exception.SubscriptionRequiredException(user.hasRole("ADMIN")
                     ? "The free trial has ended. Sign in on the website and activate a subscription on the Subscription page."
-                    : "The free trial has ended. Ask your school administrator to activate a subscription.");
+                    : "The free trial has ended. Ask your administrator to activate a subscription.");
         }
         userRepository.updateLastLogin(user.getId(), LocalDateTime.now());
         auditService.log("LOGIN", "User", user.getId(), "API login (JWT) by " + user.getUsername());

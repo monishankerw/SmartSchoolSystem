@@ -119,10 +119,10 @@ public class RegistrationRequestService {
     @Transactional
     public void submit(AccountRequestForm form, String clientIp) {
         if (!isEnabled()) {
-            throw new BusinessException("Online registration is closed. Please contact the school office.");
+            throw new BusinessException("Online registration is closed. Please contact the office.");
         }
         rateLimiter.check("regrequest:ip:" + clientIp, 10, Duration.ofHours(1),
-                "Too many requests. Please try again later or contact the school office.");
+                "Too many requests. Please try again later or contact the office.");
         PasswordPolicy.require(form.getPassword());
         String username = form.getUsername().trim();
         if (userRepository.existsByUsernameIgnoreCase(username)
@@ -130,7 +130,7 @@ public class RegistrationRequestService {
             throw new BusinessException("Username '" + username + "' is already taken. Choose another one.");
         }
         if (requests.countByStatus(RequestStatus.PENDING) >= MAX_PENDING) {
-            throw new BusinessException("The school has too many open requests. Please contact the school office.");
+            throw new BusinessException("There are too many open requests. Please contact the office.");
         }
         PersonType type = form.getPersonType();
         RegistrationRequest r = new RegistrationRequest();

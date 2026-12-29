@@ -1,5 +1,6 @@
 package com.school.controller;
 
+import com.school.entity.enums.InstitutionType;
 import com.school.dto.SchoolRegistrationForm;
 import com.school.exception.BusinessException;
 import com.school.tenancy.OwnerService;
@@ -31,7 +32,8 @@ public class OwnerController {
             "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
             "Andaman and Nicobar Islands", "Chandigarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi",
             "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry");
-    private static final List<String> BOARDS = List.of("CBSE", "CISCE (ICSE/ISC)", "State board", "NIOS", "IB", "Cambridge (IGCSE)", "Other");
+    private static final List<String> BOARDS = List.of("CBSE", "CISCE (ICSE/ISC)", "State board", "NIOS", "IB",
+            "Cambridge (IGCSE)", "UGC university", "State university", "Autonomous college", "AICTE", "None", "Other");
 
     private final OwnerService ownerService;
 
@@ -41,7 +43,9 @@ public class OwnerController {
 
     @GetMapping
     public String list(Model model) {
-        model.addAttribute("schools", ownerService.list());
+        List<OwnerService.Row> all = ownerService.list();
+        model.addAttribute("schools", all);
+        model.addAttribute("totals", OwnerService.totals(all));
         return "owner/schools";
     }
 
@@ -67,7 +71,7 @@ public class OwnerController {
         redirect.addFlashAttribute("newCode", created.code());
         redirect.addFlashAttribute("newUsername", created.adminUsername());
         redirect.addFlashAttribute("newPassword", created.temporaryPassword());
-        redirect.addFlashAttribute("successMessage", "School added.");
+        redirect.addFlashAttribute("successMessage", "Added.");
         return "redirect:/owner/schools";
     }
 
@@ -80,6 +84,7 @@ public class OwnerController {
 
     private String form(Model model) {
         model.addAttribute("states", STATES);
+        model.addAttribute("types", InstitutionType.values());
         model.addAttribute("boards", BOARDS);
         return "owner/school-form";
     }

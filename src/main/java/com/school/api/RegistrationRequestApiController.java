@@ -46,7 +46,7 @@ public class RegistrationRequestApiController {
             throw new BusinessException("Choose your school first.");
         }
         if (!requests.isEnabled()) {
-            throw new BusinessException("Registration is closed. Please contact the school office.");
+            throw new BusinessException("Registration is closed. Please contact the office.");
         }
         requests.submit(form, request.getRemoteAddr());
         return ResponseEntity.accepted().body(Map.of("message", "Request sent. You can sign in after the school approves it."));

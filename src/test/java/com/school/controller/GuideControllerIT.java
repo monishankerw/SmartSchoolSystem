@@ -55,7 +55,7 @@ class GuideControllerIT {
     @Test
     void aboutPdfIsPublicAndCoversSchoolsAndPeople() throws Exception {
         assertThat(text("/guide/about.pdf", anonymous()))
-                .contains("Which schools it is for", "Who uses it inside a school", "Accountant", "gets started");
+                .contains("Who it is for", "Colleges", "Coaching centres", "Who uses it", "Accountant", "How to get started");
     }
 
     /** Every link in the guide must be a page the role can really open. */

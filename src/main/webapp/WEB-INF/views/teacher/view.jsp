@@ -1,5 +1,5 @@
 <%@ include file="/WEB-INF/views/common/taglibs.jspf" %>
-<c:set var="pageTitle" value="Teacher"/>
+<c:set var="pageTitle" value="${terms.teacher}"/>
 <c:set var="activeMenu" value="teachers"/>
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
 
@@ -30,7 +30,7 @@
             </sec:authorize>
         </div>
         <div class="card">
-            <div class="card-header"><i class="bi bi-people me-2"></i>Class teacher of</div>
+            <div class="card-header"><i class="bi bi-people me-2"></i>${terms.classTeacher} of</div>
             <ul class="list-group list-group-flush">
                 <c:forEach var="s" items="${sections}">
                     <li class="list-group-item d-flex justify-content-between">
@@ -38,7 +38,7 @@
                         <span class="text-secondary small">Room <c:out value="${empty s.roomNo ? '-' : s.roomNo}"/></span>
                     </li>
                 </c:forEach>
-                <c:if test="${empty sections}"><li class="list-group-item text-secondary">Not a class teacher.</li></c:if>
+                <c:if test="${empty sections}"><li class="list-group-item text-secondary">No ${terms.classTeacher.toLowerCase()} role.</li></c:if>
             </ul>
         </div>
     </div>

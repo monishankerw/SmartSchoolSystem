@@ -12,8 +12,8 @@
                         <option value="${y.id}" ${y.id == yearId ? 'selected' : ''}><c:out value="${y.name}"/></option>
                     </c:forEach>
                 </select>
-                <select name="classId" class="form-select" data-autosubmit aria-label="Class">
-                    <option value="">All classes</option>
+                <select name="classId" class="form-select" data-autosubmit aria-label="${terms.unit}">
+                    <option value="">All ${terms.units.toLowerCase()}</option>
                     <c:forEach var="c" items="${classes}">
                         <option value="${c.id}" ${c.id == classId ? 'selected' : ''}><c:out value="${c.name}"/></option>
                     </c:forEach>
@@ -28,7 +28,7 @@
         <div class="table-responsive">
             <table class="table table-hover align-middle">
                 <thead>
-                <tr><th>Exam</th><th>Class</th><th>Type</th><th>Dates</th><th>Results</th><th class="text-end">Actions</th></tr>
+                <tr><th>Exam</th><th>${terms.unit}</th><th>Type</th><th>Dates</th><th>Results</th><th class="text-end">Actions</th></tr>
                 </thead>
                 <tbody>
                 <c:forEach var="e" items="${exams}">

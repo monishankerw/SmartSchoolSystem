@@ -1,5 +1,7 @@
 package com.school.config;
 
+import com.school.entity.School;
+import com.school.entity.enums.InstitutionType;
 import org.springframework.ui.Model;
 import com.school.service.PageHeaderService;
 import com.school.security.SecurityUser;
@@ -31,7 +33,9 @@ public class GlobalModelAttributes {
     @ModelAttribute
     public void addAttributes(@AuthenticationPrincipal SecurityUser user, Model model) {
         model.addAttribute("branding", brandingService.current());
-        model.addAttribute("school", schoolService.getSchool());
+        School school = schoolService.getSchool();
+        model.addAttribute("school", school);
+        model.addAttribute("terms", school == null ? InstitutionType.SCHOOL : school.getType());
         model.addAttribute("currentYear", academicYearService.findCurrent().orElse(null));
         model.addAttribute("currentUser", user);
         PageHeaderService.Header header = user == null ? null : pageHeaderService.forUser(user);

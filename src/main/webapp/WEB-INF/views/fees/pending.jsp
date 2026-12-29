@@ -17,7 +17,7 @@
         <div class="ss-toolbar">
             <form method="get" action="<c:url value='/fees/pending'/>">
                 <select name="classId" class="form-select" data-autosubmit>
-                    <option value="">All classes</option>
+                    <option value="">All ${terms.units.toLowerCase()}</option>
                     <c:forEach var="c" items="${classes}"><option value="${c.id}" ${c.id == classId ? 'selected' : ''}><c:out value="${c.name}"/></option></c:forEach>
                 </select>
             </form>
@@ -33,7 +33,7 @@
         </div>
         <div class="table-responsive">
             <table class="table table-hover">
-                <thead><tr><th>Student</th><th>Class</th><th>Parent phone</th><th class="text-end">Total due</th><th class="text-end">Paid</th><th class="text-end">Balance</th><th>Overdue</th><th></th></tr></thead>
+                <thead><tr><th>Student</th><th>${terms.unit}</th><th>Parent phone</th><th class="text-end">Total due</th><th class="text-end">Paid</th><th class="text-end">Balance</th><th>Overdue</th><th></th></tr></thead>
                 <tbody>
                 <c:forEach var="r" items="${rows}">
                     <tr>

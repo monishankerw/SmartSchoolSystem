@@ -64,7 +64,7 @@
                 </tbody>
             </table>
             <c:if test="${empty subjectStatus}">
-                <div class="ss-empty"><i class="bi bi-journal"></i>No subjects configured for this class.</div>
+                <div class="ss-empty"><i class="bi bi-journal"></i>No subjects configured for this ${terms.unit.toLowerCase()}.</div>
             </c:if>
         </div>
     </div>
@@ -81,7 +81,7 @@
                 <div class="card-body">
                     <div class="table-responsive">
                         <table class="table table-hover align-middle">
-                            <thead><tr><th>Rank</th><th>Student</th><th>Section</th><th class="text-end">Total</th><th class="text-end">%</th><th>Grade</th><th>Result</th><th class="text-end">Report card</th></tr></thead>
+                            <thead><tr><th>Rank</th><th>Student</th><th>${terms.section}</th><th class="text-end">Total</th><th class="text-end">%</th><th>Grade</th><th>Result</th><th class="text-end">Report card</th></tr></thead>
                             <tbody>
                             <c:forEach var="r" items="${results}">
                                 <tr>

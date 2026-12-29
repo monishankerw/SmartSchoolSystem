@@ -1,5 +1,10 @@
 package com.school.entity;
 
+import com.school.entity.enums.InstitutionType;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import com.school.entity.enums.*;
 import jakarta.persistence.*;
 
@@ -19,6 +24,11 @@ public class School extends BaseEntity {
 
     @Column(nullable = false, unique = true, length = 30)
     private String code;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "institution_type", nullable = false, length = 20)
+    private InstitutionType type = InstitutionType.SCHOOL;
 
     @Column(length = 40)
     private String board;
@@ -63,6 +73,14 @@ public class School extends BaseEntity {
 
     public void setBackgroundRotationSeconds(Integer backgroundRotationSeconds) {
         this.backgroundRotationSeconds = backgroundRotationSeconds;
+    }
+
+    public InstitutionType getType() {
+        return type;
+    }
+
+    public void setType(InstitutionType type) {
+        this.type = type;
     }
 
     public String getName() {

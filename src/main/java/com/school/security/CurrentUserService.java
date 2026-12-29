@@ -52,7 +52,7 @@ public class CurrentUserService {
 
     public User requireCurrentUser() {
         if (principal().map(SecurityUser::isVisiting).orElse(false)) {
-            throw new BusinessException("Go back to all schools to see or change your own account.");
+            throw new BusinessException("Go back to all institutes to see or change your own account.");
         }
         Long id = principal().map(SecurityUser::getId)
                 .orElseThrow(() -> new ResourceNotFoundException("No authenticated user"));

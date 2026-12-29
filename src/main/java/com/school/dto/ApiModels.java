@@ -261,10 +261,10 @@ public final class ApiModels {
         }
     }
 
-    public record SchoolView(String code, String name, String board, String affiliationNo, String address, String city,
+    public record SchoolView(InstitutionType type, String code, String name, String board, String affiliationNo, String address, String city,
                              String state, String pincode, String phone, String email, String website, String principalName) {
         public static SchoolView of(School s) {
-            return new SchoolView(s.getCode(), s.getName(), s.getBoard(), s.getAffiliationNo(), s.getAddress(), s.getCity(),
+            return new SchoolView(s.getType(), s.getCode(), s.getName(), s.getBoard(), s.getAffiliationNo(), s.getAddress(), s.getCity(),
                     s.getState(), s.getPincode(), s.getPhone(), s.getEmail(), s.getWebsite(), s.getPrincipalName());
         }
     }

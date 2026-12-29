@@ -1,6 +1,6 @@
 <%@ include file="/WEB-INF/views/common/taglibs.jspf" %>
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="light">
+<html lang="en" data-bs-theme="light" data-place="${terms}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -23,9 +23,9 @@
             <span class="fs-4 fw-bold">SmartSchool ERP</span>
         </div>
         <div>
-            <h1>Run your entire school<br>from one place.</h1>
+            <h1>School, college or coaching:<br>all in one place.</h1>
             <p class="lead text-white-50 mb-4">Admissions, attendance, fees, examinations, library, transport and payroll &mdash;
-                built for Indian schools.</p>
+                built for India.</p>
             <div class="d-flex flex-wrap gap-4 small">
                 <span><i class="bi bi-shield-lock me-1"></i>Role-based access</span>
                 <span><i class="bi bi-receipt me-1"></i>Instant fee receipts</span>
@@ -41,12 +41,12 @@
                 <h2 class="fw-bold mb-1">Welcome back</h2>
                 <p class="text-secondary"><c:choose>
                     <c:when test="${not empty schoolName}">Sign in to <strong><c:out value="${schoolName}"/></strong></c:when>
-                    <c:otherwise>Sign in with your school code</c:otherwise>
+                    <c:otherwise>Sign in with your institute code</c:otherwise>
                 </c:choose></p>
             </div>
             <c:if test="${param.error != null}">
                 <div class="alert alert-danger d-flex align-items-center" role="alert" data-old-message>
-                    <i class="bi bi-exclamation-triangle me-2"></i>${askSchool ? "Wrong school code, username or password, or the account is disabled." : "Invalid username or password, or the account is disabled."}
+                    <i class="bi bi-exclamation-triangle me-2"></i>${askSchool ? "Wrong institute code, username or password, or the account is disabled." : "Invalid username or password, or the account is disabled."}
                 </div>
             </c:if>
             <c:if test="${setupRequired}">
@@ -59,12 +59,12 @@
                 <div class="alert alert-warning" role="alert"><i class="bi bi-exclamation-triangle me-2"></i>The Owner account does not exist yet. <a href="<c:url value='/setup/owner'/>" class="alert-link">Create the Owner account</a>.</div>
             </c:if>
             <c:if test="${param.paused != null}">
-                <div class="alert alert-warning" role="alert"><i class="bi bi-pause-circle me-2"></i>This school's access is paused. Please contact your school office.</div>
+                <div class="alert alert-warning" role="alert"><i class="bi bi-pause-circle me-2"></i>Access is paused. Please contact the office.</div>
             </c:if>
             <c:if test="${param.chooseSchool != null}">
-                <div class="alert alert-info" role="status">Enter your school code first.</div>
+                <div class="alert alert-info" role="status">Enter your institute code first.</div>
                 <form method="get" action="<c:url value='/login'/>" class="input-group mb-3">
-                    <input type="text" name="school" class="form-control" maxlength="30" placeholder="School code" aria-label="School code" required>
+                    <input type="text" name="school" class="form-control" maxlength="30" placeholder="Institute code" aria-label="Institute code" required>
                     <button class="btn btn-outline-primary">Continue</button>
                 </form>
             </c:if>
@@ -79,7 +79,7 @@
                 <div class="alert alert-success" role="status"><i class="bi bi-check-circle me-2"></i>Your password has been changed. Sign in with the new password.</div>
             </c:if>
             <c:if test="${param.requested != null}">
-                <div class="alert alert-success" role="status"><i class="bi bi-check-circle me-2"></i>Your request was sent. You can sign in with your username and password after the school office approves it.</div>
+                <div class="alert alert-success" role="status"><i class="bi bi-check-circle me-2"></i>Your request was sent. You can sign in with your username and password after the office approves it.</div>
             </c:if>
             <c:if test="${param.registered != null}">
                 <div class="alert alert-success" role="status"><i class="bi bi-check-circle me-2"></i>Your account has been created. You can sign in now.</div>
@@ -96,7 +96,7 @@
                 <sec:csrfInput/>
                 <c:if test="${askSchool}">
                     <div class="mb-3">
-                        <label for="school" class="form-label">School code</label>
+                        <label for="school" class="form-label">Institute code</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="bi bi-building"></i></span>
                             <input type="text" id="school" name="school" class="form-control" required maxlength="30"
@@ -132,10 +132,10 @@
                 </c:when>
                 <c:when test="${requestsEnabled and not setupRequired}">
                     <p class="text-center small mt-4 mb-1">No login yet?
-                        <a href="<c:url value='/register/request'/>" class="fw-semibold">Register</a> and the school office will approve it.</p>
+                        <a href="<c:url value='/register/request'/>" class="fw-semibold">Register</a> and the office will approve it.</p>
                 </c:when>
                 <c:otherwise>
-                    <p class="text-center small mt-4 mb-1">No login yet? Ask the school office. The administrator creates every account.</p>
+                    <p class="text-center small mt-4 mb-1">No login yet? Ask the office. The administrator creates every account.</p>
                 </c:otherwise>
             </c:choose>
             <p class="text-center small mb-0"><a href="<c:url value='/forgot-password'/>">Forgot your password?</a>

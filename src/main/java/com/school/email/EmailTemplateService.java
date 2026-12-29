@@ -124,7 +124,7 @@ public class EmailTemplateService {
         v.put("netAmount", "66,500.00");
         v.put("title", "Winter vacation schedule");
         v.put("publishDate", "20-12-2026");
-        v.put("subject", "Message from the school office");
+        v.put("subject", "Message from the office");
         v.put("provider", "Gmail SMTP");
         v.put("detailsTable", EmailTemplateRenderer.detailsTable(Map.of("Student", "Rahul Kumar", "Class", "Class 8 - A")));
         v.put("duesTable", EmailTemplateRenderer.detailsTable(Map.of("TUITION (due 30-04-2026)", "Rs. 12,500.00")));

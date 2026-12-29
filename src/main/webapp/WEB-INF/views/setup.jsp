@@ -1,6 +1,6 @@
 <%@ include file="/WEB-INF/views/common/taglibs.jspf" %>
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="light">
+<html lang="en" data-bs-theme="light" data-place="${terms}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,7 +20,7 @@
                 <img src="<c:url value='${branding.logoUrl}'/>" alt="" width="56" height="56" class="mb-3">
                 <h2 class="fw-bold mb-1">First-time setup</h2>
                 <p class="text-secondary mb-0"><c:choose>
-                    <c:when test="${kind == 'OWNER'}">Create the Owner account. The Owner adds and manages schools.</c:when>
+                    <c:when test="${kind == 'OWNER'}">Create the Owner account. The Owner adds and manages schools, colleges and coaching centres.</c:when>
                     <c:otherwise>Create the first administrator account for <c:out value="${school.name}"/>.</c:otherwise>
                 </c:choose></p>
             </div>

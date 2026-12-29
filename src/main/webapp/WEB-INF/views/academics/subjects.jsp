@@ -10,9 +10,9 @@
     <div class="card-body">
         <div class="ss-toolbar">
             <div>
-                <label class="visually-hidden" for="subjectClassFilter">Class</label>
+                <label class="visually-hidden" for="subjectClassFilter">${terms.unit}</label>
                 <select id="subjectClassFilter" class="form-select">
-                    <option value="">All classes</option>
+                    <option value="">All ${terms.units.toLowerCase()}</option>
                     <c:forEach var="c" items="${classes}"><option value="${c.id}" ${c.id == classId ? 'selected' : ''}><c:out value="${c.name}"/></option></c:forEach>
                 </select>
             </div>
@@ -20,7 +20,7 @@
         </div>
         <div class="table-responsive">
             <table class="table table-hover align-middle">
-                <thead><tr><th>Class</th><th>Code</th><th>Subject</th><th>Max marks</th><th>Pass marks</th><th></th></tr></thead>
+                <thead><tr><th>${terms.unit}</th><th>Code</th><th>Subject</th><th>Max marks</th><th>Pass marks</th><th></th></tr></thead>
                 <tbody id="subjectRows"><tr><td colspan="6" class="ss-empty"><span class="spinner-border spinner-border-sm me-2"></span>Loading...</td></tr></tbody>
             </table>
         </div>
@@ -36,7 +36,7 @@
             <div class="modal-body">
                 <div class="alert alert-danger" data-form-alert hidden></div>
                 <div class="row g-3">
-                    <div class="col-12"><label class="form-label required" for="subjectClass">Class</label>
+                    <div class="col-12"><label class="form-label required" for="subjectClass">${terms.unit}</label>
                         <select id="subjectClass" name="classId" data-type="number" class="form-select" required>
                             <option value="">Select</option>
                             <c:forEach var="c" items="${classes}"><option value="${c.id}"><c:out value="${c.name}"/></option></c:forEach>

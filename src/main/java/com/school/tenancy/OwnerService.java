@@ -1,5 +1,6 @@
 package com.school.tenancy;
 
+import com.school.entity.enums.InstitutionType;
 import com.school.dto.SchoolRegistrationForm;
 import com.school.entity.enums.RoleName;
 import com.school.exception.BusinessException;
@@ -34,14 +35,10 @@ import java.util.stream.Collectors;
 @PreAuthorize("hasRole('OWNER')")
 public class OwnerService {
 
-    private static final String[][] CLASSES = {{"Nursery", "Pre-primary"}, {"Class 1", "Primary"}, {"Class 2", "Primary"},
-            {"Class 3", "Primary"}, {"Class 4", "Primary"}, {"Class 5", "Primary"}, {"Class 6", "Middle"},
-            {"Class 7", "Middle"}, {"Class 8", "Middle"}, {"Class 9", "Secondary"}, {"Class 10", "Secondary"},
-            {"Class 11", "Senior secondary"}, {"Class 12", "Senior secondary"}};
-
     /** One line of the schools page. A class with getters because JSP pages read it. */
     public static class Row {
         private final Long id;
+        private final InstitutionType type;
         private final String name;
         private final String code;
         private final String place;
@@ -50,8 +47,9 @@ public class OwnerService {
         private final long users;
         private final String plan;
 
-        Row(Long id, String name, String code, String place, boolean active, long students, long users, String plan) {
+        Row(Long id, InstitutionType type, String name, String code, String place, boolean active, long students, long users, String plan) {
             this.id = id;
+            this.type = type;
             this.name = name;
             this.code = code;
             this.place = place;
@@ -62,6 +60,7 @@ public class OwnerService {
         }
 
         public Long getId() { return id; }
+        public InstitutionType getType() { return type; }
         public String getName() { return name; }
         public String getCode() { return code; }
         public String getPlace() { return place; }
@@ -69,6 +68,30 @@ public class OwnerService {
         public long getStudents() { return students; }
         public long getUsers() { return users; }
         public String getPlan() { return plan; }
+    }
+
+    /** Places and active students of one type, for the summary above the list. */
+    public static class Total {
+        private final InstitutionType type;
+        private final long places;
+        private final long students;
+
+        Total(InstitutionType type, long places, long students) {
+            this.type = type;
+            this.places = places;
+            this.students = students;
+        }
+
+        public InstitutionType getType() { return type; }
+        public long getPlaces() { return places; }
+        public long getStudents() { return students; }
+    }
+
+    public static List<Total> totals(List<Row> rows) {
+        return java.util.Arrays.stream(InstitutionType.values()).map(t -> {
+            List<Row> same = rows.stream().filter(row -> row.getType() == t).toList();
+            return new Total(t, same.size(), same.stream().mapToLong(Row::getStudents).sum());
+        }).toList();
     }
 
     /** The password is null when the owner typed it. */
@@ -91,7 +114,7 @@ public class OwnerService {
     public List<Row> list() {
         Map<Long, Long> students = counts("select school_id, count(*) from students where status = 'ACTIVE' group by school_id");
         Map<Long, Long> users = counts("select school_id, count(*) from users where enabled = true group by school_id");
-        return jdbc.query("select s.id, s.name, s.code, s.city, s.state, s.active, sub.plan, sub.logins_used, "
+        return jdbc.query("select s.id, s.institution_type, s.name, s.code, s.city, s.state, s.active, sub.plan, sub.logins_used, "
                 + "sub.trial_login_limit, sub.expires_at from schools s left join subscriptions sub on sub.school_id = s.id "
                 + "where s.platform = false order by s.name, s.id", (rs, i) -> {
             Long id = rs.getLong("id");
@@ -103,7 +126,7 @@ public class OwnerService {
                             + (expires == null ? "" : " until " + expires.toLocalDateTime().toLocalDate());
             String place = java.util.stream.Stream.of(rs.getString("city"), rs.getString("state"))
                     .filter(StringUtils::hasText).collect(Collectors.joining(", "));
-            return new Row(id, rs.getString("name"), rs.getString("code"), place, rs.getBoolean("active"),
+            return new Row(id, InstitutionType.valueOf(rs.getString("institution_type")), rs.getString("name"), rs.getString("code"), place, rs.getBoolean("active"),
                     students.getOrDefault(id, 0L), users.getOrDefault(id, 0L), text);
         });
     }
@@ -113,34 +136,37 @@ public class OwnerService {
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
-    /** Creates the school with its academic year, the usual classes with section A and the first administrator, or nothing at all. */
+    /** Creates the school with its academic year, the usual classes of its type and the first administrator, or nothing at all. */
     @Transactional
     public NewSchool add(SchoolRegistrationForm form) {
         String code = form.getCode().trim().toUpperCase(Locale.ROOT);
         Integer taken = jdbc.queryForObject("select count(*) from schools where upper(code) = ?", Integer.class, code);
         if (taken != null && taken > 0) {
-            throw new DuplicateResourceException("School code '" + code + "' is already used.");
+            throw new DuplicateResourceException("Institute code '" + code + "' is already used.");
         }
         boolean chosen = StringUtils.hasText(form.getAdminPassword());
         String password = chosen ? form.getAdminPassword() : ReferenceGenerator.randomPassword(10);
         PasswordPolicy.require(password);
         Timestamp now = Timestamp.valueOf(LocalDateTime.now());
         try {
-            Long schoolId = insert("insert into schools (name, code, board, city, state, pincode, phone, email, "
-                            + "principal_name, active, platform, created_at, version) values (?, ?, ?, ?, ?, ?, ?, ?, null, true, false, ?, 0)",
-                    form.getName().trim(), code, trim(form.getBoard()), trim(form.getCity()), trim(form.getState()),
+            Long schoolId = insert("insert into schools (institution_type, name, code, board, city, state, pincode, phone, email, "
+                            + "principal_name, active, platform, created_at, version) values (?, ?, ?, ?, ?, ?, ?, ?, ?, null, true, false, ?, 0)",
+                    form.getType().name(), form.getName().trim(), code, trim(form.getBoard()), trim(form.getCity()), trim(form.getState()),
                     trim(form.getPincode()), trim(form.getPhone()), trim(form.getEmail()), now);
             LocalDate today = LocalDate.now();
             int start = today.getMonthValue() >= 4 ? today.getYear() : today.getYear() - 1;   // April to March
             insert("insert into academic_years (school_id, name, start_date, end_date, is_current, created_at, version) "
                             + "values (?, ?, ?, ?, true, ?, 0)", schoolId, String.format("%d-%02d", start, (start + 1) % 100),
                     Date.valueOf(LocalDate.of(start, 4, 1)), Date.valueOf(LocalDate.of(start + 1, 3, 31)), now);
-            for (int level = 0; level < CLASSES.length; level++) {
+            String[][] classes = form.getType().startingClasses();
+            for (int level = 0; level < classes.length; level++) {
                 Long classId = insert("insert into classes (school_id, name, numeric_level, description, created_at, version) "
-                        + "values (?, ?, ?, ?, ?, 0)", schoolId, CLASSES[level][0], level, CLASSES[level][1], now);
+                        + "values (?, ?, ?, ?, ?, 0)", schoolId, classes[level][0], level, classes[level][1], now);
                 // Students are admitted to a section, so every class starts with one.
-                insert("insert into sections (school_id, name, class_id, capacity, created_at, version) "
-                        + "values (?, 'A', ?, 40, ?, 0)", schoolId, classId, now);
+                for (String section : form.getType().startingSections()) {
+                    insert("insert into sections (school_id, name, class_id, capacity, created_at, version) "
+                            + "values (?, ?, ?, 40, ?, 0)", schoolId, section, classId, now);
+                }
             }
             String username = form.getAdminUsername().trim();
             Long userId = insert("insert into users (school_id, username, password, full_name, email, enabled, "
@@ -149,10 +175,10 @@ public class OwnerService {
             jdbc.update("insert into user_roles (user_id, role_id) select ?, id from roles where name = ?",
                     userId, RoleName.ADMIN.authority());
             schools.invalidate();
-            auditService.log("CREATE", "School", null, "Added school " + form.getName().trim() + " (" + code + ")");
+            auditService.log("CREATE", "School", null, "Added " + form.getType().getLabel().toLowerCase(Locale.ROOT) + " " + form.getName().trim() + " (" + code + ")");
             return new NewSchool(code, username, chosen ? null : password);
         } catch (DuplicateKeyException e) {
-            throw new DuplicateResourceException("School code '" + code + "' is already used.");
+            throw new DuplicateResourceException("Institute code '" + code + "' is already used.");
         }
     }
 
@@ -161,7 +187,7 @@ public class OwnerService {
     public void setActive(Long id, boolean active) {
         int n = jdbc.update("update schools set active = ?, version = version + 1 where id = ? and platform = false", active, id);
         if (n != 1) {
-            throw new BusinessException("School not found.");
+            throw new BusinessException("Institute not found.");
         }
         schools.invalidate();
         auditService.log(active ? "RESUME" : "PAUSE", "School", id, active ? "Access resumed" : "Access paused");

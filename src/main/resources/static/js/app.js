@@ -1,4 +1,4 @@
-/* SmartSchool ERP - client behaviour. No inline scripts are used (strict Content-Security-Policy). */
+/* Client behaviour. No inline scripts are used (strict Content-Security-Policy). */
 (function () {
     'use strict';
 
@@ -356,4 +356,56 @@
     }
     renderCharts();
     document.addEventListener('ss:theme', renderCharts);
+})();
+
+// Picture chosen for upload: check the size and show it before it is sent.
+(function () {
+    'use strict';
+    document.querySelectorAll('input[type="file"][data-preview]').forEach(input => {
+        input.addEventListener('change', () => {
+            const image = document.getElementById(input.dataset.preview);
+            const file = input.files[0];
+            const max = Number(input.dataset.maxBytes);
+            input.setCustomValidity(file && max && file.size > max ? 'This picture is larger than ' + Math.round(max / 1024) + ' KB.' : '');
+            if (file && !input.reportValidity()) return;
+            if (!file || !image) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                image.src = reader.result;
+                image.hidden = false;
+                const box = image.closest('[data-preview-box]');
+                if (box) box.hidden = false;
+                document.querySelectorAll('[data-preview-fallback]').forEach(el => { el.hidden = true; });
+            };
+            reader.readAsDataURL(file);
+        });
+    });
+
+    // "Send a new code" is possible again after a minute.
+    document.querySelectorAll('[data-countdown]').forEach(button => {
+        let left = Number(button.dataset.countdown);
+        if (!left) return;
+        const label = button.textContent;
+        const tick = () => {
+            button.disabled = left > 0;
+            button.textContent = left > 0 ? label + ' (' + left + ' s)' : label;
+            if (left-- > 0) window.setTimeout(tick, 1000);
+        };
+        tick();
+    });
+})();
+
+// The subject list shows only subjects of the chosen section's class.
+(function () {
+    'use strict';
+    document.querySelectorAll('select[data-filters]').forEach(parent => {
+        const child = document.getElementById(parent.dataset.filters);
+        const update = () => {
+            const group = parent.selectedOptions[0] ? parent.selectedOptions[0].dataset.group : '';
+            Array.from(child.options).forEach(o => { o.hidden = o.disabled = Boolean(o.value) && o.dataset.group !== group; });
+            if (child.selectedOptions[0] && child.selectedOptions[0].disabled) child.value = '';
+        };
+        parent.addEventListener('change', update);
+        update();
+    });
 })();

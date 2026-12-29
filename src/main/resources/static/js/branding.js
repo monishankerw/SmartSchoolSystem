@@ -50,3 +50,56 @@
         }
     });
 })();
+
+// Colours: this page shows them while they are chosen. The server turns them into CSS, exactly as for the real pages.
+(function () {
+    'use strict';
+    const form = document.getElementById('themeForm');
+    const style = document.getElementById('ssTheme');
+    if (!form || !style) return;
+    const message = document.getElementById('themeMessage');
+    const pickers = Array.from(form.querySelectorAll('[data-color-for]'));
+    const field = picker => form.elements[picker.dataset.colorFor];
+    let timer;
+    let request = 0;
+
+    async function preview() {
+        const colours = new URLSearchParams();
+        for (const picker of pickers) {
+            const value = field(picker).value.trim();
+            if (value && !/^#[0-9a-f]{6}$/i.test(value)) {
+                message.textContent = 'Write colours like #1a2b3c.';
+                return;
+            }
+            colours.set(picker.dataset.colorFor, value);
+        }
+        const mine = ++request;
+        try {
+            const response = await fetch(form.dataset.previewApi + '?' + colours, { credentials: 'same-origin' });
+            if (!response.ok) throw new Error();
+            const answer = await response.json();
+            if (mine !== request) return;   // a newer choice is on its way
+            style.textContent = answer.css;
+            message.textContent = 'Preview. Save to use these colours for everybody.';
+        } catch (e) {
+            message.textContent = 'The preview could not be loaded.';
+        }
+    }
+
+    function later() {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(preview, 200);
+    }
+
+    pickers.forEach(picker => {
+        picker.addEventListener('input', () => { field(picker).value = picker.value; later(); });
+        field(picker).addEventListener('input', () => {
+            if (/^#[0-9a-f]{6}$/i.test(field(picker).value)) picker.value = field(picker).value;
+            later();
+        });
+    });
+    document.getElementById('themeReset').addEventListener('click', () => {
+        pickers.forEach(picker => { field(picker).value = ''; });
+        later();
+    });
+})();

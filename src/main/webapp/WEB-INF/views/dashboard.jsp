@@ -12,10 +12,10 @@
             <p><c:out value="${school.name}"/> &middot; Academic year <c:out value="${currentYear.name}"/></p>
         </div>
         <div class="d-flex flex-wrap gap-2 ss-no-print">
-            <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
+            <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL')">
                 <a href="<c:url value='/students/new'/>" class="btn btn-light"><i class="bi bi-person-plus me-1"></i>New admission</a>
             </sec:authorize>
-            <sec:authorize access="hasAnyRole('ADMIN','ACCOUNTANT')">
+            <sec:authorize access="hasAnyRole('OWNER','ACCOUNTANT')">
                 <a href="<c:url value='/fees'/>" class="btn btn-warning"><i class="bi bi-cash-coin me-1"></i>Collect fee</a>
             </sec:authorize>
         </div>
@@ -39,6 +39,7 @@
                 <div class="small text-secondary"><c:out value="${stats.totalEmployees}"/> staff in all</div></div>
         </div></div>
     </div>
+    <c:if test="${can.FEES}">
     <div class="col-sm-6 col-xl-3">
         <div class="card ss-hover-lift h-100"><div class="card-body ss-stat">
             <div class="ss-stat-icon bg-soft-success"><i class="bi bi-currency-rupee"></i></div>
@@ -48,6 +49,7 @@
                     &#8377;<fmt:formatNumber value="${stats.feesExpectedYear}" maxFractionDigits="0"/></div></div>
         </div></div>
     </div>
+    </c:if>
     <div class="col-sm-6 col-xl-3">
         <div class="card ss-hover-lift h-100"><div class="card-body ss-stat">
             <div class="ss-stat-icon bg-soft-warning"><i class="bi bi-calendar-check"></i></div>
@@ -64,6 +66,7 @@
 </div>
 
 <div class="row g-3 mb-4">
+    <c:if test="${can.FEES}">
     <div class="col-lg-8">
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between"><span>Monthly fee collection</span>
@@ -71,6 +74,7 @@
             <div class="card-body"><div style="height:290px"><canvas data-chart="feeChartData" aria-label="Monthly fee collection chart"></canvas></div></div>
         </div>
     </div>
+    </c:if>
     <div class="col-lg-4">
         <div class="card h-100">
             <div class="card-header">Recent admissions</div>
@@ -79,7 +83,10 @@
                     <li class="list-group-item d-flex align-items-center gap-3">
                         <span class="ss-avatar"><c:out value="${fn:substring(s.firstName, 0, 1)}"/></span>
                         <div class="flex-grow-1">
-                            <a class="fw-semibold text-decoration-none" href="<c:url value='/students/${s.id}'/>"><c:out value="${s.fullName}"/></a>
+                            <c:choose>
+                                <c:when test="${can.STUDENTS}"><a class="fw-semibold text-decoration-none" href="<c:url value='/students/${s.id}'/>"><c:out value="${s.fullName}"/></a></c:when>
+                                <c:otherwise><span class="fw-semibold"><c:out value="${s.fullName}"/></span></c:otherwise>
+                            </c:choose>
                             <div class="small text-secondary"><c:out value="${s.section.displayName}"/></div>
                         </div>
                         <span class="small text-secondary"><c:out value="${s.admissionDate}"/></span>

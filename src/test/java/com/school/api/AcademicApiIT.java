@@ -50,26 +50,26 @@ class AcademicApiIT {
 
     @Test
     void classCrudThroughApi() throws Exception {
-        String created = mvc.perform(post("/api/academics/classes").with(user("a").roles("ADMIN"))
+        String created = mvc.perform(post("/api/academics/classes").with(user("a").roles("OWNER"))
                         .contentType(MediaType.APPLICATION_JSON).content(body(Map.of("name", "Pre-KG", "numericLevel", 0))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("Pre-KG"))
                 .andReturn().getResponse().getContentAsString();
         long id = json.readTree(created).get("id").asLong();
 
-        mvc.perform(put("/api/academics/classes/" + id).with(user("a").roles("ADMIN"))
+        mvc.perform(put("/api/academics/classes/" + id).with(user("a").roles("OWNER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body(Map.of("name", "Pre-KG", "numericLevel", 0, "description", "Playgroup"))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.description").value("Playgroup"));
         mvc.perform(get("/api/academics/classes/" + id).with(user("t").roles("TEACHER")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.description").value("Playgroup"));
-        mvc.perform(delete("/api/academics/classes/" + id).with(user("a").roles("ADMIN"))).andExpect(status().isNoContent());
-        mvc.perform(get("/api/academics/classes/" + id).with(user("a").roles("ADMIN"))).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/academics/classes/" + id).with(user("a").roles("OWNER"))).andExpect(status().isNoContent());
+        mvc.perform(get("/api/academics/classes/" + id).with(user("a").roles("OWNER"))).andExpect(status().isNotFound());
     }
 
     @Test
     void validationErrorsComeBackPerField() throws Exception {
-        mvc.perform(post("/api/academics/classes").with(user("a").roles("ADMIN"))
+        mvc.perform(post("/api/academics/classes").with(user("a").roles("OWNER"))
                         .contentType(MediaType.APPLICATION_JSON).content(body(Map.of("name", "", "numericLevel", 100))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.name").exists())
@@ -78,16 +78,16 @@ class AcademicApiIT {
 
     @Test
     void businessRulesReturnReadableMessages() throws Exception {
-        mvc.perform(post("/api/academics/classes").with(user("a").roles("ADMIN"))
+        mvc.perform(post("/api/academics/classes").with(user("a").roles("OWNER"))
                         .contentType(MediaType.APPLICATION_JSON).content(body(Map.of("name", "class 8", "numericLevel", 8))))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("already exists")));
-        mvc.perform(delete("/api/academics/classes/" + classId("Class 8")).with(user("a").roles("ADMIN")))
+        mvc.perform(delete("/api/academics/classes/" + classId("Class 8")).with(user("a").roles("OWNER")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("sections")));
         Long section8A = json.readTree(mvc.perform(get("/api/academics/sections?classId=" + classId("Class 8"))
-                .with(user("a").roles("ADMIN"))).andReturn().getResponse().getContentAsString()).get(0).get("id").asLong();
-        mvc.perform(delete("/api/academics/sections/" + section8A).with(user("a").roles("ADMIN")))
+                .with(user("a").roles("OWNER"))).andReturn().getResponse().getContentAsString()).get(0).get("id").asLong();
+        mvc.perform(delete("/api/academics/sections/" + section8A).with(user("a").roles("OWNER")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("has students")));
     }
@@ -95,7 +95,7 @@ class AcademicApiIT {
     @Test
     void sectionAndSubjectLifecycle() throws Exception {
         Long class9 = classId("Class 9");
-        JsonNode teachers = json.readTree(mvc.perform(get("/api/academics/teachers").with(user("a").roles("ADMIN")))
+        JsonNode teachers = json.readTree(mvc.perform(get("/api/academics/teachers").with(user("a").roles("OWNER")))
                 .andReturn().getResponse().getContentAsString());
         String section = mvc.perform(post("/api/academics/sections").with(user("p").roles("PRINCIPAL"))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -107,11 +107,11 @@ class AcademicApiIT {
                 .andReturn().getResponse().getContentAsString();
         assertThat(json.readTree(section).get("capacity").asInt()).isEqualTo(35);
 
-        mvc.perform(post("/api/academics/subjects").with(user("a").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/academics/subjects").with(user("a").roles("OWNER")).contentType(MediaType.APPLICATION_JSON)
                         .content(body(Map.of("classId", class9, "name", "Physics", "code", "phy", "maxMarks", 80, "passMarks", 90))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("Pass marks")));
-        mvc.perform(post("/api/academics/subjects").with(user("a").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/academics/subjects").with(user("a").roles("OWNER")).contentType(MediaType.APPLICATION_JSON)
                         .content(body(Map.of("classId", class9, "name", "Physics", "code", "phy", "maxMarks", 80, "passMarks", 27))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.code").value("PHY"))
@@ -132,13 +132,13 @@ class AcademicApiIT {
 
     @Test
     void browserCallsWithSessionCookieNeedCsrfToken() throws Exception {
-        mvc.perform(post("/api/academics/classes").with(user("a").roles("ADMIN")).cookie(SESSION)
+        mvc.perform(post("/api/academics/classes").with(user("a").roles("OWNER")).cookie(SESSION)
                         .contentType(MediaType.APPLICATION_JSON).content(body(Map.of("name", "Csrf Class", "numericLevel", 3))))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/api/academics/classes").with(user("a").roles("ADMIN")).with(csrf().asHeader()).cookie(SESSION)
+        mvc.perform(post("/api/academics/classes").with(user("a").roles("OWNER")).with(csrf().asHeader()).cookie(SESSION)
                         .contentType(MediaType.APPLICATION_JSON).content(body(Map.of("name", "Csrf Class", "numericLevel", 3))))
                 .andExpect(status().isCreated());
-        mvc.perform(get("/api/academics/classes").with(user("a").roles("ADMIN")).cookie(SESSION))
+        mvc.perform(get("/api/academics/classes").with(user("a").roles("OWNER")).cookie(SESSION))
                 .andExpect(status().isOk());   // reads need no token
     }
 
@@ -156,7 +156,7 @@ class AcademicApiIT {
     void pagesRenderForReadersAndEditors() throws Exception {
         mvc.perform(get("/academics/classes").with(user("t").roles("TEACHER"))).andExpect(status().isOk())
                 .andExpect(view().name("academics/classes"));
-        mvc.perform(get("/academics/subjects").with(user("a").roles("ADMIN"))).andExpect(status().isOk())
+        mvc.perform(get("/academics/subjects").with(user("a").roles("OWNER"))).andExpect(status().isOk())
                 .andExpect(view().name("academics/subjects"));
     }
 }

@@ -28,9 +28,11 @@ public class EmailDeliveryService {
     private final MailSenderFactory senderFactory;
     private final AttachmentRenderer attachmentRenderer;
     private final BrevoApiClient brevo;
+    private final com.school.tenancy.SchoolDirectory schools;
 
     public EmailDeliveryService(MailSenderFactory senderFactory, AttachmentRenderer attachmentRenderer,
-                                BrevoApiClient brevo) {
+                                BrevoApiClient brevo, com.school.tenancy.SchoolDirectory schools) {
+        this.schools = schools;
         this.brevo = brevo;
         this.senderFactory = senderFactory;
         this.attachmentRenderer = attachmentRenderer;
@@ -41,7 +43,7 @@ public class EmailDeliveryService {
             throws MessagingException, UnsupportedEncodingException {
         if (settings.getProvider() == MailProvider.LOG) {
             log.info("[LOG provider - not delivered] To: {} | Subject: {} | Attachments: {}\n{}", n.getRecipientEmail(),
-                    n.getSubject(), attachments.stream().map(EmailAttachment::getFileName).toList(), n.getTextBody());
+                    n.getSubject(), attachments.stream().map(EmailAttachment::getFileName).toList(), n.getTemplateKey().isSecret() ? "(contains a code or link: not logged)" : n.getTextBody());
             return "log-" + UUID.randomUUID();
         }
         String from = StringUtils.hasText(settings.getFromEmail()) ? settings.getFromEmail()
@@ -49,21 +51,20 @@ public class EmailDeliveryService {
         if (!StringUtils.hasText(from)) {
             throw new IllegalStateException("No sender address: set the From email in Email settings (or MAIL_FROM_EMAIL).");
         }
+        // Without a name in the settings, people see the name of their school.
+        String fromName = StringUtils.hasText(settings.getFromName()) ? settings.getFromName()
+                : schools.byId(n.getSchoolId()).map(com.school.tenancy.SchoolDirectory.Info::name).orElse(from);
         if (senderFactory.usesBrevoApi(settings.getProvider())) {
             List<BrevoApiClient.File> files = attachments.stream()
                     .map(a -> new BrevoApiClient.File(a.getFileName(), attachmentRenderer.render(a))).toList();
-            return brevo.send(from, settings.getFromName(), settings.getReplyTo(), n.getRecipientEmail(),
+            return brevo.send(from, fromName, settings.getReplyTo(), n.getRecipientEmail(),
                     n.getRecipientName(), n.getSubject(), n.getHtmlBody(), n.getTextBody(), n.getEventId(), files);
         }
         JavaMailSenderImpl sender = senderFactory.sender(settings.getProvider());
         MimeMessage message = sender.createMimeMessage();
         boolean multipart = n.getHtmlBody() != null || !attachments.isEmpty();
         MimeMessageHelper helper = new MimeMessageHelper(message, multipart, "UTF-8");
-        if (StringUtils.hasText(settings.getFromName())) {
-            helper.setFrom(new InternetAddress(from, settings.getFromName(), "UTF-8"));
-        } else {
-            helper.setFrom(from);
-        }
+        helper.setFrom(new InternetAddress(from, fromName, "UTF-8"));
         if (StringUtils.hasText(settings.getReplyTo())) {
             helper.setReplyTo(settings.getReplyTo());
         }

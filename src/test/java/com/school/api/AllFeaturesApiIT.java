@@ -37,8 +37,8 @@ class AllFeaturesApiIT {
 
     private static final String TODAY = LocalDate.now().toString();
     private static final Set<String> PUBLIC = Set.of("POST /api/auth/login", "POST /api/auth/register", "POST /api/auth/refresh",
-            "POST /api/auth/setup", "POST /api/auth/setup/owner", "POST /api/auth/setup/verify",
-            "POST /api/auth/setup/owner/verify", "POST /api/auth/forgot-password", "POST /api/auth/reset-password", "GET /api/branding",
+            "POST /api/auth/setup", "POST /api/auth/setup/admin", "POST /api/auth/setup/verify",
+            "POST /api/auth/setup/admin/verify", "POST /api/auth/login/otp", "POST /api/auth/login/otp/verify", "POST /api/auth/forgot-password", "POST /api/auth/reset-password", "GET /api/branding",
             "POST /api/vendor/licenses", "POST /api/registration-requests");
 
     @Autowired MockMvc mvc;
@@ -62,8 +62,8 @@ class AllFeaturesApiIT {
 
     private String token(String user) throws Exception {
         if (!tokens.containsKey(user)) {
-            String password = user.equals("admin") ? "Admin@12345" : user.equals("owner") ? "Owner@12345" : "Demo@12345";
-            tokens.put(user, signIn(user.equals("owner") ? "OWNER" : "SSPS", user, password));
+            String password = user.equals("admin") ? "Admin@12345" : user.equals("superadmin") ? "Owner@12345" : "Demo@12345";
+            tokens.put(user, signIn(user.equals("superadmin") ? "PLATFORM" : "SSPS", user, password));
         }
         return tokens.get(user);
     }
@@ -74,6 +74,16 @@ class AllFeaturesApiIT {
                 .andReturn().getResponse();
         assertThat(r.getStatus()).as(user + ": " + r.getContentAsString()).isEqualTo(200);
         return json.readTree(r.getContentAsString()).get("accessToken").asText();
+    }
+
+    /** Somebody else chose the password: nothing works until the user has chosen another one. */
+    private String firstSignIn(String school, String user, String password) throws Exception {
+        String who = "first " + user;
+        tokens.put(who, signIn(school, user, password));
+        assertThat(ok(403, who, "GET", "/api/notices", null).get("code").asText()).isEqualTo("PASSWORD_CHANGE_REQUIRED");
+        ok(204, who, "PUT", "/api/profile/password", map("currentPassword", password, "newPassword", "Own1" + password,
+                "confirmPassword", "Own1" + password));
+        return signIn(school, user, "Own1" + password);
     }
 
     private JsonNode ok(int status, String user, String method, String path, Object body) throws Exception {
@@ -154,9 +164,9 @@ class AllFeaturesApiIT {
         readers.put("/api/settings/school", Set.of("admin"));
         readers.put("/api/audit", Set.of("admin"));
         readers.put("/api/portal/children", Set.of("student", "parent"));
-        readers.put("/api/owner/schools", Set.of("owner"));
+        readers.put("/api/admin/schools", Set.of("superadmin"));
         for (var e : readers.entrySet()) {
-            for (String user : List.of("admin", "principal", "teacher", "accountant", "librarian", "student", "parent", "owner")) {
+            for (String user : List.of("admin", "principal", "teacher", "accountant", "librarian", "student", "parent", "superadmin")) {
                 assertThat(send(user, "GET", e.getKey(), null).getStatus()).as(user + " " + e.getKey())
                         .isEqualTo(e.getValue().contains(user) ? 200 : 403);
             }
@@ -183,7 +193,7 @@ class AllFeaturesApiIT {
         calls.add(new String[]{"teacher", "DELETE", "/api/notices/1"});
         calls.add(new String[]{"principal", "POST", "/api/users/1/toggle"});
         calls.add(new String[]{"principal", "POST", "/api/settings/years/1/current"});
-        calls.add(new String[]{"admin", "POST", "/api/owner/schools/1/pause"});
+        calls.add(new String[]{"admin", "POST", "/api/admin/schools/1/pause"});
         for (String[] c : calls) {
             assertThat(send(c[0], c[1], c[2], null).getStatus()).as(String.join(" ", c)).isEqualTo(403);
         }
@@ -207,11 +217,11 @@ class AllFeaturesApiIT {
         staff.putAll(map("employeeType", "NON_TEACHING", "loginRole", "LIBRARIAN", "username", "api.librarian"));
         ok(201, "admin", "POST", "/api/users/register/employee", staff);
         ok(201, "admin", "POST", "/api/users/register/principal", map("fullName", "Head", "username", "api.principal", "password", "Api12345"));
-        String temporary = ok(201, "admin", "POST", "/api/users/register/admin", map("fullName", "Boss", "username", "api.admin"))
+        String temporary = ok(201, "admin", "POST", "/api/users/register/owner", map("fullName", "Boss", "username", "api.admin"))
                 .get("temporaryPassword").asText();
-        signIn("SSPS", "api.admin", temporary);
+        firstSignIn("SSPS", "api.admin", temporary);
         for (String role : List.of("student", "parent", "teacher", "librarian", "principal")) {
-            tokens.put("api." + role, signIn("SSPS", "api." + role, "Api12345"));
+            tokens.put("api." + role, firstSignIn("SSPS", "api." + role, "Api12345"));
             assertThat(get("api." + role, "/api/auth/me").get("roles").get(0).asText()).isEqualTo("ROLE_" + role.toUpperCase());
         }
         JsonNode users = get("admin", "/api/users?q=api.");
@@ -221,10 +231,10 @@ class AllFeaturesApiIT {
         // A role that only the platform may hold, a weak password and a used name are refused with a clear answer.
         long userId = id("select id from users where username = 'api.principal'");
         assertThat(send("admin", "PUT", "/api/users/" + userId, map("username", "api.principal", "fullName", "X",
-                "roles", List.of("ROLE_OWNER"))).getStatus()).isEqualTo(400);
-        assertThat(ok(400, "admin", "POST", "/api/users/register/admin", map("fullName", "X", "username", "xyz", "password", "weak"))
+                "roles", List.of("ROLE_SUPER_ADMIN"))).getStatus()).isEqualTo(400);
+        assertThat(ok(400, "admin", "POST", "/api/users/register/owner", map("fullName", "X", "username", "xyz", "password", "weak"))
                 .get("errors").has("passwordAcceptable")).isTrue();
-        ok(409, "admin", "POST", "/api/users/register/admin", map("fullName", "X", "username", "admin"));
+        ok(409, "admin", "POST", "/api/users/register/owner", map("fullName", "X", "username", "admin"));
 
         // The new parent sees the own child only.
         JsonNode children = get("api.parent", "/api/portal/children");
@@ -263,10 +273,10 @@ class AllFeaturesApiIT {
                 "designation", "Clerk", "joiningDate", TODAY, "employeeType", "NON_TEACHING")).get("id").asLong();
         ok(204, "admin", "DELETE", "/api/employees/" + emp2, null);
 
-        // Request a login without an account, then the administrator decides.
+        // Request a login without an account, then the owner decides.
         Map<String, Object> wish = map("personType", "EMPLOYEE", "firstName", "Wish", "phone", "9123400096", "gender", "MALE",
                 "designation", "Librarian", "username", "wish.one", "password", "Wish12345", "confirmPassword", "Wish12345");
-        MockHttpServletResponse none = mvc.perform(request(HttpMethod.POST, "/api/registration-requests").header("X-School-Code", "OWNER")
+        MockHttpServletResponse none = mvc.perform(request(HttpMethod.POST, "/api/registration-requests").header("X-School-Code", "PLATFORM")
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(wish))).andReturn().getResponse();
         assertThat(none.getStatus()).isEqualTo(400);
         MockHttpServletResponse sent = mvc.perform(request(HttpMethod.POST, "/api/registration-requests").header("X-School-Code", "SSPS")
@@ -280,7 +290,8 @@ class AllFeaturesApiIT {
 
         ok(400, "wish", "PUT", "/api/profile/password", map("currentPassword", "wrong", "newPassword", "Wish67890", "confirmPassword", "Wish67890"));
         ok(204, "wish", "PUT", "/api/profile/password", map("currentPassword", "Wish12345", "newPassword", "Wish67890", "confirmPassword", "Wish67890"));
-        signIn("SSPS", "wish.one", "Wish67890");
+        assertThat(send("wish", "GET", "/api/auth/me", null).getStatus()).isIn(200, 401);   // same second: still valid
+        tokens.put("wish", signIn("SSPS", "wish.one", "Wish67890"));
         ok(200, "wish", "POST", "/api/profile/notifications/read-all", null);
     }
 
@@ -433,17 +444,17 @@ class AllFeaturesApiIT {
 
     @Test
     void ownerAddsAndPausesASchool() throws Exception {
-        JsonNode login = ok(201, "owner", "POST", "/api/owner/schools", map("name", "Api School", "code", "API-S", "state", "Kerala",
+        JsonNode login = ok(201, "superadmin", "POST", "/api/admin/schools", map("name", "Api School", "code", "API-S", "state", "Kerala",
                 "adminName", "Api Admin", "adminUsername", "admin"));
         String password = login.get("temporaryPassword").asText();
-        tokens.put("other", signIn("API-S", "admin", password));
+        tokens.put("other", firstSignIn("API-S", "admin", password));
         assertThat(get("other", "/api/students").get("totalItems").asInt()).isZero();
         ok(404, "other", "GET", "/api/students/1", null);
         long id = id("select id from schools where code = 'API-S'");
-        ok(204, "owner", "POST", "/api/owner/schools/" + id + "/pause", null);
+        ok(204, "superadmin", "POST", "/api/admin/schools/" + id + "/pause", null);
         assertThat(send("other", "GET", "/api/students", null).getStatus()).isIn(401, 403);
-        ok(204, "owner", "POST", "/api/owner/schools/" + id + "/resume", null);
+        ok(204, "superadmin", "POST", "/api/admin/schools/" + id + "/resume", null);
         get("other", "/api/students");
-        ok(403, "owner", "GET", "/api/students", null);
+        ok(403, "superadmin", "GET", "/api/students", null);
     }
 }

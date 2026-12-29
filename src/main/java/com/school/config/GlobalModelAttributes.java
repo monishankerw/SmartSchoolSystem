@@ -20,9 +20,12 @@ public class GlobalModelAttributes {
     private final AcademicYearService academicYearService;
     private final BrandingService brandingService;
     private final PageHeaderService pageHeaderService;
+    private final com.school.service.PermissionService permissionService;
 
     public GlobalModelAttributes(SchoolService schoolService, AcademicYearService academicYearService,
-                                 BrandingService brandingService, PageHeaderService pageHeaderService) {
+                                 BrandingService brandingService, PageHeaderService pageHeaderService,
+                                 com.school.service.PermissionService permissionService) {
+        this.permissionService = permissionService;
         this.schoolService = schoolService;
         this.academicYearService = academicYearService;
         this.brandingService = brandingService;
@@ -40,6 +43,8 @@ public class GlobalModelAttributes {
         model.addAttribute("currentUser", user);
         PageHeaderService.Header header = user == null ? null : pageHeaderService.forUser(user);
         model.addAttribute("unreadNotifications", header == null ? 0L : header.unreadNotifications());
+        model.addAttribute("currentPhoto", header == null ? null : header.photoUrl());
+        model.addAttribute("can", permissionService.forPages(user));
         model.addAttribute("subscription", header == null ? null : header.subscription());
     }
 }

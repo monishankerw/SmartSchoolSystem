@@ -45,6 +45,7 @@
             <div class="card-header"><c:out value="${email.subject}"/></div>
             <div class="card-body p-0">
                 <c:choose>
+                    <c:when test="${email.templateKey.secret}"><p class="p-3 mb-0 text-secondary"><i class="bi bi-lock me-1"></i>This email contains a code or link that opens an account, so its text is not shown.</p></c:when>
                     <c:when test="${not empty email.htmlBody}">
                         <iframe title="Email preview" sandbox="" style="width:100%;height:640px;border:0" srcdoc="<c:out value='${email.htmlBody}'/>"></iframe>
                     </c:when>

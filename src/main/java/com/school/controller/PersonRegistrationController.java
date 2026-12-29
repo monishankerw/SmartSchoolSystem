@@ -29,14 +29,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
-/** The administrator registers anybody of the school, by role, together with the username and password. */
+/** The owner registers anybody of the school, by role, together with the username and password. */
 @Controller
 @RequestMapping("/users/register")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasRole('OWNER')")
 public class PersonRegistrationController {
 
     /** The tabs of the page. EMPLOYEE is office staff: accountant or librarian. */
-    public enum RegisterType { STUDENT, PARENT, TEACHER, EMPLOYEE, PRINCIPAL, ADMIN }
+    public enum RegisterType { STUDENT, PARENT, TEACHER, EMPLOYEE, PRINCIPAL, OWNER }
 
     private final LoginAccountService loginAccounts;
     private final AcademicService academicService;
@@ -55,7 +55,7 @@ public class PersonRegistrationController {
                 model.addAttribute("registerForm", form);
             }
             case PARENT -> model.addAttribute("registerForm", new RegisterParentForm());
-            case PRINCIPAL, ADMIN -> model.addAttribute("registerForm", new RegisterOfficeForm());
+            case PRINCIPAL, OWNER -> model.addAttribute("registerForm", new RegisterOfficeForm());
             case TEACHER, EMPLOYEE -> {
                 RegisterEmployeeForm form = new RegisterEmployeeForm();
                 form.setEmployeeType(type == RegisterType.TEACHER ? EmployeeType.TEACHING : EmployeeType.NON_TEACHING);
@@ -93,11 +93,11 @@ public class PersonRegistrationController {
                 () -> List.of(loginAccounts.registerOffice(form, RoleName.PRINCIPAL)));
     }
 
-    @PostMapping("/admin")
-    public String admin(@Valid @ModelAttribute("registerForm") RegisterOfficeForm form, BindingResult result,
+    @PostMapping("/owner")
+    public String owner(@Valid @ModelAttribute("registerForm") RegisterOfficeForm form, BindingResult result,
                         Model model, RedirectAttributes redirect) {
-        return save(RegisterType.ADMIN, result, model, redirect,
-                () -> List.of(loginAccounts.registerOffice(form, RoleName.ADMIN)));
+        return save(RegisterType.OWNER, result, model, redirect,
+                () -> List.of(loginAccounts.registerOffice(form, RoleName.OWNER)));
     }
 
     private String save(RegisterType type, BindingResult result, Model model, RedirectAttributes redirect,
@@ -109,7 +109,7 @@ public class PersonRegistrationController {
         try {
             logins = action.get();
         } catch (BusinessException e) {
-            // Nothing was saved: show the form again with everything the administrator typed.
+            // Nothing was saved: show the form again with everything the owner typed.
             result.reject("registration", e.getMessage());
             return view(type, model);
         }

@@ -7,7 +7,7 @@
     <a class="btn btn-light" href="<c:url value='/fees'/>"><i class="bi bi-arrow-left me-1"></i>Back</a>
     <button class="btn btn-outline-primary" data-print><i class="bi bi-printer me-1"></i>Print</button>
     <a class="btn btn-primary" href="<c:url value='/fees/receipts/${receipt.id}/pdf'/>" target="_blank" rel="noopener"><i class="bi bi-file-pdf me-1"></i>PDF</a>
-    <sec:authorize access="hasAnyRole('ADMIN','ACCOUNTANT')">
+    <sec:authorize access="hasAnyRole('OWNER','ACCOUNTANT')">
         <a class="btn btn-success" href="<c:url value='/fees/collect/${p.student.id}'/>"><i class="bi bi-plus me-1"></i>Another payment</a>
     </sec:authorize>
 </div>

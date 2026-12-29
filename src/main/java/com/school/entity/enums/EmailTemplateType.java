@@ -72,8 +72,18 @@ public enum EmailTemplateType {
                     + "<p>If you did not request this, you can ignore this email; your password will not change.</p>",
             List.of("recipientName", "username", "expiresInMinutes", "schoolName")),
 
+    ACCOUNT_ACTIVATION("New account", "User",
+            "Your {{schoolName}} account",
+            "<p>Hello {{recipientName}},</p>"
+                    + "<p>An account was created for you at <strong>{{schoolName}}</strong>. Your username is "
+                    + "<strong>{{username}}</strong> and the institute code is <strong>{{schoolCode}}</strong>.</p>"
+                    + "{{{activateButton}}}"
+                    + "<p>This link expires in <strong>{{expiresInHours}} hours</strong> and can be used once. After that, use "
+                    + "<em>Forgot password</em> on the sign-in page.</p>",
+            List.of("recipientName", "username", "schoolCode", "expiresInHours", "schoolName")),
+
     OTP_VERIFICATION("OTP verification", "User",
-            "Your verification code: {{otp}}",
+            "Your {{schoolName}} code",
             "<p>Hello {{recipientName}},</p>"
                     + "<p>Your one-time verification code is:</p>"
                     + "<p style=\"font-size:28px;font-weight:bold;letter-spacing:6px;margin:16px 0\">{{otp}}</p>"
@@ -102,9 +112,9 @@ public enum EmailTemplateType {
             "<div>{{{messageHtml}}}</div>",
             List.of("subject", "schoolName")),
 
-    TEST_EMAIL("Test email", "Administrator",
+    TEST_EMAIL("Test email", "Owner",
             "Test email from {{schoolName}}",
-            "<p>This is a test email sent from the <strong>{{schoolName}}</strong> SmartSchool ERP.</p>"
+            "<p>This is a test email sent from the <strong>{{schoolName}}</strong> school management system.</p>"
                     + "<p>If you can read this, email delivery through <strong>{{provider}}</strong> is working.</p>",
             List.of("provider", "schoolName"));
 
@@ -142,8 +152,13 @@ public enum EmailTemplateType {
         return variables;
     }
 
+    /** The email contains a code or link that opens an account: its text must not be logged, shown or kept. */
+    public boolean isSecret() {
+        return this == PASSWORD_RESET || this == OTP_VERIFICATION || this == ACCOUNT_ACTIVATION;
+    }
+
     /** Security emails cannot be switched off. */
     public boolean isMandatory() {
-        return this == PASSWORD_RESET || this == OTP_VERIFICATION || this == TEST_EMAIL || this == GENERAL;
+        return isSecret() || this == TEST_EMAIL || this == GENERAL;
     }
 }

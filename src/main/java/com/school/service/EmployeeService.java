@@ -35,7 +35,7 @@ public class EmployeeService {
 
     /** Roles a staff login may be created with. Teaching staff always get TEACHER. */
     public static final Set<RoleName> STAFF_LOGIN_ROLES = EnumSet.of(RoleName.TEACHER, RoleName.ACCOUNTANT,
-            RoleName.LIBRARIAN);
+            RoleName.LIBRARIAN, RoleName.EMPLOYEE);
 
     private final EmployeeRepository employeeRepository;
     private final TeacherRepository teacherRepository;
@@ -183,7 +183,7 @@ public class EmployeeService {
     /**
      * Creates a login for the employee with a temporary password. Teaching staff always get the TEACHER role;
      * non-teaching staff get the requested role (ACCOUNTANT, LIBRARIAN or TEACHER).
-     * @return the temporary password, to be shown once to the administrator
+     * @return the temporary password, to be shown once to the owner
      */
     @Transactional
     public String createLoginAccount(Long employeeId, RoleName requestedRole) {
@@ -207,7 +207,7 @@ public class EmployeeService {
             role = RoleName.TEACHER;
         } else {
             if (requestedRole == null || !STAFF_LOGIN_ROLES.contains(requestedRole)) {
-                throw new BusinessException("Choose a role for the login: Accountant, Librarian or Teacher.");
+                throw new BusinessException("Choose a role for the login: Employee, Accountant, Librarian or Teacher.");
             }
             role = requestedRole;
         }

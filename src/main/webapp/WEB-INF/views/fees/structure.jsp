@@ -14,7 +14,7 @@
                     <c:forEach var="c" items="${classes}"><option value="${c.id}" ${c.id == classId ? 'selected' : ''}><c:out value="${c.name}"/></option></c:forEach>
                 </select>
             </form>
-            <sec:authorize access="hasAnyRole('ADMIN','ACCOUNTANT')">
+            <sec:authorize access="hasAnyRole('OWNER','ACCOUNTANT')">
                 <a class="btn btn-primary" href="<c:url value='/fees/structure/new'/>"><i class="bi bi-plus-lg me-1"></i>Add fee</a>
             </sec:authorize>
         </div>
@@ -30,7 +30,7 @@
                         <td><c:out value="${f.dueDate}"/></td>
                         <td class="text-end fw-semibold">&#8377;<fmt:formatNumber value="${f.amount}" minFractionDigits="2"/></td>
                         <td class="text-end text-nowrap">
-                            <sec:authorize access="hasAnyRole('ADMIN','ACCOUNTANT')">
+                            <sec:authorize access="hasAnyRole('OWNER','ACCOUNTANT')">
                                 <a class="btn btn-sm btn-light" href="<c:url value='/fees/structure/${f.id}/edit'/>"><i class="bi bi-pencil"></i></a>
                                 <form method="post" action="<c:url value='/fees/structure/${f.id}/delete'/>" class="d-inline" data-confirm="Delete this fee head?">
                                     <sec:csrfInput/><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button>

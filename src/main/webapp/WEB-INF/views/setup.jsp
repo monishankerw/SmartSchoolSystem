@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>First-time setup | SmartSchool ERP</title>
+    <title>First-time setup | <c:out value="${not empty school and not school.platform ? school.name : productName}"/></title>
     <link rel="icon" href="<c:url value='${branding.faviconUrl}'/>">
     <script src="<c:url value='/js/theme.js'/>"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
           integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
     <link rel="stylesheet" href="<c:url value='/css/app.css'/>">
+    <style id="ssTheme">${branding.themeCss}</style>
 </head><body>
 <div class="d-flex align-items-center justify-content-center p-3" style="min-height:100vh">
     <div class="card" style="max-width:520px;width:100%">
@@ -20,8 +21,8 @@
                 <img src="<c:url value='${branding.logoUrl}'/>" alt="" width="56" height="56" class="mb-3">
                 <h2 class="fw-bold mb-1">First-time setup</h2>
                 <p class="text-secondary mb-0"><c:choose>
-                    <c:when test="${kind == 'OWNER'}">Create the Owner account. The Owner adds and manages schools, colleges and coaching centres.</c:when>
-                    <c:otherwise>Create the first administrator account for <c:out value="${school.name}"/>.</c:otherwise>
+                    <c:when test="${kind == 'SUPER_ADMIN'}">Create the administrator account. The Administrator adds and manages schools, colleges and coaching centres.</c:when>
+                    <c:otherwise>Create the first owner account for <c:out value="${school.name}"/>.</c:otherwise>
                 </c:choose></p>
             </div>
             <c:if test="${not empty setupError}">

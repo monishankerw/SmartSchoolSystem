@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Default settings: only the administrator creates accounts; everyone else signs in to the area of their role. */
+/** Default settings: only the owner creates accounts; everyone else signs in to the area of their role. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -52,7 +52,7 @@ class AdminCreatesAccountsIT {
         return user(users.loadUserByUsername(username));
     }
 
-    /** Creates the login as administrator and returns username and temporary password. */
+    /** Creates the login as owner and returns username and temporary password. */
     @SuppressWarnings("unchecked")
     private Map.Entry<String, String> create(String type, Long id, String role) throws Exception {
         var request = post("/users/people/" + type + "/" + id).with(as("admin")).with(csrf());
@@ -64,9 +64,14 @@ class AdminCreatesAccountsIT {
     }
 
     private MockHttpSession signIn(Map.Entry<String, String> login, String role, String landing) throws Exception {
-        return (MockHttpSession) mvc.perform(formLogin("/login").user(login.getKey()).password(login.getValue()))
-                .andExpect(authenticated().withRoles(role)).andExpect(redirectedUrl(landing))
+        MockHttpSession session = (MockHttpSession) mvc.perform(formLogin("/login").user(login.getKey()).password(login.getValue()))
+                .andExpect(authenticated().withRoles(role)).andExpect(redirectedUrl("/profile/password?first"))
                 .andReturn().getRequest().getSession();
+        mvc.perform(get(landing).session(session)).andExpect(redirectedUrl("/profile/password?first"));
+        mvc.perform(post("/profile/password").session(session).with(csrf()).param("currentPassword", login.getValue())
+                .param("newPassword", "Chosen12345").param("confirmPassword", "Chosen12345")).andExpect(redirectedUrl("/"));
+        mvc.perform(get("/").session(session)).andExpect(redirectedUrl(landing));
+        return session;
     }
 
     private void allowed(MockHttpSession s, String... urls) throws Exception {
@@ -116,7 +121,7 @@ class AdminCreatesAccountsIT {
             mvc.perform(post("/users/people/STUDENT/" + s.getId()).with(as(role)).with(csrf())).andExpect(status().isForbidden());
             mvc.perform(post("/students/" + s.getId() + "/accounts").with(as(role)).with(csrf())).andExpect(status().isForbidden());
             mvc.perform(post("/users").with(as(role)).with(csrf()).param("username", "sneaky").param("fullName", "S")
-                    .param("password", "Sneaky1234").param("roles", "ROLE_ADMIN")).andExpect(status().isForbidden());
+                    .param("password", "Sneaky1234").param("roles", "ROLE_OWNER")).andExpect(status().isForbidden());
         }
         assertThat(userRepository.count()).isEqualTo(before);
     }
@@ -157,7 +162,7 @@ class AdminCreatesAccountsIT {
     void employeeRoleCannotBeRaisedToAdministrator() throws Exception {
         long before = userRepository.count();
         mvc.perform(post("/users/people/EMPLOYEE/" + employeeWithoutLogin(false).getId()).with(as("admin")).with(csrf())
-                .param("role", "ADMIN")).andExpect(status().isUnprocessableEntity());
+                .param("role", "OWNER")).andExpect(status().isUnprocessableEntity());
         assertThat(userRepository.count()).isEqualTo(before);
     }
 

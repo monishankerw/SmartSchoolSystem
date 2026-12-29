@@ -20,7 +20,7 @@ public interface RegistrationRequestRepository extends JpaRepository<Registratio
 
     boolean existsByUsernameIgnoreCaseAndStatus(String username, RequestStatus status);
 
-    /** Locked, so two administrators cannot decide the same request twice. */
+    /** Locked, so two owners cannot decide the same request twice. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from RegistrationRequest r where r.id = :id")
     Optional<RegistrationRequest> findByIdForUpdate(@Param("id") Long id);

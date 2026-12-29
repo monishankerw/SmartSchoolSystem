@@ -38,6 +38,7 @@ public class StudentAttendanceService {
     private static final DateTimeFormatter DISPLAY = DateTimeFormatter.ofPattern("dd MMM yyyy");
 
     private final BulkSaveRepository bulkSave;
+    private final LeaveService leaveService;
     private final StudentAttendanceRepository attendanceRepository;
     private final StudentRepository studentRepository;
     private final SectionRepository sectionRepository;
@@ -49,7 +50,8 @@ public class StudentAttendanceService {
     public StudentAttendanceService(StudentAttendanceRepository attendanceRepository, StudentRepository studentRepository,
                                     SectionRepository sectionRepository, CurrentUserService currentUserService,
                                     NotificationService notificationService, AuditService auditService, EmailEvents emailEvents,
-                                    BulkSaveRepository bulkSave) {
+                                    BulkSaveRepository bulkSave, LeaveService leaveService) {
+        this.leaveService = leaveService;
         this.bulkSave = bulkSave;
         this.emailEvents = emailEvents;
         this.attendanceRepository = attendanceRepository;
@@ -66,19 +68,20 @@ public class StudentAttendanceService {
                 .orElseThrow(() -> new ResourceNotFoundException("Section", sectionId));
     }
 
-    /** Sheet of the active students of a section for a date; existing marks prefilled, others default to PRESENT. */
+    /** Sheet of the active students of a section for a date; existing marks prefilled, others default to PRESENT, or LEAVE when it was approved. */
     @Transactional(readOnly = true)
     public AttendanceSheetForm sheet(Long sectionId, LocalDate date) {
         getSection(sectionId);
         List<Student> students = studentRepository.findActiveBySection(sectionId);
         Map<Long, StudentAttendance> existing = existingFor(students, date);
+        java.util.Set<Long> onLeave = leaveService.studentsOnLeave(students.stream().map(Student::getId).toList(), date);
         AttendanceSheetForm form = new AttendanceSheetForm();
         form.setSectionId(sectionId);
         form.setDate(date);
         for (Student s : students) {
             StudentAttendance a = existing.get(s.getId());
             AttendanceSheetForm.Row row = new AttendanceSheetForm.Row(s.getId(),
-                    a != null ? a.getStatus() : AttendanceStatus.PRESENT, a != null ? a.getRemarks() : null);
+                    a != null ? a.getStatus() : onLeave.contains(s.getId()) ? AttendanceStatus.LEAVE : AttendanceStatus.PRESENT, a != null ? a.getRemarks() : null);
             row.setStudentName(s.getFullName());
             row.setAdmissionNo(s.getAdmissionNo());
             row.setRollNumber(s.getRollNumber());

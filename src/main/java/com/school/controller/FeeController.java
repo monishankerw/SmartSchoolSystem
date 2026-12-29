@@ -51,10 +51,10 @@ import java.util.Set;
 /** Fee collection, receipts, fee structure and pending-fee reports. Read: Admin, Principal, Accountant. */
 @Controller
 @RequestMapping("/fees")
-@PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL','ACCOUNTANT')")
+@PreAuthorize("hasAnyRole('OWNER','PRINCIPAL','ACCOUNTANT')")
 public class FeeController {
 
-    private static final String COLLECT = "hasAnyRole('ADMIN','ACCOUNTANT')";
+    private static final String COLLECT = "hasAnyRole('OWNER','ACCOUNTANT')";
     private static final Set<String> SORTABLE = Set.of("paymentDate", "amount", "paymentMode", "status");
     private static final Sort DEFAULT_SORT = Sort.by(Sort.Direction.DESC, "paymentDate").and(Sort.by(Sort.Direction.DESC, "id"));
 
@@ -184,7 +184,7 @@ public class FeeController {
     }
 
     @PostMapping("/payments/{id}/cancel")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     public String cancel(@PathVariable Long id, @RequestParam String reason, RedirectAttributes redirect) {
         feeService.cancelPayment(id, reason);
         redirect.addFlashAttribute("successMessage", "Payment cancelled.");

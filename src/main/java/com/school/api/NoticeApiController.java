@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Set;
 
-/** Notice board. Everyone reads the notices meant for them; ADMIN and PRINCIPAL see and manage all. */
+/** Notice board. Everyone reads the notices meant for them; OWNER and PRINCIPAL see and manage all. */
 @RestController
 @RequestMapping("/api/notices")
 @PreAuthorize("isAuthenticated()")
@@ -58,7 +58,7 @@ public class NoticeApiController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     @ResponseStatus(HttpStatus.CREATED)
     public NoticeView create(@Valid @RequestBody NoticeForm form) {
         form.setId(null);
@@ -66,20 +66,20 @@ public class NoticeApiController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     public NoticeView update(@PathVariable Long id, @Valid @RequestBody NoticeForm form) {
         form.setId(id);
         return NoticeView.of(notices.save(form));
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         notices.delete(id);
     }
 
     private static boolean manages(SecurityUser user) {
-        return user.hasRole("ADMIN") || user.hasRole("PRINCIPAL");
+        return user.hasRole("OWNER") || user.hasRole("PRINCIPAL");
     }
 }

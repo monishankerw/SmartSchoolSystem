@@ -37,6 +37,7 @@
                                                 <option value="TEACHER">${terms.teacher}</option>
                                                 <option value="ACCOUNTANT">Accountant</option>
                                                 <option value="LIBRARIAN">Librarian</option>
+                                                <option value="EMPLOYEE">Employee</option>
                                             </select>
                                         </c:if>
                                         <button class="btn btn-sm btn-primary">Approve</button>

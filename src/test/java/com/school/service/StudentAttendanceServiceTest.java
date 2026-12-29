@@ -53,6 +53,7 @@ class StudentAttendanceServiceTest {
     @Mock CurrentUserService currentUserService;
     @Mock NotificationService notificationService;
     @Mock AuditService auditService;
+    @Mock LeaveService leaveService;
     @InjectMocks StudentAttendanceService service;
 
     private Section section;

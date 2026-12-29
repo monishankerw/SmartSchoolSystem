@@ -4,7 +4,7 @@
 <c:set var="pageScript" value="/js/academics.js"/>
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
 <c:set var="canEdit" value="false"/>
-<sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')"><c:set var="canEdit" value="true"/></sec:authorize>
+<sec:authorize access="hasAnyRole('OWNER','PRINCIPAL')"><c:set var="canEdit" value="true"/></sec:authorize>
 
 <div id="academicsPage" data-can-edit="${canEdit}" class="card">
     <div class="card-body">

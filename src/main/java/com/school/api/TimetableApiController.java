@@ -28,7 +28,7 @@ import java.util.List;
 /** Weekly timetable of a section or a teacher. */
 @RestController
 @RequestMapping("/api/timetable")
-@PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL','TEACHER')")
+@PreAuthorize("hasAnyRole('OWNER','PRINCIPAL','TEACHER')")
 public class TimetableApiController {
 
     private final TimetableService timetable;
@@ -64,7 +64,7 @@ public class TimetableApiController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     @ResponseStatus(HttpStatus.CREATED)
     public SlotView create(@Valid @RequestBody TimetableForm form) {
         form.setId(null);
@@ -73,7 +73,7 @@ public class TimetableApiController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     public SlotView update(@PathVariable Long id, @Valid @RequestBody TimetableForm form) {
         form.setId(id);
         requireTimes(form);
@@ -82,7 +82,7 @@ public class TimetableApiController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         timetable.delete(id);

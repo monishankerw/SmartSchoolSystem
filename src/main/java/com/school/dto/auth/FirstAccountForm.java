@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/** The first administrator or the Owner, created once the code sent to its email address has been entered. */
+/** The first owner or the administrator, created once the code sent to its email address has been entered. */
 public class FirstAccountForm {
 
     @NotBlank(message = "Full name is required")

@@ -151,7 +151,7 @@ public class EmailAdminService {
     }
 
     /**
-     * Sends a test email right now (bypassing the queue) so the administrator sees the provider's answer, and records
+     * Sends a test email right now (bypassing the queue) so the owner sees the provider's answer, and records
      * it in the history as SENT or FAILED.
      */
     public TestResult sendTest(String to) {

@@ -57,12 +57,17 @@ public class PortalController {
     private final TransportService transportService;
     private final NoticeService noticeService;
     private final AcademicYearService academicYearService;
+    private final com.school.service.HomeworkService homeworkService;
+    private final com.school.service.DocumentService documentService;
 
     public PortalController(PortalAccessService access, StudentAttendanceService attendanceService,
                             ExamService examService, ReportCardPdfService reportCardPdfService, FeeService feeService,
                             FeeReceiptPdfService receiptPdfService, TimetableService timetableService,
                             LibraryService libraryService, TransportService transportService,
-                            NoticeService noticeService, AcademicYearService academicYearService) {
+                            NoticeService noticeService, AcademicYearService academicYearService,
+                            com.school.service.HomeworkService homeworkService, com.school.service.DocumentService documentService) {
+        this.homeworkService = homeworkService;
+        this.documentService = documentService;
         this.access = access;
         this.attendanceService = attendanceService;
         this.examService = examService;
@@ -154,6 +159,16 @@ public class PortalController {
         Student student = select(user, studentId, model);
         model.addAttribute("grid", timetableService.sectionGrid(student.getSection().getId()));
         return "portal/timetable";
+    }
+
+    @Transactional(readOnly = true)
+    @GetMapping("/homework")
+    public String homework(@AuthenticationPrincipal SecurityUser user, @RequestParam(required = false) Long studentId, Model model) {
+        List<com.school.entity.Homework> list = homeworkService.ofStudent(select(user, studentId, model));
+        model.addAttribute("homework", list);
+        model.addAttribute("files", documentService.attachments(list));
+        model.addAttribute("today", LocalDate.now());
+        return "portal/homework";
     }
 
     @GetMapping("/library")

@@ -194,6 +194,14 @@ public class EmailEvents {
                 .related("User", u.getId()));
     }
 
+    public void accountActivation(User u, String rawToken, long tokenId, int hours) {
+        outbox.enqueue(EmailRequest.of("ACTIVATION:" + tokenId, EmailTemplateType.ACCOUNT_ACTIVATION, u.getEmail(), u.getFullName())
+                .var("username", u.getUsername()).var("expiresInHours", hours)
+                .var("schoolCode", schoolContext.currentSchool().getCode())
+                .var("activateButton", EmailTemplateRenderer.button("Choose your password", url("/reset-password?token=" + rawToken)))
+                .related("User", u.getId()));
+    }
+
     public void otp(User u, String code, long otpId, int minutes) {
         outbox.enqueue(EmailRequest.of("OTP:" + otpId, EmailTemplateType.OTP_VERIFICATION, u.getEmail(), u.getFullName())
                 .var("otp", code).var("expiresInMinutes", minutes)

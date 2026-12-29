@@ -51,7 +51,7 @@ class StudentControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void adminAdmitsStudentWithAdmissionRecord() throws Exception {
         long before = studentRepository.count();
         mvc.perform(post("/students").with(csrf())
@@ -68,7 +68,7 @@ class StudentControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void invalidFormRedisplaysWithErrors() throws Exception {
         mvc.perform(post("/students").with(csrf()).param("firstName", "").param("parentPhone", "123"))
                 .andExpect(status().isOk())
@@ -92,7 +92,7 @@ class StudentControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void createPortalAccountsOnce() throws Exception {
         Student s = studentRepository.findAll().stream().filter(x -> x.getAdmissionNo().equals("ADM202600016")).findFirst().orElseThrow();
         mvc.perform(post("/students/" + s.getId() + "/accounts").with(csrf()))

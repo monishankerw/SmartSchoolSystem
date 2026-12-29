@@ -11,6 +11,7 @@ public class LoginController {
 
     private final com.school.service.FirstAccountService setupService;
     private final com.school.tenancy.SchoolDirectory schools;
+    private final com.school.service.OtpService otpService;
     private final com.school.tenancy.CurrentSchool currentSchool;
     private final com.school.service.RegistrationService registrationService;
     private final com.school.service.RegistrationRequestService registrationRequests;
@@ -19,7 +20,9 @@ public class LoginController {
                            com.school.service.RegistrationService registrationService,
                            com.school.service.RegistrationRequestService registrationRequests,
                            com.school.tenancy.SchoolDirectory schools,
-                           com.school.tenancy.CurrentSchool currentSchool) {
+                           com.school.tenancy.CurrentSchool currentSchool,
+                           com.school.service.OtpService otpService) {
+        this.otpService = otpService;
         this.schools = schools;
         this.currentSchool = currentSchool;
         this.registrationRequests = registrationRequests;
@@ -27,21 +30,26 @@ public class LoginController {
         this.setupService = setupService;
     }
 
-    @GetMapping("/login")
-    public String login(@AuthenticationPrincipal SecurityUser user, org.springframework.ui.Model model) {
+    /** A school's own address asks for no code; a wrong code in it is answered by SchoolScopeFilter. */
+    @GetMapping({"/login", "/school/{schoolCode}/login", "/admin/login"})
+    public String login(@AuthenticationPrincipal SecurityUser user, jakarta.servlet.http.HttpServletRequest request,
+                        org.springframework.ui.Model model) {
         if (user != null) {
             return "redirect:/";
         }
-        model.addAttribute("setupRequired", setupService.isRequired(com.school.service.FirstAccountService.Kind.ADMIN));
+        model.addAttribute("setupRequired", setupService.isRequired(com.school.service.FirstAccountService.Kind.OWNER));
         model.addAttribute("registrationEnabled", registrationService.isEnabled());
         model.addAttribute("requestsEnabled", registrationRequests.isEnabled());
         com.school.tenancy.SchoolDirectory.Info chosen = currentSchool.idOrNull() == null ? null
                 : schools.byId(currentSchool.idOrNull()).orElse(null);
-        // With a single school nobody needs a code; the owner opens /login?school=OWNER.
-        model.addAttribute("ownerMissing", chosen != null && chosen.platform() && !schools.ownerExists());
-        model.addAttribute("askSchool", chosen == null || chosen.platform() || schools.onlySchool().isEmpty());
+        // With a single school nobody needs a code; the administrator opens /login?school=PLATFORM.
+        model.addAttribute("superAdminMissing", chosen != null && chosen.platform() && !schools.superAdminExists());
+        boolean ownAddress = !"/login".equals(request.getRequestURI().substring(request.getContextPath().length()));
+        model.addAttribute("askSchool", chosen == null || !ownAddress && (chosen.platform() || schools.onlySchool().isEmpty()));
         model.addAttribute("schoolCode", chosen == null ? "" : chosen.code());
-        model.addAttribute("schoolName", chosen == null ? "" : chosen.name());
+        model.addAttribute("schoolName", chosen == null || chosen.platform() ? "" : chosen.name());
+        model.addAttribute("platformChosen", chosen != null && chosen.platform());
+        model.addAttribute("otpEnabled", chosen != null && otpService.canSendEmail());
         model.addAttribute("schoolChosen", chosen != null && !chosen.platform());
         return "login";
     }

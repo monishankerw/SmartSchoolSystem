@@ -23,7 +23,7 @@ import java.util.Optional;
 /**
  * Decides which school a request belongs to, before anything reads the database.
  * <ol>
- *   <li>Signed in: always the school of the account, or the one the owner has opened. Nothing in the request can change
+ *   <li>Signed in: always the school of the account, or the one the administrator has opened. Nothing in the request can change
  *   it.</li>
  *   <li>Otherwise the school code given with {@code ?school=}, the sign-in form or the {@code X-School-Code} header,
  *   then the one remembered from last time.</li>
@@ -37,7 +37,8 @@ public class SchoolScopeFilter implements Filter {
     public static final String HEADER = "X-School-Code";
     public static final String COOKIE = "SCHOOL";
 
-    private static final List<String> NEED_SCHOOL = List.of("/register", "/forgot-password", "/reset-password");
+    private static final List<String> NEED_SCHOOL = List.of("/register", "/forgot-password", "/reset-password", "/login/otp",
+            "/school/", "/api/auth/login/otp");
 
     private final SchoolDirectory schools;
 
@@ -61,7 +62,11 @@ public class SchoolScopeFilter implements Filter {
                 }
                 SchoolScope.set(user.getSchoolId());
             } else {
-                Optional<SchoolDirectory.Info> school = visitorSchool(request, response);
+                Optional<SchoolDirectory.Info> school = schoolInPath(path).map(code -> {
+                    Optional<SchoolDirectory.Info> s = schools.byCode(code);
+                    s.ifPresent(found -> remember(request, response, found.code()));
+                    return s;
+                }).orElseGet(() -> visitorSchool(request, response));
                 if (school.isPresent() && !school.get().active()) {
                     if ("POST".equals(request.getMethod()) || path.startsWith("/api/")) {
                         paused(request, response, path);
@@ -70,10 +75,14 @@ public class SchoolScopeFilter implements Filter {
                     school = Optional.empty();
                 }
                 if (path.startsWith("/register")) {
-                    school = school.filter(s -> !s.platform());   // nobody registers with the owner
+                    school = school.filter(s -> !s.platform());   // nobody registers with the administrator
                 }
                 if (school.isEmpty() && NEED_SCHOOL.stream().anyMatch(path::startsWith)) {
-                    response.sendRedirect(request.getContextPath() + "/login?chooseSchool");
+                    if (path.startsWith("/api/")) {
+                        json(response, 400, "Bad Request", "Send the institute code in the " + HEADER + " header.");
+                    } else {
+                        response.sendRedirect(request.getContextPath() + "/login?chooseSchool");
+                    }
                     return;
                 }
                 SchoolScope.set(school.map(SchoolDirectory.Info::id).orElse(null));
@@ -82,6 +91,23 @@ public class SchoolScopeFilter implements Filter {
         } finally {
             SchoolScope.set(before);
         }
+    }
+
+    /** /school/{code}/login is a school's own sign-in address, /admin/login the administrator's. */
+    private Optional<String> schoolInPath(String path) {
+        if (path.equals("/admin/login")) {
+            return Optional.of(schools.platform().code());
+        }
+        String[] parts = path.split("/");
+        return parts.length == 4 && parts[1].equals("school") && parts[3].equals("login")
+                ? Optional.of(org.springframework.web.util.UriUtils.decode(parts[2], java.nio.charset.StandardCharsets.UTF_8))
+                : Optional.empty();
+    }
+
+    private static void json(HttpServletResponse response, int status, String error, String message) throws IOException {
+        response.setStatus(status);
+        response.setContentType("application/json");
+        response.getWriter().write("{\"status\":" + status + ",\"error\":\"" + error + "\",\"message\":\"" + message + "\"}");
     }
 
     private Optional<SchoolDirectory.Info> visitorSchool(HttpServletRequest request, HttpServletResponse response) {
@@ -116,9 +142,7 @@ public class SchoolScopeFilter implements Filter {
 
     private static void paused(HttpServletRequest request, HttpServletResponse response, String path) throws IOException {
         if (path.startsWith("/api/")) {
-            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-            response.setContentType("application/json");
-            response.getWriter().write("{\"status\":403,\"error\":\"Forbidden\",\"message\":\"Access is paused.\"}");
+            json(response, HttpServletResponse.SC_FORBIDDEN, "Forbidden", "Access is paused.");
         } else {
             response.sendRedirect(request.getContextPath() + "/login?paused");
         }

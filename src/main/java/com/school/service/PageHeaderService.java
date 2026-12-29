@@ -1,5 +1,6 @@
 package com.school.service;
 
+import com.school.repository.UserRepository;
 import com.school.security.SecurityUser;
 import com.school.subscription.SubscriptionService;
 import com.school.subscription.SubscriptionStatus;
@@ -10,20 +11,22 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PageHeaderService {
 
-    public record Header(long unreadNotifications, SubscriptionStatus subscription) {
+    public record Header(long unreadNotifications, String photoUrl, SubscriptionStatus subscription) {
     }
 
-    private final NotificationService notificationService;
+    private final UserRepository users;
     private final SubscriptionService subscriptionService;
 
-    public PageHeaderService(NotificationService notificationService, SubscriptionService subscriptionService) {
-        this.notificationService = notificationService;
+    public PageHeaderService(UserRepository users, SubscriptionService subscriptionService) {
+        this.users = users;
         this.subscriptionService = subscriptionService;
     }
 
     @Transactional
     public Header forUser(SecurityUser user) {
-        return new Header(notificationService.countUnread(user.getId()),
-                user.hasRole("ADMIN") ? subscriptionService.currentStatus() : null);
+        // The administrator's account is not visible while working in a school: no row then.
+        Object[] row = users.findHeader(user.getId()).stream().findFirst().orElse(new Object[]{null, 0L});
+        return new Header((Long) row[1], (String) row[0],
+                user.hasRole("OWNER") ? subscriptionService.currentStatus() : null);
     }
 }

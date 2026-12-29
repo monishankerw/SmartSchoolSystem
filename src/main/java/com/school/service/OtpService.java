@@ -1,5 +1,6 @@
 package com.school.service;
 
+import com.school.tenancy.CurrentSchool;
 import com.school.email.EmailSettingsService;
 import com.school.email.MailSenderFactory;
 import com.school.entity.EmailSettings;
@@ -25,13 +26,14 @@ import java.time.LocalDateTime;
 import java.util.HexFormat;
 
 /**
- * Email OTP verification: a 6-digit code (salted SHA-256 stored), valid 10 minutes, at most 5 guesses, a new code
- * replaces the previous one, and sending is limited to 3 codes per 10 minutes per user.
+ * 6-digit codes sent by email, to confirm an address or to sign in without a password. Only a salted SHA-256 is stored.
+ * A code is valid for 5 minutes, takes 5 guesses and works once; a new one replaces it and can be requested after a minute.
  */
 @Service
 public class OtpService {
 
-    public static final int EXPIRY_MINUTES = 10;
+    public static final int EXPIRY_MINUTES = 5;
+    public static final int RESEND_SECONDS = 60;
     public static final int MAX_ATTEMPTS = 5;
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -43,10 +45,12 @@ public class OtpService {
     private final AuditService auditService;
     private final EmailSettingsService emailSettings;
     private final MailSenderFactory mailSenders;
+    private final CurrentSchool currentSchool;
 
     public OtpService(OtpCodeRepository otpRepository, UserRepository userRepository, CurrentUserService currentUserService,
                       EmailEvents emailEvents, RateLimiter rateLimiter, AuditService auditService,
-                      EmailSettingsService emailSettings, MailSenderFactory mailSenders) {
+                      EmailSettingsService emailSettings, MailSenderFactory mailSenders, CurrentSchool currentSchool) {
+        this.currentSchool = currentSchool;
         this.emailSettings = emailSettings;
         this.mailSenders = mailSenders;
         this.otpRepository = otpRepository;
@@ -85,23 +89,92 @@ public class OtpService {
         if (!canSendEmail()) {
             throw new BusinessException("The office has not set up email sending yet, so no code can be sent.");
         }
-        rateLimiter.check("otp:send:" + user.getId(), 3, Duration.ofMinutes(10),
-                "Too many codes requested. Please wait a few minutes before asking for another code.");
-        otpRepository.invalidate(user.getId(), OtpPurpose.EMAIL_VERIFICATION, LocalDateTime.now());
+        limitSending("verify:" + user.getId());
+        send(user, OtpPurpose.EMAIL_VERIFICATION);
+        auditService.log("OTP_SENT", "User", user.getId(), "Email verification code sent");
+    }
+
+    /** Same limits for every key, so an unknown address behaves exactly like a registered one. */
+    private void limitSending(String key) {
+        rateLimiter.check("otp:gap:" + key, 1, Duration.ofSeconds(RESEND_SECONDS),
+                "A code was requested less than a minute ago. Please wait before asking for another one.");
+        rateLimiter.check("otp:send:" + key, 5, Duration.ofMinutes(30),
+                "Too many codes requested. Please try again later.");
+    }
+
+    private void send(User user, OtpPurpose purpose) {
+        otpRepository.invalidate(user.getId(), purpose, LocalDateTime.now());
         String code = String.format("%06d", RANDOM.nextInt(1_000_000));
         byte[] saltBytes = new byte[16];
         RANDOM.nextBytes(saltBytes);
         String salt = HexFormat.of().formatHex(saltBytes);
         OtpCode otp = new OtpCode();
         otp.setUser(user);
-        otp.setPurpose(OtpPurpose.EMAIL_VERIFICATION);
+        otp.setPurpose(purpose);
         otp.setSalt(salt);
         otp.setCodeHash(hash(salt, code));
         otp.setExpiresAt(LocalDateTime.now().plusMinutes(EXPIRY_MINUTES));
         otp.setAttempts(0);
         otp = otpRepository.save(otp);
         emailEvents.otp(user, code, otp.getId(), EXPIRY_MINUTES);
-        auditService.log("OTP_SENT", "User", user.getId(), "Email verification code sent");
+    }
+
+    // ---------- Sign in with a code ----------
+
+    /**
+     * Emails a sign-in code to the account with this address in the current school. Says nothing when there is none:
+     * the answer must not reveal which addresses are registered.
+     */
+    @Transactional
+    public void sendLoginCode(String email, String clientIp) {
+        rateLimiter.check("otp:ip:" + clientIp, 20, Duration.ofMinutes(15), "Too many codes requested. Please try again later.");
+        if (!canSendEmail()) {
+            throw new BusinessException("Signing in with an email code is not available here. Use your password.");
+        }
+        String address = normalize(email);
+        limitSending("login:" + currentSchool.idOrNull() + ":" + address);
+        userRepository.findByEmailIgnoreCase(address).filter(u -> u.isEnabled() && !u.isLocked()).ifPresent(user -> {
+            send(user, OtpPurpose.LOGIN);
+            auditService.log("OTP_SENT", "User", user.getId(), "Sign-in code sent");
+        });
+    }
+
+    /** The user when the code is right; empty for every kind of failure. The code cannot be used again. */
+    @Transactional
+    public java.util.Optional<User> checkLoginCode(String email, String code) {
+        String address = normalize(email);
+        rateLimiter.check("otp:login:" + currentSchool.idOrNull() + ":" + address, 10, Duration.ofMinutes(10),
+                "Too many attempts. Please wait a few minutes.");
+        User user = userRepository.findByEmailIgnoreCase(address).orElse(null);
+        if (user == null) {
+            return java.util.Optional.empty();
+        }
+        OtpCode otp = current(user, OtpPurpose.LOGIN);
+        if (otp == null || otp.getAttempts() >= MAX_ATTEMPTS) {
+            return java.util.Optional.empty();
+        }
+        if (!matches(otp, code)) {
+            otp.setAttempts(otp.getAttempts() + 1);
+            return java.util.Optional.empty();
+        }
+        otp.setConsumedAt(LocalDateTime.now());
+        user.setEmailVerified(true);   // only the owner of the mailbox can know the code
+        return java.util.Optional.of(user);
+    }
+
+    private static String normalize(String email) {
+        return email == null ? "" : email.trim().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private OtpCode current(User user, OtpPurpose purpose) {
+        return otpRepository.findFirstByUserIdAndPurposeAndConsumedAtIsNullOrderByIdDesc(user.getId(), purpose)
+                .filter(o -> o.getExpiresAt().isAfter(LocalDateTime.now())).orElse(null);
+    }
+
+    private static boolean matches(OtpCode otp, String code) {
+        String typed = code == null ? "" : code.replaceAll("\\s", "");
+        return MessageDigest.isEqual(hash(otp.getSalt(), typed).getBytes(StandardCharsets.UTF_8),
+                otp.getCodeHash().getBytes(StandardCharsets.UTF_8));
     }
 
     @Transactional(noRollbackFor = BusinessException.class)
@@ -109,18 +182,15 @@ public class OtpService {
         User user = currentUserService.requireCurrentUser();
         rateLimiter.check("otp:verify:" + user.getId(), 10, Duration.ofMinutes(10),
                 "Too many attempts. Please wait a few minutes.");
-        OtpCode otp = otpRepository.findFirstByUserIdAndPurposeAndConsumedAtIsNullOrderByIdDesc(
-                user.getId(), OtpPurpose.EMAIL_VERIFICATION).orElse(null);
-        if (otp == null || otp.getExpiresAt().isBefore(LocalDateTime.now())) {
+        OtpCode otp = current(user, OtpPurpose.EMAIL_VERIFICATION);
+        if (otp == null) {
             throw new BusinessException("The code has expired. Request a new code.");
         }
         if (otp.getAttempts() >= MAX_ATTEMPTS) {
             otp.setConsumedAt(LocalDateTime.now());
             throw new BusinessException("Too many wrong attempts. Request a new code.");
         }
-        String normalized = code == null ? "" : code.replaceAll("\\s", "");
-        if (!MessageDigest.isEqual(hash(otp.getSalt(), normalized).getBytes(StandardCharsets.UTF_8),
-                otp.getCodeHash().getBytes(StandardCharsets.UTF_8))) {
+        if (!matches(otp, code)) {
             otp.setAttempts(otp.getAttempts() + 1);
             int left = MAX_ATTEMPTS - otp.getAttempts();
             throw new BusinessException(left > 0 ? "Incorrect code. " + left + " attempt(s) left."

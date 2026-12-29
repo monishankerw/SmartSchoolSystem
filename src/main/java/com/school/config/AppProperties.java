@@ -9,7 +9,7 @@ import java.math.BigDecimal;
 public class AppProperties {
 
     private final Bootstrap bootstrap = new Bootstrap();
-    private final Owner owner = new Owner();
+    private final SuperAdmin superAdmin = new SuperAdmin();
     private final Library library = new Library();
     private final Jwt jwt = new Jwt();
     private final Mail mail = new Mail();
@@ -199,10 +199,10 @@ public class AppProperties {
         }
     }
 
-    /** Self-registration of parent and student portal accounts. Off: only the administrator creates accounts. */
+    /** Self-registration of parent and student portal accounts. Off: only the owner creates accounts. */
     public static class Registration {
         private boolean enabled = false;
-        /** Public Register page where anyone can ask for an account; the administrator approves. */
+        /** Public Register page where anyone can ask for an account; the owner approves. */
         private boolean requestsEnabled = true;
 
         public boolean isRequestsEnabled() {
@@ -222,8 +222,8 @@ public class AppProperties {
         }
     }
 
-    public Owner getOwner() {
-        return owner;
+    public SuperAdmin getSuperAdmin() {
+        return superAdmin;
     }
 
     public Bootstrap getBootstrap() {
@@ -234,10 +234,10 @@ public class AppProperties {
         return library;
     }
 
-    /** First-run administrator account and optional demo logins. */
-    /** First owner login (adds and pauses schools), created at startup when there is none and a password is set. */
-    public static class Owner {
-        private String username = "owner";
+    /** First-run owner account and optional demo logins. */
+    /** First administrator login (adds and pauses schools), created at startup when there is none and a password is set. */
+    public static class SuperAdmin {
+        private String username = "superadmin";
         private String password;
         private String email;
 

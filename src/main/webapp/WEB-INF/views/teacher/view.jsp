@@ -23,7 +23,7 @@
                     <dt class="col-6">Periods / week</dt><dd class="col-6">${weeklyPeriods}</dd>
                 </dl>
             </div>
-            <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL','ACCOUNTANT')">
+            <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL','ACCOUNTANT')">
                 <div class="card-footer bg-transparent text-center ss-no-print">
                     <a class="btn btn-sm btn-outline-primary" href="<c:url value='/employees/${teacher.employee.id}'/>"><i class="bi bi-person-vcard me-1"></i>Employee profile</a>
                 </div>

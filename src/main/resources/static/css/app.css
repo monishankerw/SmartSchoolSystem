@@ -1,5 +1,5 @@
 /* =====================================================================
-   SmartSchool ERP - application styles (Bootstrap 5.3 theme layer)
+   Application styles (Bootstrap 5.3 theme layer)
    ===================================================================== */
 :root {
     --ss-primary: #5046e5;
@@ -219,3 +219,10 @@ body.ss-collapsed .ss-nav .nav-link { justify-content: center; }
     .card { box-shadow: none; border: 0; }
     body { background: #fff !important; }
 }
+
+/* ---------- Photos ---------- */
+img.ss-avatar { object-fit: cover; background: none; }
+[hidden] { display: none !important; }
+/* A long school name takes two lines instead of being cut off. */
+.ss-brand > span, .ss-brand > div { min-width: 0; }
+.ss-brand-title { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }

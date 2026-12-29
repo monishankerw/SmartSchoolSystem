@@ -75,6 +75,14 @@ public class School extends BaseEntity {
         this.backgroundRotationSeconds = backgroundRotationSeconds;
     }
 
+    /** The administrator's own row, not a school. Set by migrations only. */
+    @Column(nullable = false, insertable = false, updatable = false)
+    private boolean platform;
+
+    public boolean isPlatform() {
+        return platform;
+    }
+
     public InstitutionType getType() {
         return type;
     }

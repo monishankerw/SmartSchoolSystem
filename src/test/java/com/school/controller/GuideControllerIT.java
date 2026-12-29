@@ -42,7 +42,7 @@ class GuideControllerIT {
                 .contains("mark attendance").contains("at a glance").doesNotContain("Audit logs", "salary structure");
         assertThat(text("/guide/how-it-works.pdf", user("p").roles("PARENT")))
                 .contains("report card").doesNotContain("at a glance", "Audit logs");
-        assertThat(text("/guide/how-it-works.pdf", user("a").roles("ADMIN")))
+        assertThat(text("/guide/how-it-works.pdf", user("a").roles("OWNER")))
                 .contains("Audit logs", "Librarian", "Accountant", "Parent");
     }
 
@@ -63,10 +63,10 @@ class GuideControllerIT {
     void everyLinkedPageOpensForItsRole() throws Exception {
         for (var e : com.school.service.GuideLinks.byRole().entrySet()) {
             String login = switch (e.getKey()) {
-                case ADMIN -> "admin";
-                default -> e.getKey().name().toLowerCase();
+                case OWNER -> "admin";
+                default -> e.getKey().name().toLowerCase().replace("_", "");
             };
-            Long school = e.getKey() == com.school.entity.enums.RoleName.OWNER ? schools.platform().id()
+            Long school = e.getKey() == com.school.entity.enums.RoleName.SUPER_ADMIN ? schools.platform().id()
                     : schools.firstSchool().orElseThrow().id();
             var principal = com.school.tenancy.SchoolScope.call(school, () -> userDetailsService.loadUserByUsername(login));
             for (String path : e.getValue()) {

@@ -1,5 +1,9 @@
 package com.school.service;
 
+import com.school.dto.ThemeForm;
+import com.school.entity.SchoolSettings;
+import com.school.repository.SchoolSettingsRepository;
+import com.school.utility.ThemeCss;
 import com.school.tenancy.CurrentSchool;
 import com.school.tenancy.PerSchoolCache;
 import com.school.dto.BrandingView;
@@ -29,11 +33,13 @@ public class BrandingService {
     private final MediaFileRepository mediaRepository;
     private final SchoolContext schoolContext;
     private final AuditService auditService;
+    private final SchoolSettingsRepository settingsRepository;
 
     private final PerSchoolCache<BrandingView> cached;
 
     public BrandingService(MediaFileRepository mediaRepository, SchoolContext schoolContext, CurrentSchool currentSchool,
-                           AuditService auditService) {
+                           AuditService auditService, SchoolSettingsRepository settingsRepository) {
+        this.settingsRepository = settingsRepository;
         this.mediaRepository = mediaRepository;
         this.schoolContext = schoolContext;
         this.cached = new PerSchoolCache<>(currentSchool, TTL, this::load);
@@ -64,12 +70,43 @@ public class BrandingService {
         return load();
     }
 
+    @Transactional(readOnly = true)
+    public ThemeForm theme() {
+        ThemeForm form = new ThemeForm();
+        settingsRepository.findCurrent().ifPresent(s -> org.springframework.beans.BeanUtils.copyProperties(s, form));
+        return form;
+    }
+
+    /** Saves the colours and footer; every page shows them from the next click. */
+    @Transactional
+    public BrandingView updateTheme(ThemeForm form) {
+        SchoolSettings s = settingsRepository.findCurrent().orElseGet(SchoolSettings::new);
+        s.setPrimaryColor(orNull(form.getPrimaryColor()));
+        s.setSecondaryColor(orNull(form.getSecondaryColor()));
+        s.setBackgroundColor(orNull(form.getBackgroundColor()));
+        s.setSidebarColor(orNull(form.getSidebarColor()));
+        s.setHeaderColor(orNull(form.getHeaderColor()));
+        s.setButtonColor(orNull(form.getButtonColor()));
+        s.setFooterText(orNull(form.getFooterText()));
+        settingsRepository.saveAndFlush(s);
+        auditService.log("UPDATE", "SchoolSettings", s.getId(), "Theme colours and footer changed");
+        invalidate();
+        return load();
+    }
+
+    private static String orNull(String value) {
+        return StringUtils.hasText(value) ? value.trim() : null;
+    }
+
     private BrandingView load() {
         Map<ImageSlot, List<String>> urls = new EnumMap<>(ImageSlot.class);
         for (MediaFile m : mediaRepository.findActiveBranding()) {
             urls.computeIfAbsent(m.getSlot(), k -> new java.util.ArrayList<>()).add(m.getUrl());
         }
         School school = schoolContext.findCurrentSchool().orElse(null);
+        SchoolSettings settings = school == null ? null : settingsRepository.findCurrent().orElse(null);
+        String theme = settings == null ? "" : ThemeCss.of(settings.getPrimaryColor(), settings.getSecondaryColor(),
+                settings.getBackgroundColor(), settings.getSidebarColor(), settings.getHeaderColor(), settings.getButtonColor());
         String schoolLogo = school != null && StringUtils.hasText(school.getLogoUrl()) ? school.getLogoUrl() : null;
         int rotation = school != null && school.getBackgroundRotationSeconds() != null
                 ? school.getBackgroundRotationSeconds() : 8;
@@ -79,7 +116,7 @@ public class BrandingService {
                 last(urls, ImageSlot.STUDENT_PLACEHOLDER, null),
                 all(urls, ImageSlot.LOGIN_BACKGROUND),
                 all(urls, ImageSlot.DASHBOARD_BACKGROUND),
-                rotation);
+                rotation, theme, settings == null ? null : settings.getFooterText());
     }
 
     /** Single slots: the active upload, else the configured fallback, else the bundled default. */

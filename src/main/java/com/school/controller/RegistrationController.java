@@ -32,7 +32,7 @@ public class RegistrationController {
             return "redirect:/";
         }
         if (!registrationService.isEnabled()) {
-            return "redirect:/register/request";   // ask the administrator instead
+            return "redirect:/register/request";   // ask the owner instead
         }
         model.addAttribute("registrationForm", new RegistrationForm());
         return view(model);

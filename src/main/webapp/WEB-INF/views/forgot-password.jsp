@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Forgot password | SmartSchool ERP</title>
+    <title>Forgot password | <c:out value="${not empty school and not school.platform ? school.name : productName}"/></title>
     <link rel="icon" href="<c:url value='${branding.faviconUrl}'/>">
     <script src="<c:url value='/js/theme.js'/>"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
           integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
     <link rel="stylesheet" href="<c:url value='/css/app.css'/>">
+    <style id="ssTheme">${branding.themeCss}</style>
 </head><body>
 <div class="d-flex align-items-center justify-content-center p-3" style="min-height:100vh">
     <div class="card" style="max-width:460px;width:100%">

@@ -27,10 +27,10 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
-/** Email dashboard/history, settings with test email, and template management (administrators). */
+/** Email dashboard/history, settings with test email, and template management (owners). */
 @Controller
 @RequestMapping("/email")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasRole('OWNER')")
 public class EmailController {
 
     private static final Set<String> SORTABLE = Set.of("createdAt", "status", "recipientEmail", "sentAt");

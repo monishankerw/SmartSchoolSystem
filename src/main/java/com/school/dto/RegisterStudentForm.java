@@ -3,7 +3,7 @@ package com.school.dto;
 import com.school.security.PasswordPolicy;
 import jakarta.validation.constraints.*;
 
-/** Administrator's registration of a new student: the admission details plus the login. */
+/** Owner's registration of a new student: the admission details plus the login. */
 public class RegisterStudentForm extends StudentForm {
 
     /** Blank: generated from the admission number, mobile number or employee code. */

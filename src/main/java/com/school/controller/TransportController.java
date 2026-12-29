@@ -28,12 +28,12 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Transport: routes, vehicles and student assignments. URL rule allows ADMIN, PRINCIPAL, ACCOUNTANT; writes ADMIN, PRINCIPAL. */
+/** Transport: routes, vehicles and student assignments. URL rule allows OWNER, PRINCIPAL, ACCOUNTANT; writes OWNER, PRINCIPAL. */
 @Controller
 @RequestMapping("/transport")
 public class TransportController {
 
-    private static final String WRITE = "hasAnyRole('ADMIN','PRINCIPAL')";
+    private static final String WRITE = "hasAnyRole('OWNER','PRINCIPAL')";
 
     private final TransportService transportService;
 

@@ -19,42 +19,42 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 
 /**
- * The owner opens a school and works in it as its administrator, then goes back. The school is kept in the sign-in of
+ * The administrator opens a school and works in it as its owner, then goes back. The school is kept in the sign-in of
  * the session, so every query stays limited to that one school exactly as for its own staff. Both the school's audit log
- * and the owner's show the visit.
+ * and the administrator's show the visit.
  */
 @Controller
-public class OwnerVisitController {
+public class SchoolVisitController {
 
     private final SchoolDirectory schools;
     private final AuditService auditService;
     private final SecurityContextRepository contexts = new HttpSessionSecurityContextRepository();
 
-    public OwnerVisitController(SchoolDirectory schools, AuditService auditService) {
+    public SchoolVisitController(SchoolDirectory schools, AuditService auditService) {
         this.schools = schools;
         this.auditService = auditService;
     }
 
-    @PostMapping("/owner/schools/{id}/open")
-    @PreAuthorize("hasRole('OWNER')")
-    public String open(@PathVariable Long id, @AuthenticationPrincipal SecurityUser owner, HttpServletRequest request,
+    @PostMapping("/admin/schools/{id}/open")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    public String open(@PathVariable Long id, @AuthenticationPrincipal SecurityUser administrator, HttpServletRequest request,
                        HttpServletResponse response) {
         SchoolDirectory.Info school = schools.byId(id).filter(s -> !s.platform())
                 .orElseThrow(() -> new BusinessException("Institute not found."));
         auditService.log("OPEN", "School", id, "Opened " + school.name() + " (" + school.code() + ")");
-        signIn(owner.visiting(id), request, response);
-        SchoolScope.run(id, () -> auditService.log("OWNER_OPEN", "School", id, "The owner opened this place"));
+        signIn(administrator.visiting(id), request, response);
+        SchoolScope.run(id, () -> auditService.log("ADMIN_OPEN", "School", id, "The administrator opened this place"));
         return "redirect:/dashboard";
     }
 
-    @PostMapping("/owner-visit/leave")
+    @PostMapping("/school-visit/leave")
     public String leave(@AuthenticationPrincipal SecurityUser user, HttpServletRequest request, HttpServletResponse response) {
         if (user == null || !user.isVisiting()) {
             return "redirect:/";
         }
-        auditService.log("OWNER_LEAVE", "School", user.getSchoolId(), "The owner left this place");
-        signIn(user.getOwner(), request, response);
-        return "redirect:/owner/schools";
+        auditService.log("ADMIN_LEAVE", "School", user.getSchoolId(), "The administrator left this place");
+        signIn(user.getAdministrator(), request, response);
+        return "redirect:/admin/schools";
     }
 
     private void signIn(SecurityUser user, HttpServletRequest request, HttpServletResponse response) {

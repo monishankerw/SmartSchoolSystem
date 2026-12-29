@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * First-run pages: /setup creates the first administrator, /setup/owner the Owner. Details, then the code sent by
+ * First-run pages: /setup creates the first owner, /setup/admin the administrator. Details, then the code sent by
  * email. Each page is closed once its account exists.
  */
 @Controller
@@ -30,7 +30,7 @@ public class SetupController {
         this.service = service;
     }
 
-    @GetMapping({"/setup", "/setup/owner"})
+    @GetMapping({"/setup", "/setup/admin"})
     public String form(Model model, HttpServletRequest request) {
         Kind kind = kind(request);
         if (!service.isRequired(kind)) {
@@ -43,7 +43,7 @@ public class SetupController {
         return "setup";
     }
 
-    @PostMapping({"/setup", "/setup/owner"})
+    @PostMapping({"/setup", "/setup/admin"})
     public String begin(@Valid @ModelAttribute("accountForm") FirstAccountForm form, BindingResult result, Model model,
                         HttpServletRequest request) {
         Kind kind = kind(request);
@@ -63,7 +63,7 @@ public class SetupController {
         return "redirect:" + path(kind) + "/verify";
     }
 
-    @GetMapping({"/setup/verify", "/setup/owner/verify"})
+    @GetMapping({"/setup/verify", "/setup/admin/verify"})
     public String verifyForm(Model model, HttpServletRequest request) {
         Kind kind = kind(request);
         if (!service.isRequired(kind)) {
@@ -79,7 +79,7 @@ public class SetupController {
         return "setup-verify";
     }
 
-    @PostMapping({"/setup/verify", "/setup/owner/verify"})
+    @PostMapping({"/setup/verify", "/setup/admin/verify"})
     public String verify(@RequestParam String code, HttpServletRequest request, RedirectAttributes redirect) {
         Kind kind = kind(request);
         if (!service.isRequired(kind)) {
@@ -95,7 +95,7 @@ public class SetupController {
         return signIn(kind, true);
     }
 
-    @PostMapping({"/setup/resend", "/setup/owner/resend"})
+    @PostMapping({"/setup/resend", "/setup/admin/resend"})
     public String resend(HttpServletRequest request, RedirectAttributes redirect) {
         Kind kind = kind(request);
         try {
@@ -114,16 +114,16 @@ public class SetupController {
     }
 
     private static Kind kind(HttpServletRequest request) {
-        return request.getRequestURI().startsWith(request.getContextPath() + "/setup/owner") ? Kind.OWNER : Kind.ADMIN;
+        return request.getRequestURI().startsWith(request.getContextPath() + "/setup/admin") ? Kind.SUPER_ADMIN : Kind.OWNER;
     }
 
     private static String path(Kind kind) {
-        return kind == Kind.OWNER ? "/setup/owner" : "/setup";
+        return kind == Kind.SUPER_ADMIN ? "/setup/admin" : "/setup";
     }
 
     private static String signIn(Kind kind, boolean created) {
-        String url = kind == Kind.OWNER ? "redirect:/login?school=OWNER" : "redirect:/login";
-        return created ? url + (kind == Kind.OWNER ? "&setup" : "?setup") : url;
+        String url = kind == Kind.SUPER_ADMIN ? "redirect:/login?school=PLATFORM" : "redirect:/login";
+        return created ? url + (kind == Kind.SUPER_ADMIN ? "&setup" : "?setup") : url;
     }
 
     private static String pending(Kind kind) {

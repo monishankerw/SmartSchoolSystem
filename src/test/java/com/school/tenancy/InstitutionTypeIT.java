@@ -46,9 +46,13 @@ class InstitutionTypeIT {
     }
 
     private void add(String code, String name, String type) throws Exception {
-        mvc.perform(post("/owner/schools").session(login("OWNER", "owner", "Owner@12345")).with(csrf()).param("type", type)
+        mvc.perform(post("/admin/schools").session(login("PLATFORM", "superadmin", "Owner@12345")).with(csrf()).param("type", type)
                 .param("name", name).param("code", code).param("state", "Bihar").param("adminName", "Head")
-                .param("adminUsername", "admin").param("adminPassword", PASSWORD)).andExpect(redirectedUrl("/owner/schools"));
+                .param("adminUsername", "admin").param("adminPassword", "First12345")).andExpect(redirectedUrl("/admin/schools"));
+        MockHttpSession first = (MockHttpSession) mvc.perform(post("/login").with(csrf()).param("school", code).param("username", "admin")
+                .param("password", "First12345")).andExpect(redirectedUrl("/profile/password?first")).andReturn().getRequest().getSession();
+        mvc.perform(post("/profile/password").session(first).with(csrf()).param("currentPassword", "First12345")
+                .param("newPassword", PASSWORD).param("confirmPassword", PASSWORD)).andExpect(redirectedUrl("/"));
     }
 
     private MockHttpSession login(String code, String username, String password) throws Exception {
@@ -107,12 +111,12 @@ class InstitutionTypeIT {
 
     @Test
     void ownerSeesAllTypesTogetherAndTheTypeIsChecked() throws Exception {
-        MockHttpSession owner = login("OWNER", "owner", "Owner@12345");
-        mvc.perform(get("/owner/schools").session(owner)).andExpect(status().isOk()).andExpect(model().attributeExists("totals"));
-        mvc.perform(get("/api/owner/schools").session(owner)).andExpect(status().isOk())
+        MockHttpSession administrator = login("PLATFORM", "superadmin", "Owner@12345");
+        mvc.perform(get("/admin/schools").session(administrator)).andExpect(status().isOk()).andExpect(model().attributeExists("totals"));
+        mvc.perform(get("/api/admin/schools").session(administrator)).andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.code=='COL-1')].type").value("COLLEGE"))
                 .andExpect(jsonPath("$[?(@.code=='COACH-1')].type").value("COACHING"));
-        mvc.perform(post("/owner/schools").session(owner).with(csrf()).param("type", "HOSPITAL").param("name", "X").param("code", "XXX-1")
+        mvc.perform(post("/admin/schools").session(administrator).with(csrf()).param("type", "HOSPITAL").param("name", "X").param("code", "XXX-1")
                 .param("state", "Bihar").param("adminName", "H").param("adminUsername", "admin"))
                 .andExpect(status().isOk()).andExpect(model().attributeHasFieldErrors("schoolForm", "type"));
         assertThat(schools.byCode("XXX-1")).isEmpty();

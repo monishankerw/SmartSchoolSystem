@@ -73,6 +73,7 @@ class BrevoApiIT {
         BREVO.stop(0);
     }
 
+    @Autowired com.school.tenancy.SchoolDirectory schools;
     @Autowired EmailWorker worker;
     @Autowired EmailOutboxService outbox;
     @Autowired EmailSettingsService settings;
@@ -113,7 +114,7 @@ class BrevoApiIT {
         assertThat(KEYS).containsExactly("POST " + KEY);
         JsonNode b = BODIES.get(0);
         assertThat(b.at("/sender/email").asText()).isEqualTo("office@school.test");
-        assertThat(b.at("/sender/name").asText()).isEqualTo("SmartSchool ERP");
+        assertThat(b.at("/sender/name").asText()).isEqualTo(schools.firstSchool().orElseThrow().name());
         assertThat(b.at("/to/0/email").asText()).isEqualTo("parent@school.test");
         assertThat(b.at("/replyTo/email").asText()).isEqualTo("reply@school.test");
         assertThat(b.get("subject").asText()).isEqualTo("Welcome");

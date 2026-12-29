@@ -22,7 +22,7 @@
                 </select>
             </form>
             <div class="d-flex gap-2">
-            <sec:authorize access="hasAnyRole('ADMIN','ACCOUNTANT')">
+            <sec:authorize access="hasAnyRole('OWNER','ACCOUNTANT')">
                 <form method="post" action="<c:url value='/fees/pending/remind'/>" data-confirm="Email a fee reminder to the parents listed here?">
                     <sec:csrfInput/><c:if test="${not empty classId}"><input type="hidden" name="classId" value="${classId}"></c:if>
                     <button class="btn btn-outline-primary" type="submit"><i class="bi bi-envelope me-1"></i>Email reminders</button>
@@ -46,7 +46,7 @@
                         <td class="text-end fw-bold text-danger">&#8377;<fmt:formatNumber value="${r.balance}" minFractionDigits="2"/></td>
                         <td><c:if test="${r.overdueHeads > 0}"><span class="badge text-bg-danger"><c:out value="${r.overdueHeads}"/> overdue</span></c:if></td>
                         <td class="text-end">
-                            <sec:authorize access="hasAnyRole('ADMIN','ACCOUNTANT')">
+                            <sec:authorize access="hasAnyRole('OWNER','ACCOUNTANT')">
                                 <a class="btn btn-sm btn-success" href="<c:url value='/fees/collect/${r.student.id}'/>"><i class="bi bi-cash"></i> Collect</a>
                             </sec:authorize>
                         </td>

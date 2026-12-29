@@ -48,6 +48,7 @@
                                     <select name="role" class="form-select form-select-sm" style="max-width:150px" aria-label="Role">
                                         <option value="ACCOUNTANT">Accountant</option>
                                         <option value="LIBRARIAN">Librarian</option>
+                                        <option value="EMPLOYEE">Employee</option>
                                         <option value="TEACHER">${terms.teacher}</option>
                                     </select>
                                 </c:if>

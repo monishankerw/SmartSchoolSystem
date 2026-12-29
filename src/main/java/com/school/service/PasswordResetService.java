@@ -1,5 +1,6 @@
 package com.school.service;
 
+import com.school.entity.enums.TokenPurpose;
 import com.school.tenancy.CurrentSchool;
 import com.school.email.EmailEvents;
 import com.school.entity.PasswordResetToken;
@@ -34,6 +35,7 @@ import java.util.HexFormat;
 public class PasswordResetService {
 
     public static final int TOKEN_MINUTES = 30;
+    public static final int ACTIVATION_HOURS = 48;
     private static final Logger log = LoggerFactory.getLogger(PasswordResetService.class);
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -44,10 +46,13 @@ public class PasswordResetService {
     private final RateLimiter rateLimiter;
     private final AuditService auditService;
     private final CurrentSchool currentSchool;
+    private final com.school.security.UserSessions sessions;
 
     public PasswordResetService(UserRepository userRepository, PasswordResetTokenRepository tokenRepository,
                                 PasswordEncoder passwordEncoder, EmailEvents emailEvents, RateLimiter rateLimiter,
-                                AuditService auditService, CurrentSchool currentSchool) {
+                                AuditService auditService, CurrentSchool currentSchool,
+                                com.school.security.UserSessions sessions) {
+        this.sessions = sessions;
         this.currentSchool = currentSchool;
         this.userRepository = userRepository;
         this.tokenRepository = tokenRepository;
@@ -72,9 +77,29 @@ public class PasswordResetService {
                 .or(() -> userRepository.findByEmailIgnoreCase(id))
                 .orElse(null);
         if (user == null || !user.isEnabled() || !StringUtils.hasText(user.getEmail())) {
-            log.info("Password reset requested for '{}': no enabled account with an email address", id);
+            log.info("Password reset requested for an unknown account or one without an email address");
             return;
         }
+        PasswordResetToken t = newToken(user, TokenPurpose.RESET, LocalDateTime.now().plusMinutes(TOKEN_MINUTES), clientIp);
+        emailEvents.passwordReset(user, t.getRawToken(), t.getId(), TOKEN_MINUTES);
+        auditService.log("PASSWORD_RESET_REQUEST", "User", user.getId(), "Reset link emailed");
+    }
+
+    /**
+     * Emails the person of a new account a link to choose the first password. Works once and expires; the temporary
+     * password the office hands out keeps working for people without email.
+     */
+    @Transactional
+    public boolean sendActivation(User user) {
+        if (!StringUtils.hasText(user.getEmail())) {
+            return false;
+        }
+        PasswordResetToken t = newToken(user, TokenPurpose.ACTIVATION, LocalDateTime.now().plusHours(ACTIVATION_HOURS), null);
+        emailEvents.accountActivation(user, t.getRawToken(), t.getId(), ACTIVATION_HOURS);
+        return true;
+    }
+
+    private PasswordResetToken newToken(User user, TokenPurpose purpose, LocalDateTime expiresAt, String clientIp) {
         tokenRepository.invalidateForUser(user.getId(), LocalDateTime.now());
         byte[] raw = new byte[32];
         RANDOM.nextBytes(raw);
@@ -82,16 +107,24 @@ public class PasswordResetService {
         PasswordResetToken t = new PasswordResetToken();
         t.setUser(user);
         t.setTokenHash(sha256(token));
-        t.setExpiresAt(LocalDateTime.now().plusMinutes(TOKEN_MINUTES));
+        t.setPurpose(purpose);
+        t.setExpiresAt(expiresAt);
         t.setRequestedIp(clientIp);
         t = tokenRepository.save(t);
-        emailEvents.passwordReset(user, token, t.getId(), TOKEN_MINUTES);
-        auditService.log("PASSWORD_RESET_REQUEST", "User", user.getId(), "Reset link emailed");
+        t.setRawToken(token);
+        return t;
     }
 
     @Transactional(readOnly = true)
     public boolean isValid(String token) {
         return findUsable(token) != null;
+    }
+
+    /** True when the link belongs to a new account, for the wording of the page. */
+    @Transactional(readOnly = true)
+    public boolean isActivation(String token) {
+        PasswordResetToken t = findUsable(token);
+        return t != null && t.getPurpose() == TokenPurpose.ACTIVATION;
     }
 
     @Transactional
@@ -106,6 +139,11 @@ public class PasswordResetService {
         PasswordPolicy.require(newPassword);
         User user = t.getUser();
         user.setPassword(passwordEncoder.encode(newPassword));
+        user.setMustChangePassword(false);
+        user.setEmailVerified(true);   // the link was sent to this address
+        userRepository.flush();
+        userRepository.unlock(user.getId());
+        sessions.end(user.getId());
         tokenRepository.invalidateForUser(user.getId(), LocalDateTime.now());
         auditService.log("PASSWORD_RESET", "User", user.getId(), "Password reset with emailed link");
     }

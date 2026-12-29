@@ -70,7 +70,7 @@ public class NoticeService {
         if (user == null) {
             return EnumSet.of(NoticeAudience.ALL);
         }
-        if (user.hasRole("ADMIN") || user.hasRole("PRINCIPAL")) {
+        if (user.hasRole("OWNER") || user.hasRole("PRINCIPAL")) {
             return EnumSet.allOf(NoticeAudience.class);
         }
         EnumSet<NoticeAudience> set = EnumSet.of(NoticeAudience.ALL);
@@ -84,7 +84,7 @@ public class NoticeService {
             set.add(NoticeAudience.TEACHERS);
             set.add(NoticeAudience.STAFF);
         }
-        if (user.hasRole("ACCOUNTANT") || user.hasRole("LIBRARIAN")) {
+        if (user.hasRole("EMPLOYEE") || user.hasRole("ACCOUNTANT") || user.hasRole("LIBRARIAN")) {
             set.add(NoticeAudience.STAFF);
         }
         return set;
@@ -128,7 +128,7 @@ public class NoticeService {
     public Set<NoticeAudience> audiencesForAuthorities(Collection<? extends GrantedAuthority> authorities) {
         Set<String> roles = authorities == null ? Set.of()
                 : authorities.stream().map(GrantedAuthority::getAuthority).collect(Collectors.toSet());
-        if (roles.contains("ROLE_ADMIN") || roles.contains("ROLE_PRINCIPAL")) {
+        if (roles.contains("ROLE_OWNER") || roles.contains("ROLE_PRINCIPAL")) {
             return EnumSet.allOf(NoticeAudience.class);
         }
         EnumSet<NoticeAudience> set = EnumSet.of(NoticeAudience.ALL);
@@ -142,7 +142,7 @@ public class NoticeService {
             set.add(NoticeAudience.TEACHERS);
             set.add(NoticeAudience.STAFF);
         }
-        if (roles.contains("ROLE_ACCOUNTANT") || roles.contains("ROLE_LIBRARIAN")) {
+        if (roles.contains("ROLE_EMPLOYEE") || roles.contains("ROLE_ACCOUNTANT") || roles.contains("ROLE_LIBRARIAN")) {
             set.add(NoticeAudience.STAFF);
         }
         return set;
@@ -185,7 +185,7 @@ public class NoticeService {
             case STUDENTS -> new RoleName[]{RoleName.STUDENT};
             case PARENTS -> new RoleName[]{RoleName.PARENT};
             case TEACHERS -> new RoleName[]{RoleName.TEACHER};
-            case STAFF -> new RoleName[]{RoleName.TEACHER, RoleName.ACCOUNTANT, RoleName.LIBRARIAN, RoleName.PRINCIPAL};
+            case STAFF -> new RoleName[]{RoleName.TEACHER, RoleName.ACCOUNTANT, RoleName.LIBRARIAN, RoleName.EMPLOYEE, RoleName.PRINCIPAL};
         };
     }
 

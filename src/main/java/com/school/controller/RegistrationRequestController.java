@@ -25,7 +25,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.Set;
 
-/** Public registration request, and the administrator's list to approve or reject. */
+/** Public registration request, and the owner's list to approve or reject. */
 @Controller
 public class RegistrationRequestController {
 
@@ -71,14 +71,14 @@ public class RegistrationRequestController {
     }
 
     @GetMapping("/users/requests")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     public String list(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "15") int size, Model model) {
         model.addAttribute("requests", service.pending(PageUtils.pageable(page, size, null, Set.of(), Sort.unsorted())));
         return "user/requests";
     }
 
     @PostMapping("/users/requests/{id}/approve")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     public String approve(@PathVariable Long id, @RequestParam(required = false) RoleName role, RedirectAttributes redirect) {
         try {
             redirect.addFlashAttribute("successMessage", "Approved. " + service.approve(id, role) + " can sign in now.");
@@ -89,7 +89,7 @@ public class RegistrationRequestController {
     }
 
     @PostMapping("/users/requests/{id}/reject")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     public String reject(@PathVariable Long id, RedirectAttributes redirect) {
         try {
             service.reject(id);

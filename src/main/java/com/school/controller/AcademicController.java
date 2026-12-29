@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
  */
 @Controller
 @RequestMapping("/academics")
-@PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL','TEACHER')")
+@PreAuthorize("hasAnyRole('OWNER','PRINCIPAL','TEACHER')")
 public class AcademicController {
 
     private final AcademicService academicService;

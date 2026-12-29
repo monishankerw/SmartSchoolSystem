@@ -186,7 +186,7 @@ class AuthApiIT {
         Instant past = Instant.now().minusSeconds(3600);
         JwtClaimsSet claims = JwtClaimsSet.builder().issuer("smartschool-erp").subject("admin")
                 .issuedAt(past.minusSeconds(600)).expiresAt(past)
-                .claim(JwtConfig.CLAIM_TOKEN_TYPE, JwtConfig.ACCESS).claim(JwtConfig.CLAIM_ROLES, List.of("ROLE_ADMIN")).build();
+                .claim(JwtConfig.CLAIM_TOKEN_TYPE, JwtConfig.ACCESS).claim(JwtConfig.CLAIM_ROLES, List.of("ROLE_OWNER")).build();
         String expired = jwtEncoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
                 .getTokenValue();
         mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + expired))

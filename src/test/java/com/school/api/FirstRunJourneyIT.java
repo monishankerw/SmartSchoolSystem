@@ -84,7 +84,7 @@ class FirstRunJourneyIT {
     }
 
     private static String lastCode(CapturedOutput log) {
-        Matcher m = Pattern.compile("new account \\(first administrator\\) is shown here:\\s+(\\d{6})").matcher(log.getAll());
+        Matcher m = Pattern.compile("new account \\(first owner\\) is shown here:\\s+(\\d{6})").matcher(log.getAll());
         String code = null;
         while (m.find()) {
             code = m.group(1);
@@ -104,8 +104,8 @@ class FirstRunJourneyIT {
         postJson("/api/auth/setup/verify", Map.of("setupId", id, "code", code.equals("000000") ? "111111" : "000000"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("Incorrect code")));
-        // The administrator's code must not open the Owner account.
-        postJson("/api/auth/setup/owner/verify", Map.of("setupId", id, "code", code)).andExpect(status().isBadRequest());
+        // The owner's code must not open the administrator account.
+        postJson("/api/auth/setup/admin/verify", Map.of("setupId", id, "code", code)).andExpect(status().isBadRequest());
         mvc.perform(post("/api/auth/setup").contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(setupBody()))
                 .with(r -> { r.setRemoteAddr("203.0.113.9"); return r; })).andExpect(status().isBadRequest());
         assertThat(jdbc.queryForObject("select count(*) from users", Long.class)).isZero();
@@ -118,7 +118,7 @@ class FirstRunJourneyIT {
                 .andExpect(redirectedUrl("/setup/verify")).andReturn();
         var session = (org.springframework.mock.web.MockHttpSession) begun.getRequest().getSession();
         mvc.perform(get("/setup/verify").session(session)).andExpect(status().isOk()).andExpect(view().name("setup-verify"));
-        mvc.perform(get("/setup/owner/verify").session(session)).andExpect(redirectedUrl("/setup/owner"));
+        mvc.perform(get("/setup/admin/verify").session(session)).andExpect(redirectedUrl("/setup/admin"));
         mvc.perform(post("/setup/verify").with(csrf()).session(session).param("code", lastCode(log)))
                 .andExpect(redirectedUrl("/login?setup"));
         assertThat(jdbc.queryForObject("select count(*) from users u join schools s on s.id = u.school_id "
@@ -127,11 +127,11 @@ class FirstRunJourneyIT {
 
     @Test
     void fullJourneyFromEmptyDatabaseToParentLogin(CapturedOutput log) throws Exception {
-        // 1. First administrator via the code
+        // 1. First owner via the code
         String id = begin();
         postJson("/api/auth/setup/verify", Map.of("setupId", id, "code", lastCode(log)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.roles[0]").value("ROLE_ADMIN"));
+                .andExpect(jsonPath("$.roles[0]").value("ROLE_OWNER"));
         postJson("/api/auth/setup", setupBody()).andExpect(status().isBadRequest());   // setup is closed now
         mvc.perform(get("/setup")).andExpect(redirectedUrl("/login"));
 
@@ -143,7 +143,7 @@ class FirstRunJourneyIT {
 
         // 2. Admin admits a student (web form)
         Long section = sectionRepository.findAllWithDetails().get(0).getId();
-        mvc.perform(post("/students").with(csrf()).with(user("principaladmin").roles("ADMIN"))
+        mvc.perform(post("/students").with(csrf()).with(user("principaladmin").roles("OWNER"))
                         .param("firstName", "Diya").param("lastName", "Menon").param("dateOfBirth", "2015-03-08")
                         .param("gender", "FEMALE").param("admissionDate", "2026-06-01").param("sectionId", section.toString())
                         .param("status", "ACTIVE").param("motherName", "Lakshmi Menon").param("parentPhone", "9447001122"))

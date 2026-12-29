@@ -1,5 +1,8 @@
 package com.school.tenancy;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import com.school.entity.enums.InstitutionType;
 import com.school.dto.SchoolRegistrationForm;
 import com.school.entity.enums.RoleName;
@@ -28,12 +31,12 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * The owner's view across schools: only names, counts and status, never the schools' own records (for those the owner opens one school, see OwnerVisitController). It works across
- * schools on purpose, so it uses plain SQL that names the school in every statement.
+ * The administrator's view across schools: only names, counts, status and the audit trail, never the schools'
+ * own records (for those the administrator opens one school, see SchoolVisitController). It works across schools on purpose, so it uses plain SQL that names the school in every statement.
  */
 @Service
-@PreAuthorize("hasRole('OWNER')")
-public class OwnerService {
+@PreAuthorize("hasRole('SUPER_ADMIN')")
+public class PlatformService {
 
     /** One line of the schools page. A class with getters because JSP pages read it. */
     public static class Row {
@@ -43,11 +46,16 @@ public class OwnerService {
         private final String code;
         private final String place;
         private final boolean active;
+        private final boolean blocked;
+        private final String statusNote;
         private final long students;
         private final long users;
         private final String plan;
 
-        Row(Long id, InstitutionType type, String name, String code, String place, boolean active, long students, long users, String plan) {
+        Row(Long id, InstitutionType type, String name, String code, String place, boolean active, boolean blocked, String statusNote,
+            long students, long users, String plan) {
+            this.blocked = blocked;
+            this.statusNote = statusNote;
             this.id = id;
             this.type = type;
             this.name = name;
@@ -65,6 +73,8 @@ public class OwnerService {
         public String getCode() { return code; }
         public String getPlace() { return place; }
         public boolean isActive() { return active; }
+        public boolean isBlocked() { return blocked; }
+        public String getStatusNote() { return statusNote; }
         public long getStudents() { return students; }
         public long getUsers() { return users; }
         public String getPlan() { return plan; }
@@ -94,8 +104,8 @@ public class OwnerService {
         }).toList();
     }
 
-    /** The password is null when the owner typed it. */
-    public record NewSchool(String code, String adminUsername, String temporaryPassword) {
+    /** The password is null when the administrator typed it. */
+    public record NewSchool(String code, String adminUsername, String temporaryPassword, Long schoolId, Long ownerId) {
     }
 
     private final JdbcTemplate jdbc;
@@ -103,7 +113,7 @@ public class OwnerService {
     private final SchoolDirectory schools;
     private final AuditService auditService;
 
-    public OwnerService(JdbcTemplate jdbc, PasswordEncoder passwordEncoder, SchoolDirectory schools, AuditService auditService) {
+    public PlatformService(JdbcTemplate jdbc, PasswordEncoder passwordEncoder, SchoolDirectory schools, AuditService auditService) {
         this.jdbc = jdbc;
         this.passwordEncoder = passwordEncoder;
         this.schools = schools;
@@ -114,7 +124,7 @@ public class OwnerService {
     public List<Row> list() {
         Map<Long, Long> students = counts("select school_id, count(*) from students where status = 'ACTIVE' group by school_id");
         Map<Long, Long> users = counts("select school_id, count(*) from users where enabled = true group by school_id");
-        return jdbc.query("select s.id, s.institution_type, s.name, s.code, s.city, s.state, s.active, sub.plan, sub.logins_used, "
+        return jdbc.query("select s.id, s.institution_type, s.name, s.code, s.city, s.state, s.active, s.blocked, s.status_note, sub.plan, sub.logins_used, "
                 + "sub.trial_login_limit, sub.expires_at from schools s left join subscriptions sub on sub.school_id = s.id "
                 + "where s.platform = false order by s.name, s.id", (rs, i) -> {
             Long id = rs.getLong("id");
@@ -127,6 +137,7 @@ public class OwnerService {
             String place = java.util.stream.Stream.of(rs.getString("city"), rs.getString("state"))
                     .filter(StringUtils::hasText).collect(Collectors.joining(", "));
             return new Row(id, InstitutionType.valueOf(rs.getString("institution_type")), rs.getString("name"), rs.getString("code"), place, rs.getBoolean("active"),
+                    rs.getBoolean("blocked"), rs.getString("status_note"),
                     students.getOrDefault(id, 0L), users.getOrDefault(id, 0L), text);
         });
     }
@@ -136,7 +147,7 @@ public class OwnerService {
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
-    /** Creates the school with its academic year, the usual classes of its type and the first administrator, or nothing at all. */
+    /** Creates the school with its academic year, the usual classes of its type and the first owner, or nothing at all. */
     @Transactional
     public NewSchool add(SchoolRegistrationForm form) {
         String code = form.getCode().trim().toUpperCase(Locale.ROOT);
@@ -170,27 +181,99 @@ public class OwnerService {
             }
             String username = form.getAdminUsername().trim();
             Long userId = insert("insert into users (school_id, username, password, full_name, email, enabled, "
-                            + "email_verified, created_at, version) values (?, ?, ?, ?, ?, true, false, ?, 0)",
+                            + "email_verified, must_change_password, created_at, version) values (?, ?, ?, ?, ?, true, false, true, ?, 0)",
                     schoolId, username, passwordEncoder.encode(password), form.getAdminName().trim(), trim(form.getAdminEmail()), now);
             jdbc.update("insert into user_roles (user_id, role_id) select ?, id from roles where name = ?",
-                    userId, RoleName.ADMIN.authority());
+                    userId, RoleName.OWNER.authority());
             schools.invalidate();
             auditService.log("CREATE", "School", null, "Added " + form.getType().getLabel().toLowerCase(Locale.ROOT) + " " + form.getName().trim() + " (" + code + ")");
-            return new NewSchool(code, username, chosen ? null : password);
+            return new NewSchool(code, username, chosen ? null : password, schoolId, userId);
         } catch (DuplicateKeyException e) {
             throw new DuplicateResourceException("Institute code '" + code + "' is already used.");
         }
     }
 
-    /** Pausing signs everybody of the school out at their next click (within a minute on other servers). Data stays. */
+    /**
+     * ACTIVE, INACTIVE (e.g. a break) or BLOCKED (e.g. a breach of the rules; needs a reason). Without access everybody of
+     * the school is signed out at their next click (within a minute on other servers). Data stays.
+     */
+    public enum Access { ACTIVE, INACTIVE, BLOCKED }
+
     @Transactional
-    public void setActive(Long id, boolean active) {
-        int n = jdbc.update("update schools set active = ?, version = version + 1 where id = ? and platform = false", active, id);
+    public void setAccess(Long id, Access access, String reason) {
+        String note = trim(reason);
+        if (access == Access.BLOCKED && note == null) {
+            throw new BusinessException("Give a reason for blocking.");
+        }
+        if (note != null && note.length() > 255) {
+            throw new BusinessException("The reason can have at most 255 characters.");
+        }
+        int n = jdbc.update("update schools set active = ?, blocked = ?, status_note = ?, version = version + 1 "
+                + "where id = ? and platform = false", access == Access.ACTIVE, access == Access.BLOCKED,
+                access == Access.ACTIVE ? null : note, id);
         if (n != 1) {
             throw new BusinessException("Institute not found.");
         }
         schools.invalidate();
-        auditService.log(active ? "RESUME" : "PAUSE", "School", id, active ? "Access resumed" : "Access paused");
+        auditService.log(switch (access) {
+            case ACTIVE -> "RESUME";
+            case INACTIVE -> "PAUSE";
+            case BLOCKED -> "BLOCK";
+        }, "School", id, "Access of " + schools.byId(id).map(SchoolDirectory.Info::code).orElse("") + ": " + access
+                + (note == null ? "" : " (" + note + ")"));
+    }
+
+    /** One line of the audit trail of all schools. A class with getters because JSP pages read it. */
+    public static class Activity {
+        private final LocalDateTime at;
+        private final String school;
+        private final String username;
+        private final String action;
+        private final String entity;
+        private final String details;
+        private final String ip;
+
+        Activity(LocalDateTime at, String school, String username, String action, String entity, String details, String ip) {
+            this.at = at;
+            this.school = school;
+            this.username = username;
+            this.action = action;
+            this.entity = entity;
+            this.details = details;
+            this.ip = ip;
+        }
+
+        public LocalDateTime getAt() { return at; }
+        public String getSchool() { return school; }
+        public String getUsername() { return username; }
+        public String getAction() { return action; }
+        public String getEntity() { return entity; }
+        public String getDetails() { return details; }
+        public String getIp() { return ip; }
+    }
+
+    /** Who did what, newest first, in one school or in all of them (including the administrator's own actions). */
+    @Transactional(readOnly = true)
+    public Page<Activity> activity(Long schoolId, String q, Pageable page) {
+        StringBuilder where = new StringBuilder(" where 1 = 1");
+        List<Object> args = new java.util.ArrayList<>();
+        if (schoolId != null) {
+            where.append(" and a.school_id = ?");
+            args.add(schoolId);
+        }
+        if (StringUtils.hasText(q)) {
+            where.append(" and (lower(a.username) like ? or lower(a.action) like ? or lower(a.entity_name) like ?)");
+            String like = "%" + q.trim().toLowerCase(Locale.ROOT) + "%";
+            args.addAll(List.of(like, like, like));
+        }
+        Long total = jdbc.queryForObject("select count(*) from audit_logs a" + where, Long.class, args.toArray());
+        args.add(page.getPageSize());
+        args.add(page.getOffset());
+        List<Activity> rows = jdbc.query("select a.created_at, s.name, s.platform, a.username, a.action, a.entity_name, a.details, "
+                + "a.ip_address from audit_logs a join schools s on s.id = a.school_id" + where + " order by a.id desc limit ? offset ?",
+                (rs, i) -> new Activity(rs.getTimestamp(1).toLocalDateTime(), rs.getBoolean(3) ? "Administration" : rs.getString(2),
+                        rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8)), args.toArray());
+        return new PageImpl<>(rows, page, total == null ? 0 : total);
     }
 
     private Long insert(String sql, Object... values) {

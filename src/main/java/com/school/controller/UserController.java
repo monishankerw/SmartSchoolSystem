@@ -26,10 +26,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.Map;
 import java.util.Set;
 
-/** User accounts and role assignment (administrators only). */
+/** User accounts and role assignment (owners only). */
 @Controller
 @RequestMapping("/users")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasRole('OWNER')")
 public class UserController {
 
     private static final Set<String> SORTABLE = Set.of("username", "fullName", "lastLoginAt", "enabled");
@@ -60,7 +60,7 @@ public class UserController {
         return "user/list";
     }
 
-    /** Students, parents and employees without a login; the administrator creates one with a click. */
+    /** Students, parents and employees without a login; the owner creates one with a click. */
     @GetMapping("/people")
     public String people(@RequestParam(defaultValue = "STUDENT") PersonType type, @RequestParam(required = false) String q,
                          @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "15") int size, Model model) {
@@ -111,6 +111,28 @@ public class UserController {
     public String toggle(@PathVariable Long id, RedirectAttributes redirect) {
         userService.toggleEnabled(id);
         redirect.addFlashAttribute("successMessage", "User status updated.");
+        return "redirect:/users";
+    }
+
+    @PostMapping("/{id}/reset-password")
+    public String resetPassword(@PathVariable Long id, RedirectAttributes redirect) {
+        String password = userService.resetPassword(id);
+        redirect.addFlashAttribute("resetUsername", userService.get(id).getUsername());
+        redirect.addFlashAttribute("resetPassword", password);
+        return "redirect:/users";
+    }
+
+    @PostMapping("/{id}/activation")
+    public String activation(@PathVariable Long id, RedirectAttributes redirect) {
+        userService.resendActivation(id);
+        redirect.addFlashAttribute("successMessage", "Set-password link sent.");
+        return "redirect:/users";
+    }
+
+    @PostMapping("/{id}/delete")
+    public String delete(@PathVariable Long id, RedirectAttributes redirect) {
+        userService.delete(id);
+        redirect.addFlashAttribute("successMessage", "Login deleted.");
         return "redirect:/users";
     }
 

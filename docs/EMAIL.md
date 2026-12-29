@@ -42,7 +42,7 @@ employee email. Nobody without an email address is emailed.
 * **Atomic claiming**: a conditional `UPDATE` claims each row for exactly one worker, so several application instances
   can run safely. A claim expires after 5 minutes if a worker crashes (at-least-once delivery).
 * **Retries**: 1 attempt + **3 retries** with exponential backoff and jitter: about 1, 2 and 4 minutes. Invalid
-  addresses fail immediately. After the last retry the email is **FAILED**; administrators can retry it (or all
+  addresses fail immediately. After the last retry the email is **FAILED**; owners can retry it (or all
   failed emails) from the Email page or the API.
 * **Rate limiting**: the worker sends at most `MAIL_RATE_PER_MINUTE` (30) emails per minute per instance; password
   reset (3 per 15 min per account, 10 per IP), OTP (3 per 10 min), test emails (5 per 5 min) and simple emails

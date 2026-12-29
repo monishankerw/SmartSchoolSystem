@@ -28,7 +28,7 @@ import java.util.Set;
 /** Students. Photos: see {@link MediaApiController}. */
 @RestController
 @RequestMapping("/api/students")
-@PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL','TEACHER','ACCOUNTANT')")
+@PreAuthorize("hasAnyRole('OWNER','PRINCIPAL','TEACHER','ACCOUNTANT')")
 public class StudentApiController {
 
     private final StudentService students;
@@ -61,7 +61,7 @@ public class StudentApiController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     @ResponseStatus(HttpStatus.CREATED)
     public StudentView create(@Valid @RequestBody StudentForm form) {
         form.setId(null);
@@ -69,7 +69,7 @@ public class StudentApiController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     public StudentView update(@PathVariable Long id, @Valid @RequestBody StudentForm form) {
         form.setId(id);
         students.update(id, form);
@@ -77,14 +77,14 @@ public class StudentApiController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         students.delete(id);
     }
 
     @PostMapping("/{id}/logins")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     @ResponseStatus(HttpStatus.CREATED)
     public List<LoginView> createLogins(@PathVariable Long id) {
         return students.createPortalAccounts(id).entrySet().stream()

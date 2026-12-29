@@ -37,13 +37,15 @@ import java.time.LocalDateTime;
 /**
  * JWT authentication API.
  * <pre>
- * POST /api/auth/setup     first run only: create the first administrator (then /setup/verify with the emailed code)
+ * POST /api/auth/setup     first run only: create the first owner (then /setup/verify with the emailed code)
  * POST /api/auth/forgot-password  {"usernameOrEmail"} emails a reset link (same answer for unknown users)
  * POST /api/auth/reset-password   {"token","newPassword","confirmPassword"}
  * POST /api/auth/otp/send         email verification code to the signed-in user
  * POST /api/auth/otp/verify       {"code"} marks the email address verified
  * POST /api/auth/register  create a parent/student portal account (verified against admission records)
  * POST /api/auth/login     username + password -> access token (Bearer) + refresh token
+ * POST /api/auth/login/otp         {"email"} sends a sign-in code
+ * POST /api/auth/login/otp/verify  {"email","code"} -> tokens
  * POST /api/auth/refresh   refresh token -> new token pair (rotation)
  * GET  /api/auth/me        current user (requires Authorization: Bearer &lt;access token&gt;)
  * </pre>
@@ -62,13 +64,15 @@ public class AuthApiController {
     private final com.school.service.PasswordResetService passwordResetService;
     private final com.school.service.OtpService otpService;
     private final com.school.subscription.SubscriptionService subscriptionService;
+    private final com.school.security.OtpLogin otpLogin;
 
     public AuthApiController(AuthenticationConfiguration authenticationConfiguration, JwtTokenService tokenService,
                              RegistrationService registrationService, UserRepository userRepository,
                              CurrentUserService currentUserService, AuditService auditService,
                              FirstAccountService setupService, com.school.service.PasswordResetService passwordResetService,
                              com.school.service.OtpService otpService,
-                             com.school.subscription.SubscriptionService subscriptionService) throws Exception {
+                             com.school.subscription.SubscriptionService subscriptionService,
+                             com.school.security.OtpLogin otpLogin) throws Exception {
         this.authenticationManager = authenticationConfiguration.getAuthenticationManager();
         this.tokenService = tokenService;
         this.registrationService = registrationService;
@@ -79,6 +83,7 @@ public class AuthApiController {
         this.passwordResetService = passwordResetService;
         this.otpService = otpService;
         this.subscriptionService = subscriptionService;
+        this.otpLogin = otpLogin;
     }
 
     @PostMapping("/register")
@@ -98,26 +103,26 @@ public class AuthApiController {
     @PostMapping("/setup")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public SetupStarted setupAdmin(@Valid @RequestBody FirstAccountForm form, jakarta.servlet.http.HttpServletRequest http) {
-        return begin(Kind.ADMIN, form, http);
+        return begin(Kind.OWNER, form, http);
     }
 
     @PostMapping("/setup/verify")
     @ResponseStatus(HttpStatus.CREATED)
     public UserInfoResponse verifyAdmin(@Valid @RequestBody SetupCode body) {
-        return toInfo(setupService.finish(Kind.ADMIN, body.setupId(), body.code()));
-    }
-
-    /** The same for the Owner, while there is none. */
-    @PostMapping("/setup/owner")
-    @ResponseStatus(HttpStatus.ACCEPTED)
-    public SetupStarted setupOwner(@Valid @RequestBody FirstAccountForm form, jakarta.servlet.http.HttpServletRequest http) {
-        return begin(Kind.OWNER, form, http);
-    }
-
-    @PostMapping("/setup/owner/verify")
-    @ResponseStatus(HttpStatus.CREATED)
-    public UserInfoResponse verifyOwner(@Valid @RequestBody SetupCode body) {
         return toInfo(setupService.finish(Kind.OWNER, body.setupId(), body.code()));
+    }
+
+    /** The same for the administrator, while there is none. */
+    @PostMapping("/setup/admin")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public SetupStarted setupSuperAdmin(@Valid @RequestBody FirstAccountForm form, jakarta.servlet.http.HttpServletRequest http) {
+        return begin(Kind.SUPER_ADMIN, form, http);
+    }
+
+    @PostMapping("/setup/admin/verify")
+    @ResponseStatus(HttpStatus.CREATED)
+    public UserInfoResponse verifySuperAdmin(@Valid @RequestBody SetupCode body) {
+        return toInfo(setupService.finish(Kind.SUPER_ADMIN, body.setupId(), body.code()));
     }
 
     private SetupStarted begin(Kind kind, FirstAccountForm form, jakarta.servlet.http.HttpServletRequest http) {
@@ -179,14 +184,46 @@ public class AuthApiController {
             auditService.log("LOGIN_FAILED", "User", null, "API login failed for '" + request.username().trim() + "'");
             throw e;
         }
-        SecurityUser user = (SecurityUser) auth.getPrincipal();
+        return signedIn((SecurityUser) auth.getPrincipal(), "API login (JWT)");
+    }
+
+    public record OtpRequest(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Email
+                             @jakarta.validation.constraints.Size(max = 120) String email) {
+    }
+
+    public record OtpLoginRequest(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 120) String email,
+                                  @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 12) String code) {
+    }
+
+    /** Always the same answer, whether or not the address is registered. */
+    @PostMapping("/login/otp")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public java.util.Map<String, String> sendLoginOtp(@Valid @RequestBody OtpRequest request, jakarta.servlet.http.HttpServletRequest http) {
+        otpService.sendLoginCode(request.email(), http.getRemoteAddr());
+        return java.util.Map.of("message", "If this address belongs to an account, a code has been sent. It is valid for "
+                + com.school.service.OtpService.EXPIRY_MINUTES + " minutes.");
+    }
+
+    /** A wrong code must stay counted, so a refusal does not undo the transaction. */
+    @PostMapping("/login/otp/verify")
+    @Transactional(noRollbackFor = AuthenticationException.class)
+    public TokenResponse loginWithOtp(@Valid @RequestBody OtpLoginRequest request) {
+        try {
+            return signedIn(otpLogin.authenticate(request.email(), request.code()), "API login (email code)");
+        } catch (AuthenticationException e) {
+            auditService.log("LOGIN_FAILED", "User", null, "API login with email code failed");
+            throw e;
+        }
+    }
+
+    private TokenResponse signedIn(SecurityUser user, String how) {
         if (subscriptionService.recordLogin(user) != com.school.subscription.SubscriptionService.LoginDecision.ALLOWED) {
-            throw new com.school.exception.SubscriptionRequiredException(user.hasRole("ADMIN")
+            throw new com.school.exception.SubscriptionRequiredException(user.hasRole("OWNER")
                     ? "The free trial has ended. Sign in on the website and activate a subscription on the Subscription page."
-                    : "The free trial has ended. Ask your administrator to activate a subscription.");
+                    : "The free trial has ended. Ask the school office to activate a subscription.");
         }
         userRepository.updateLastLogin(user.getId(), LocalDateTime.now());
-        auditService.log("LOGIN", "User", user.getId(), "API login (JWT) by " + user.getUsername());
+        auditService.log("LOGIN", "User", user.getId(), how + " by " + user.getUsername());
         return tokenService.issue(user);
     }
 

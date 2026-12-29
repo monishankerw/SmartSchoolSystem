@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/** Administrator's registration of a principal or another administrator: a login without an employee record. */
+/** Owner's registration of a principal or another owner: a login without an employee record. */
 public class RegisterOfficeForm {
 
     @NotBlank(message = "Full name is required")

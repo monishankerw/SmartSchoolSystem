@@ -39,7 +39,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
-/** People register themselves; the login exists only after the administrator approves. */
+/** People register themselves; the login exists only after the owner approves. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -127,7 +127,7 @@ class RegistrationRequestIT {
         mvc.perform(get("/users/requests").with(user(accounts.loadUserByUsername("admin")))).andExpect(status().isOk())
                 .andExpect(model().attribute("requests", Matchers.iterableWithSize(1)));
         mvc.perform(get("/users").with(user(accounts.loadUserByUsername("admin")))).andExpect(model().attribute("pendingRequests", 1L));
-        approved(id, "ADMIN");   // a role sent for a student changes nothing
+        approved(id, "OWNER");   // a role sent for a student changes nothing
         assertThat(students.findById(s.getId()).orElseThrow().getUser().getUsername()).isEqualTo("my.student");
         signsIn("my.student", "STUDENT", "/portal");
         refused(id, null);       // decided only once
@@ -165,7 +165,7 @@ class RegistrationRequestIT {
     void newEmployeeGetsTheRoleTheAdministratorPicks() throws Exception {
         Long id = sent(ask("EMPLOYEE", "my.clerk", "phone", "9123400089", "designation", "Clerk", "gender", "FEMALE"), "my.clerk");
         refused(id, null);
-        refused(id, "ADMIN");
+        refused(id, "OWNER");
         refused(id, "PRINCIPAL");
         approved(id, "ACCOUNTANT");
         signsIn("my.clerk", "ACCOUNTANT", "/dashboard");

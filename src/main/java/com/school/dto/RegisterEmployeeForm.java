@@ -4,7 +4,7 @@ import com.school.entity.enums.RoleName;
 import com.school.security.PasswordPolicy;
 import jakarta.validation.constraints.*;
 
-/** Administrator's registration of a new employee: the employee details plus the login. */
+/** Owner's registration of a new employee: the employee details plus the login. */
 public class RegisterEmployeeForm extends EmployeeForm {
 
     /** Blank: generated from the admission number, mobile number or employee code. */

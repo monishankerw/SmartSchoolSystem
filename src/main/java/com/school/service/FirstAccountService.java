@@ -37,7 +37,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * First-run pages: creates the first administrator of the first school while no school has an account, and the Owner,
+ * First-run pages: creates the first owner of the first school while no school has an account, and the administrator,
  * who adds schools, while there is none. Details first, then a 6-digit code sent to the email address. Nothing is saved
  * before the code is right.
  * <p>
@@ -45,7 +45,7 @@ import java.util.UUID;
  * otherwise the first visitor of a new server could take it over. Therefore the pages work
  * <ul>
  *   <li>on the computer that runs the application, with any address, or</li>
- *   <li>from anywhere else only with the address set on the server (APP_ADMIN_EMAIL / APP_OWNER_EMAIL).</li>
+ *   <li>from anywhere else only with the address set on the server (APP_ADMIN_EMAIL / APP_SUPER_ADMIN_EMAIL).</li>
  * </ul>
  */
 @Service
@@ -60,8 +60,8 @@ public class FirstAccountService {
             "X-Forwarded-Proto", "Forwarded");
 
     public enum Kind {
-        ADMIN("first administrator", RoleName.ADMIN, "admin", "APP_ADMIN_EMAIL"),
-        OWNER("Owner", RoleName.OWNER, "owner", "APP_OWNER_EMAIL");
+        OWNER("first owner", RoleName.OWNER, "admin", "APP_ADMIN_EMAIL"),
+        SUPER_ADMIN("Administrator", RoleName.SUPER_ADMIN, "superadmin", "APP_SUPER_ADMIN_EMAIL");
 
         private final String label;
         private final RoleName role;
@@ -137,16 +137,16 @@ public class FirstAccountService {
 
     @EventListener(ApplicationReadyEvent.class)
     public void announce() {
-        if (isRequired(Kind.ADMIN)) {
-            log.warn("No school has an account yet. Create the first administrator in the browser at /setup.");
-        }
         if (isRequired(Kind.OWNER)) {
-            log.warn("No Owner account exists yet (it adds schools). Create it in the browser at /setup/owner.");
+            log.warn("No school has an account yet. Create the first owner in the browser at /setup.");
+        }
+        if (isRequired(Kind.SUPER_ADMIN)) {
+            log.warn("No Administrator account exists yet (it adds schools). Create it in the browser at /setup/admin.");
         }
     }
 
     public boolean isRequired(Kind kind) {
-        return kind == Kind.OWNER ? !schools.ownerExists() : !schools.anySchoolUser();
+        return kind == Kind.SUPER_ADMIN ? !schools.superAdminExists() : !schools.anySchoolUser();
     }
 
     /** Whether this visitor may use the page at all. */
@@ -272,11 +272,11 @@ public class FirstAccountService {
     }
 
     private String configuredEmail(Kind kind) {
-        String email = kind == Kind.OWNER ? properties.getOwner().getEmail() : properties.getBootstrap().getAdminEmail();
+        String email = kind == Kind.SUPER_ADMIN ? properties.getSuperAdmin().getEmail() : properties.getBootstrap().getAdminEmail();
         return StringUtils.hasText(email) ? email.trim() : null;
     }
 
     private Long schoolId(Kind kind) {
-        return (kind == Kind.OWNER ? schools.platform() : schools.firstSchool().orElseThrow()).id();
+        return (kind == Kind.SUPER_ADMIN ? schools.platform() : schools.firstSchool().orElseThrow()).id();
     }
 }

@@ -20,7 +20,7 @@
                 </select>
                 <button class="btn btn-outline-primary" type="submit"><i class="bi bi-search"></i></button>
             </form>
-            <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
+            <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL')">
                 <a class="btn btn-primary" href="<c:url value='/exams/new'/>"><i class="bi bi-plus-lg me-1"></i>New exam</a>
             </sec:authorize>
         </div>
@@ -46,7 +46,7 @@
                         </td>
                         <td class="text-end text-nowrap">
                             <a class="btn btn-sm btn-light" href="<c:url value='/exams/${e.id}'/>" title="Open"><i class="bi bi-eye"></i></a>
-                            <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
+                            <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL')">
                                 <c:if test="${not e.published}">
                                     <a class="btn btn-sm btn-light" href="<c:url value='/exams/${e.id}/edit'/>" title="Edit"><i class="bi bi-pencil"></i></a>
                                     <form method="post" action="<c:url value='/exams/${e.id}/delete'/>" class="d-inline"

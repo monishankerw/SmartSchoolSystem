@@ -32,8 +32,11 @@ public class ProfileApiController {
 
     private final NotificationService notifications;
     private final UserService users;
+    private final com.school.service.MediaService media;
 
-    public ProfileApiController(NotificationService notifications, UserService users) {
+    public ProfileApiController(NotificationService notifications, UserService users,
+                                com.school.service.MediaService media) {
+        this.media = media;
         this.notifications = notifications;
         this.users = users;
     }
@@ -54,9 +57,31 @@ public class ProfileApiController {
         return new Count(notifications.markAllSeen(user.getId()));
     }
 
+    @PutMapping
+    public ResponseEntity<Void> update(@Valid @RequestBody com.school.dto.ProfileForm form) {
+        users.updateOwnProfile(form);
+        return ResponseEntity.noContent().build();
+    }
+
+    public record Photo(String url) {
+    }
+
+    @PostMapping(value = "/photo", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Photo photo(@org.springframework.web.bind.annotation.RequestPart("file") org.springframework.web.multipart.MultipartFile file)
+            throws java.io.IOException {
+        return new Photo(media.uploadOwnPhoto(file.getBytes(), file.getOriginalFilename()).getUrl());
+    }
+
+    @org.springframework.web.bind.annotation.DeleteMapping("/photo")
+    public ResponseEntity<Void> removePhoto() {
+        media.removeOwnPhoto();
+        return ResponseEntity.noContent().build();
+    }
+
     @PutMapping("/password")
-    public ResponseEntity<Void> password(@Valid @RequestBody PasswordChangeForm form) {
-        users.changeOwnPassword(form);
+    public ResponseEntity<Void> password(@Valid @RequestBody PasswordChangeForm form, jakarta.servlet.http.HttpServletRequest request,
+                                         jakarta.servlet.http.HttpServletResponse response) {
+        com.school.security.SessionPrincipal.replace(users.changeOwnPassword(form), request, response);
         return ResponseEntity.noContent().build();
     }
 }

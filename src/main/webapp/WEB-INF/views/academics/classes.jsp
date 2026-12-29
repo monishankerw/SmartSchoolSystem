@@ -4,7 +4,7 @@
 <c:set var="pageScript" value="/js/academics.js"/>
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
 <c:set var="canEdit" value="false"/>
-<sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')"><c:set var="canEdit" value="true"/></sec:authorize>
+<sec:authorize access="hasAnyRole('OWNER','PRINCIPAL')"><c:set var="canEdit" value="true"/></sec:authorize>
 
 <div id="academicsPage" data-unit="${terms.unit}" data-units="${terms.units}" data-section="${terms.section}" data-sections="${terms.sections}" data-can-edit="${canEdit}" class="row g-3">
     <div class="col-lg-5">

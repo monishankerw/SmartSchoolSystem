@@ -21,9 +21,11 @@ public class ProfileController {
     private final CurrentUserService currentUserService;
     private final UserService userService;
     private final com.school.service.OtpService otpService;
+    private final com.school.service.MediaService mediaService;
 
     public ProfileController(CurrentUserService currentUserService, UserService userService,
-                             com.school.service.OtpService otpService) {
+                             com.school.service.OtpService otpService, com.school.service.MediaService mediaService) {
+        this.mediaService = mediaService;
         this.currentUserService = currentUserService;
         this.userService = userService;
         this.otpService = otpService;
@@ -31,8 +33,44 @@ public class ProfileController {
 
     @GetMapping
     public String profile(Model model) {
+        com.school.entity.User user = currentUserService.requireCurrentUser();
+        com.school.dto.ProfileForm form = new com.school.dto.ProfileForm();
+        form.setEmail(user.getEmail());
+        form.setPhone(user.getPhone());
+        model.addAttribute("profileForm", form);
+        model.addAttribute("user", user);
+        return "profile/index";
+    }
+
+    @PostMapping
+    public String update(@Valid @ModelAttribute("profileForm") com.school.dto.ProfileForm form, BindingResult result, Model model,
+                         RedirectAttributes redirect) {
+        if (!result.hasErrors()) {
+            try {
+                userService.updateOwnProfile(form);
+                redirect.addFlashAttribute("successMessage", "Profile saved.");
+                return "redirect:/profile";
+            } catch (com.school.exception.BusinessException e) {
+                result.reject("profile", e.getMessage());
+            }
+        }
         model.addAttribute("user", currentUserService.requireCurrentUser());
         return "profile/index";
+    }
+
+    @PostMapping("/photo")
+    public String photo(@org.springframework.web.bind.annotation.RequestParam("file") org.springframework.web.multipart.MultipartFile file,
+                        RedirectAttributes redirect) throws java.io.IOException {
+        mediaService.uploadOwnPhoto(file.getBytes(), file.getOriginalFilename());
+        redirect.addFlashAttribute("successMessage", "Photo saved.");
+        return "redirect:/profile";
+    }
+
+    @PostMapping("/photo/remove")
+    public String removePhoto(RedirectAttributes redirect) {
+        mediaService.removeOwnPhoto();
+        redirect.addFlashAttribute("successMessage", "Photo removed.");
+        return "redirect:/profile";
     }
 
     /** Opened after signing in while the address is not confirmed, and from the profile. */
@@ -81,12 +119,19 @@ public class ProfileController {
 
     @PostMapping("/password")
     public String changePassword(@Valid @ModelAttribute("passwordForm") PasswordChangeForm form, BindingResult result,
-                                 RedirectAttributes redirect) {
+                                 RedirectAttributes redirect, jakarta.servlet.http.HttpServletRequest request,
+                                 jakarta.servlet.http.HttpServletResponse response) {
         if (result.hasErrors()) {
             return "profile/password";
         }
-        userService.changeOwnPassword(form);
+        boolean first = currentUserService.principal().map(com.school.security.SecurityUser::isMustChangePassword).orElse(false);
+        try {
+            com.school.security.SessionPrincipal.replace(userService.changeOwnPassword(form), request, response);
+        } catch (com.school.exception.BusinessException e) {
+            result.reject("password", e.getMessage());
+            return "profile/password";
+        }
         redirect.addFlashAttribute("successMessage", "Password changed successfully.");
-        return "redirect:/profile";
+        return first ? "redirect:/" : "redirect:/profile";
     }
 }

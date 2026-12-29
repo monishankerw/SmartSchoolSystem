@@ -35,7 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** First-run codes by email. From outside they only ever go to the address set on the server. */
 @SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:setup_mail;MODE=MySQL;DATABASE_TO_LOWER=TRUE;"
-        + "CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1", "app.owner.password=", "app.owner.email=boss@school.test",
+        + "CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1", "app.super-admin.password=", "app.super-admin.email=boss@school.test",
         "app.bootstrap.admin-email=boss@school.test",
         "app.mail.custom.host=127.0.0.1", "app.mail.custom.port=3926", "app.mail.custom.start-tls=false"})
 @AutoConfigureMockMvc
@@ -80,7 +80,7 @@ class SetupCodeByEmailIT {
         } catch (jakarta.mail.MessagingException e) {
             throw new IllegalStateException(e);
         }
-        Matcher m = Pattern.compile(pattern).matcher(GreenMailUtil.getBody(last));
+        Matcher m = Pattern.compile(pattern).matcher(body(last));
         assertThat(m.find()).isTrue();
         return m.group(1);
     }
@@ -89,8 +89,8 @@ class SetupCodeByEmailIT {
 
     /** A visitor from the internet, as nginx passes the request on. */
     private ResultActions details(String email) throws Exception {
-        return mvc.perform(post("/setup/owner").with(csrf()).with(r -> { r.setRemoteAddr("203.0.113.9"); return r; })
-                .header("X-Real-IP", "203.0.113.9").param("fullName", "Boss").param("username", "owner").param("email", email)
+        return mvc.perform(post("/setup/admin").with(csrf()).with(r -> { r.setRemoteAddr("203.0.113.9"); return r; })
+                .header("X-Real-IP", "203.0.113.9").param("fullName", "Boss").param("username", "superadmin").param("email", email)
                 .param("password", "Owner12345").param("confirmPassword", "Owner12345"));
     }
 
@@ -100,38 +100,38 @@ class SetupCodeByEmailIT {
         worker.processDue();
         assertThat(mail.getReceivedMessages()).isEmpty();
 
-        var session = (MockHttpSession) details("Boss@School.test").andExpect(redirectedUrl("/setup/owner/verify"))
+        var session = (MockHttpSession) details("Boss@School.test").andExpect(redirectedUrl("/setup/admin/verify"))
                 .andReturn().getRequest().getSession();
-        assertThat(schools.ownerExists()).isFalse();
+        assertThat(schools.superAdminExists()).isFalse();
         String code = lastMail(OTP);
-        mvc.perform(post("/setup/owner/verify").with(csrf()).session(session).param("code", code))
-                .andExpect(redirectedUrl("/login?school=OWNER&setup"));
-        assertThat(jdbc.queryForObject("select email_verified from users where username = 'owner' and school_id = ?",
+        mvc.perform(post("/setup/admin/verify").with(csrf()).session(session).param("code", code))
+                .andExpect(redirectedUrl("/login?school=PLATFORM&setup"));
+        assertThat(jdbc.queryForObject("select email_verified from users where username = 'superadmin' and school_id = ?",
                 Boolean.class, schools.platform().id())).isTrue();
-        mvc.perform(post("/login").with(csrf()).param("school", "OWNER").param("username", "owner").param("password", "Owner12345"))
-                .andExpect(redirectedUrl("/owner/schools"));
+        mvc.perform(post("/login").with(csrf()).param("school", "PLATFORM").param("username", "superadmin").param("password", "Owner12345"))
+                .andExpect(redirectedUrl("/admin/schools"));
     }
 
     @Test
     void sameThroughTheApi() throws Exception {
-        String body = "{\"fullName\":\"Boss\",\"username\":\"owner\",\"email\":\"boss@school.test\",\"password\":\"Owner12345\","
+        String body = "{\"fullName\":\"Boss\",\"username\":\"superadmin\",\"email\":\"boss@school.test\",\"password\":\"Owner12345\","
                 + "\"confirmPassword\":\"Owner12345\"}";
-        String answer = mvc.perform(post("/api/auth/setup/owner").contentType("application/json").content(body))
+        String answer = mvc.perform(post("/api/auth/setup/admin").contentType("application/json").content(body))
                 .andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString();
         String id = new ObjectMapper().readTree(answer).get("setupId").asText();
         String code = lastMail(OTP);
         assertThat(answer).doesNotContain(code);
-        mvc.perform(post("/api/auth/setup/owner/verify").contentType("application/json")
+        mvc.perform(post("/api/auth/setup/admin/verify").contentType("application/json")
                 .content("{\"setupId\":\"unknown\",\"code\":\"" + code + "\"}")).andExpect(status().isBadRequest());
-        mvc.perform(post("/api/auth/setup/owner/verify").contentType("application/json")
+        mvc.perform(post("/api/auth/setup/admin/verify").contentType("application/json")
                 .content("{\"setupId\":\"" + id + "\",\"code\":\"" + code + "\"}")).andExpect(status().isCreated());
-        mvc.perform(post("/api/auth/setup/owner").contentType("application/json").content(body)).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/auth/setup/admin").contentType("application/json").content(body)).andExpect(status().isBadRequest());
     }
 
     @Test
     void sendingCodesIsLimited() throws Exception {
         for (int i = 0; i < 5; i++) {
-            details("boss@school.test").andExpect(redirectedUrl("/setup/owner/verify"));
+            details("boss@school.test").andExpect(redirectedUrl("/setup/admin/verify"));
         }
         details("boss@school.test").andExpect(status().isOk()).andExpect(model().attributeExists("setupError"));
     }
@@ -157,5 +157,9 @@ class SetupCodeByEmailIT {
                     .andExpect(redirectedUrl("/login?setup"));
         }
         assertThat(jdbc.queryForObject("select email_verified from users where username = 'firstadmin'", Boolean.class)).isTrue();
+    }
+
+    private static String body(jakarta.mail.internet.MimeMessage message) {
+        return GreenMailUtil.getBody(message).replace("=\r\n", "").replace("=3D", "=");
     }
 }

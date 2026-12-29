@@ -4,7 +4,7 @@ import com.school.entity.enums.InstitutionType;
 import com.school.security.PasswordPolicy;
 import jakarta.validation.constraints.*;
 
-/** Owner: a new school and its first administrator. */
+/** Administrator: a new school and its first owner. */
 public class SchoolRegistrationForm {
 
     /** School, college or coaching centre: decides the wording and the classes it starts with. */
@@ -39,7 +39,7 @@ public class SchoolRegistrationForm {
     @Size(max = 120)
     private String email;
 
-    @NotBlank(message = "Administrator's name is required")
+    @NotBlank(message = "Owner's name is required")
     @Size(max = 120)
     private String adminName;
 

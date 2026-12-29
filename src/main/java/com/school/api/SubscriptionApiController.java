@@ -27,8 +27,8 @@ import java.util.Map;
 
 /**
  * <pre>
- * GET  /api/subscription            status (ADMIN)
- * POST /api/subscription/activate   {"licenseKey"} (ADMIN)
+ * GET  /api/subscription            status (OWNER)
+ * POST /api/subscription/activate   {"licenseKey"} (OWNER)
  * POST /api/vendor/licenses         {"schoolCode","plan","months"|"expiresOn"} with header X-Vendor-Token
  *                                   (only on the vendor's instance: needs the private key and the token)
  * </pre>
@@ -48,13 +48,13 @@ public class SubscriptionApiController {
     }
 
     @GetMapping("/api/subscription")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     public SubscriptionStatus status() {
         return subscriptionService.currentStatus();
     }
 
     @PostMapping("/api/subscription/activate")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     public SubscriptionStatus activate(@Valid @RequestBody ActivateRequest request) {
         return subscriptionService.activate(request.licenseKey());
     }

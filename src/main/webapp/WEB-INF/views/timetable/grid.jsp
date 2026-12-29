@@ -72,7 +72,7 @@
                                                         <c:otherwise><div class="small"><c:out value="${slot.section.displayName}"/></div></c:otherwise>
                                                     </c:choose>
                                                     <c:if test="${not empty slot.roomNo}"><div class="small text-secondary">Room <c:out value="${slot.roomNo}"/></div></c:if>
-                                                    <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
+                                                    <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL')">
                                                         <div class="mt-1 ss-no-print">
                                                             <a class="btn btn-sm btn-light py-0" href="<c:url value='/timetable/${slot.id}/edit'/>" title="Edit"><i class="bi bi-pencil"></i></a>
                                                             <form method="post" action="<c:url value='/timetable/${slot.id}/delete'/>" class="d-inline" data-confirm="Remove this period from the timetable?">
@@ -84,7 +84,7 @@
                                                 </div>
                                             </c:when>
                                             <c:when test="${mode == 'section'}">
-                                                <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
+                                                <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL')">
                                                     <a class="btn btn-sm btn-light text-secondary ss-no-print" title="Add period"
                                                        href="<c:url value='/timetable/new?sectionId=${section.id}&day=${row.day}&period=${vs.index + 1}'/>"><i class="bi bi-plus"></i></a>
                                                 </sec:authorize>

@@ -8,7 +8,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
 
-/** Public form: a person asks for an account, the administrator decides. */
+/** Public form: a person asks for an account, the owner decides. */
 public class AccountRequestForm {
 
     @NotNull(message = "Choose student, parent or employee")

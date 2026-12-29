@@ -27,7 +27,7 @@ import java.util.List;
 /** Exams, marks, results and report cards. Without yearId the current academic year is listed. */
 @RestController
 @RequestMapping("/api/exams")
-@PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL','TEACHER')")
+@PreAuthorize("hasAnyRole('OWNER','PRINCIPAL','TEACHER')")
 public class ExamApiController {
 
     private final ExamService exams;
@@ -54,7 +54,7 @@ public class ExamApiController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     @ResponseStatus(HttpStatus.CREATED)
     public ExamView create(@Valid @RequestBody ExamForm form) {
         form.setId(null);
@@ -63,7 +63,7 @@ public class ExamApiController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     public ExamView update(@PathVariable Long id, @Valid @RequestBody ExamForm form) {
         form.setId(id);
         requireDates(form);
@@ -72,7 +72,7 @@ public class ExamApiController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         exams.delete(id);
@@ -97,13 +97,13 @@ public class ExamApiController {
     }
 
     @PostMapping("/{id}/publish")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     public Count publish(@PathVariable Long id) {
         return new Count(exams.publish(id).size());
     }
 
     @PostMapping("/{id}/unpublish")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     public ExamView unpublish(@PathVariable Long id) {
         exams.unpublish(id);
         return ExamView.of(exams.get(id));

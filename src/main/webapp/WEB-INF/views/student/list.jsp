@@ -30,7 +30,7 @@
             </form>
             <div class="d-flex gap-2">
                 <a class="btn btn-outline-success" href="<c:url value='/students/export'/>?<c:out value='${filterQuery}'/>"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
-                <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
+                <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL')">
                     <a class="btn btn-primary" href="<c:url value='/students/new'/>"><i class="bi bi-person-plus me-1"></i>New admission</a>
                 </sec:authorize>
             </div>
@@ -75,10 +75,10 @@
                         <td><ui:statusBadge value="${s.status}"/></td>
                         <td class="text-end text-nowrap">
                             <a class="btn btn-sm btn-light" href="<c:url value='/students/${s.id}'/>" title="View"><i class="bi bi-eye"></i></a>
-                            <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
+                            <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL')">
                                 <a class="btn btn-sm btn-light" href="<c:url value='/students/${s.id}/edit'/>" title="Edit"><i class="bi bi-pencil"></i></a>
                             </sec:authorize>
-                            <sec:authorize access="hasRole('ADMIN')">
+                            <sec:authorize access="hasRole('OWNER')">
                                 <form method="post" action="<c:url value='/students/${s.id}/delete'/>" class="d-inline"
                                       data-confirm="Delete student <c:out value='${s.fullName}'/>? This cannot be undone.">
                                     <sec:csrfInput/>

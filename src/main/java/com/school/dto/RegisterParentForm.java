@@ -3,7 +3,7 @@ package com.school.dto;
 import com.school.security.PasswordPolicy;
 import jakarta.validation.constraints.*;
 
-/** Administrator's registration of a parent of a student who is already admitted. */
+/** Owner's registration of a parent of a student who is already admitted. */
 public class RegisterParentForm {
 
     @NotBlank(message = "The child's admission number is required")

@@ -56,8 +56,12 @@ public class LoginSuccessHandler extends SavedRequestAwareAuthenticationSuccessH
             }
             userRepository.updateLastLogin(user.getId(), LocalDateTime.now());
             auditService.log("LOGIN", "User", user.getId(), "Successful login");
-            if (user.hasRole("OWNER")) {
-                getRedirectStrategy().sendRedirect(request, response, "/owner/schools");
+            if (user.isMustChangePassword()) {
+                getRedirectStrategy().sendRedirect(request, response, "/profile/password?first");
+                return;
+            }
+            if (user.hasRole("SUPER_ADMIN")) {
+                getRedirectStrategy().sendRedirect(request, response, "/admin/schools");
                 return;
             }
             if (otpService.isVerificationDue(user.getId())) {

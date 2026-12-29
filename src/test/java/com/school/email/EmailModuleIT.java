@@ -178,7 +178,7 @@ class EmailModuleIT {
         assertThat(received[0].getAllRecipients()[0].toString()).contains("rohit.parent@family.test");
         assertThat(received[0].getSubject()).contains(receipt.getReceiptNo());
         assertThat(received[0].getFrom()[0].toString()).contains("office@school.test");
-        assertThat(GreenMailUtil.getBody(received[0])).contains("5,000.00");
+        assertThat(body(received[0])).contains("5,000.00");
         byte[] pdf = attachmentBytes(received[0]);
         assertThat(pdf).isNotNull();
         assertThat(new String(pdf, 0, 5)).isEqualTo("%PDF-");
@@ -240,7 +240,7 @@ class EmailModuleIT {
         }
         greenMail.start();
 
-        mvc.perform(post("/api/email/notifications/" + id + "/retry").with(user("admin").roles("ADMIN")))
+        mvc.perform(post("/api/email/notifications/" + id + "/retry").with(user("admin").roles("OWNER")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.attempts").value(0));
@@ -286,7 +286,7 @@ class EmailModuleIT {
             worker.processDue();
             MimeMessage[] received = greenMail.getReceivedMessages();
             assertThat(received).hasSize(1);
-            String body = GreenMailUtil.getBody(received[0]);
+            String body = body(received[0]);
             Matcher m = Pattern.compile("reset-password\\?token=([A-Za-z0-9_-]{20,})").matcher(body);
             assertThat(m.find()).isTrue();
             String token = m.group(1);
@@ -321,7 +321,7 @@ class EmailModuleIT {
                     .andReturn().getResponse().getContentAsString()).get("accessToken").asText();
             mvc.perform(post("/api/auth/otp/send").header("Authorization", "Bearer " + token)).andExpect(status().isAccepted());
             worker.processDue();
-            String body = GreenMailUtil.getBody(greenMail.getReceivedMessages()[0]);
+            String body = body(greenMail.getReceivedMessages()[0]);
             Matcher m = Pattern.compile("letter-spacing:6px[^>]*>(\\d{6})<").matcher(body);
             assertThat(m.find()).isTrue();
             String code = m.group(1);
@@ -359,7 +359,7 @@ class EmailModuleIT {
             assertThat(sent.getFlashMap().get("codeSent")).isEqualTo(true);
             worker.processDue();
             assertThat(greenMail.getReceivedMessages()[0].getAllRecipients()[0].toString()).contains("teacher@school.test");
-            Matcher m = Pattern.compile("letter-spacing:6px[^>]*>(\\d{6})<").matcher(GreenMailUtil.getBody(greenMail.getReceivedMessages()[0]));
+            Matcher m = Pattern.compile("letter-spacing:6px[^>]*>(\\d{6})<").matcher(body(greenMail.getReceivedMessages()[0]));
             assertThat(m.find()).isTrue();
             String code = m.group(1);
             var wrong = mvc.perform(post("/profile/email/verify").session(session).with(csrf)
@@ -393,7 +393,7 @@ class EmailModuleIT {
 
     @Test
     void templateOverrideIsUsedAndDisabledTemplateIsSkipped() throws Exception {
-        mvc.perform(put("/api/email/templates/ATTENDANCE_ABSENT").with(user("admin").roles("ADMIN"))
+        mvc.perform(put("/api/email/templates/ATTENDANCE_ABSENT").with(user("admin").roles("OWNER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"subject\":\"Absence alert: {{studentName}}\",\"htmlBody\":\"<p>Custom {{studentName}}</p>\",\"enabled\":true}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.customised").value(true));
@@ -403,21 +403,21 @@ class EmailModuleIT {
         assertThat(n.getSubject()).isEqualTo("Absence alert: " + s.getFullName());
         assertThat(n.getHtmlBody()).contains("Custom " + s.getFullName());
 
-        mvc.perform(put("/api/email/templates/EXAM_SCHEDULED").with(user("admin").roles("ADMIN"))
+        mvc.perform(put("/api/email/templates/EXAM_SCHEDULED").with(user("admin").roles("OWNER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"subject\":\"x\",\"htmlBody\":\"y\",\"enabled\":false}"))
                 .andExpect(status().isOk());
-        mvc.perform(put("/api/email/templates/PASSWORD_RESET").with(user("admin").roles("ADMIN"))
+        mvc.perform(put("/api/email/templates/PASSWORD_RESET").with(user("admin").roles("OWNER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"subject\":\"x\",\"htmlBody\":\"y\",\"enabled\":false}"))
                 .andExpect(status().isBadRequest());   // security emails cannot be disabled
-        mvc.perform(delete("/api/email/templates/ATTENDANCE_ABSENT").with(user("admin").roles("ADMIN")))
+        mvc.perform(delete("/api/email/templates/ATTENDANCE_ABSENT").with(user("admin").roles("OWNER")))
                 .andExpect(status().isNoContent());
     }
 
     @Test
     void testEmailIsSentImmediatelyAndRecorded() throws Exception {
-        mvc.perform(post("/api/email/test").with(user("admin").roles("ADMIN"))
+        mvc.perform(post("/api/email/test").with(user("admin").roles("OWNER"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"to\":\"it@school.test\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
@@ -430,13 +430,13 @@ class EmailModuleIT {
 
     @Test
     void adminApiStatsAndRoleChecks() throws Exception {
-        mvc.perform(post("/api/email/send").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/email/send").with(user("admin").roles("OWNER")).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"to\":\"plain@school.test\",\"subject\":\"Hello\",\"message\":\"Line 1\\nLine 2\"}"))
                 .andExpect(status().isAccepted()).andExpect(jsonPath("$.status").value("PENDING"));
-        mvc.perform(get("/api/email/stats").with(user("admin").roles("ADMIN")))
+        mvc.perform(get("/api/email/stats").with(user("admin").roles("OWNER")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.PENDING").value(1));
         worker.processDue();
-        assertThat(GreenMailUtil.getBody(greenMail.getReceivedMessages()[0])).contains("Line 1");
+        assertThat(body(greenMail.getReceivedMessages()[0])).contains("Line 1");
 
         mvc.perform(get("/api/email/stats").with(user("t").roles("TEACHER"))).andExpect(status().isForbidden());
         mvc.perform(get("/api/email/stats")).andExpect(status().isUnauthorized());
@@ -452,11 +452,11 @@ class EmailModuleIT {
                     + "attempts, max_attempts, next_attempt_at, created_at, version) values (?, 'X:1', 'GENERAL', 'x@other.test', 'Other', 'b', "
                     + "'FAILED', 4, 4, current_timestamp, current_timestamp, 0)", otherSchool);
             Long foreignId = jdbc.queryForObject("select id from email_notifications where school_id = ?", Long.class, otherSchool);
-            mvc.perform(get("/api/email/notifications/" + foreignId).with(user("admin").roles("ADMIN"))).andExpect(status().isNotFound());
-            mvc.perform(post("/api/email/notifications/" + foreignId + "/retry").with(user("admin").roles("ADMIN"))).andExpect(status().isNotFound());
-            mvc.perform(get("/api/email/notifications").with(user("admin").roles("ADMIN")))
+            mvc.perform(get("/api/email/notifications/" + foreignId).with(user("admin").roles("OWNER"))).andExpect(status().isNotFound());
+            mvc.perform(post("/api/email/notifications/" + foreignId + "/retry").with(user("admin").roles("OWNER"))).andExpect(status().isNotFound());
+            mvc.perform(get("/api/email/notifications").with(user("admin").roles("OWNER")))
                     .andExpect(jsonPath("$.totalElements").value(0));
-            mvc.perform(post("/api/email/retry-failed").with(user("admin").roles("ADMIN"))).andExpect(jsonPath("$.requeued").value(0));
+            mvc.perform(post("/api/email/retry-failed").with(user("admin").roles("OWNER"))).andExpect(jsonPath("$.requeued").value(0));
         } finally {
             commit("delete from email_notifications where school_id = ?", otherSchool);
             commit("delete from schools where id = ?", otherSchool);
@@ -464,7 +464,7 @@ class EmailModuleIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void adminPagesRender() throws Exception {
         mvc.perform(get("/email")).andExpect(status().isOk()).andExpect(view().name("email/dashboard"));
         mvc.perform(get("/email/settings")).andExpect(status().isOk()).andExpect(view().name("email/settings"));
@@ -487,5 +487,9 @@ class EmailModuleIT {
     /** Auto-commit is off (see application.properties), so a direct write needs a transaction to be kept. */
     private void commit(String sql, Object... args) {
         tx.executeWithoutResult(status -> jdbc.update(sql, args));
+    }
+
+    private static String body(jakarta.mail.internet.MimeMessage message) {
+        return GreenMailUtil.getBody(message).replace("=\r\n", "").replace("=3D", "=");
     }
 }

@@ -11,7 +11,7 @@ curl -X POST http://localhost:8080/api/auth/login -H 'Content-Type: application/
 ```
 
 The answer has an `accessToken`. Send it with every other call: `Authorization: Bearer <accessToken>`. The token belongs to
-one school; `X-School-Code` is only needed for calls without a token. The owner signs in with the code `OWNER`.
+one school; `X-School-Code` is only needed for calls without a token. The administrator signs in with the code `PLATFORM`.
 
 ## Rules
 
@@ -30,9 +30,9 @@ one school; `X-School-Code` is only needed for calls without a token. The owner 
 |---|---|---|---|
 | POST | `/api/auth/register` | Anybody | `RegistrationForm` |
 | POST | `/api/auth/setup` | Anybody on the server itself, or with the `APP_ADMIN_EMAIL` address, while no school has an account; returns `setupId` and sends a code | `FirstAccountForm` |
-| POST | `/api/auth/setup/owner` | Anybody on the server itself, or with the `APP_OWNER_EMAIL` address, while there is no Owner; returns `setupId` and sends a code | `FirstAccountForm` |
-| POST | `/api/auth/setup/verify` | Whoever has the `setupId` and the code; creates the first administrator | `SetupCode` |
-| POST | `/api/auth/setup/owner/verify` | Whoever has the `setupId` and the code; creates the Owner | `SetupCode` |
+| POST | `/api/auth/setup/admin` | Anybody on the server itself, or with the `APP_SUPER_ADMIN_EMAIL` address, while there is no administrator; returns `setupId` and sends a code | `FirstAccountForm` |
+| POST | `/api/auth/setup/verify` | Whoever has the `setupId` and the code; creates the first owner | `SetupCode` |
+| POST | `/api/auth/setup/admin/verify` | Whoever has the `setupId` and the code; creates the administrator | `SetupCode` |
 | POST | `/api/auth/forgot-password` | Anybody | `ForgotPasswordRequest` |
 | POST | `/api/auth/reset-password` | Anybody | `ResetPasswordRequest` |
 | POST | `/api/auth/otp/send` | Signed in |  |
@@ -42,190 +42,194 @@ one school; `X-School-Code` is only needed for calls without a token. The owner 
 | POST | `/api/auth/refresh` | Anybody | `RefreshRequest` |
 | GET | `/api/auth/me` | Signed in |  |
 
-### Owner
+### Administrator
 
 | Method | Path | Who | Body and parameters |
 |---|---|---|---|
-| GET | `/api/owner/schools` | OWNER |  |
-| POST | `/api/owner/schools` | OWNER | `SchoolRegistrationForm` |
-| POST | `/api/owner/schools/{id}/pause` | OWNER |  |
-| POST | `/api/owner/schools/{id}/resume` | OWNER |  |
+| GET | `/api/admin/schools` | SUPER_ADMIN |  |
+| POST | `/api/admin/schools` | SUPER_ADMIN | `SchoolRegistrationForm` |
+| POST | `/api/admin/schools/{id}/pause` | SUPER_ADMIN |  |
+| POST | `/api/admin/schools/{id}/resume` | SUPER_ADMIN |  |
+| POST | `/api/admin/schools/{id}/block` | SUPER_ADMIN | `{"reason"}` |
+| PUT | `/api/admin/schools/{id}` | SUPER_ADMIN | `SchoolForm` |
+| GET, POST | `/api/admin/schools/{id}/owners` | SUPER_ADMIN | `OwnerForm` |
+| POST | `/api/admin/schools/{id}/owners/{userId}/reset-password` | SUPER_ADMIN | returns `temporaryPassword` |
 
 ### Logins by role
 
 | Method | Path | Who | Body and parameters |
 |---|---|---|---|
-| GET | `/api/users` | ADMIN | ?q, page, size, sort |
-| GET | `/api/users/{id}` | ADMIN |  |
-| PUT | `/api/users/{id}` | ADMIN | `UserForm` |
-| POST | `/api/users/{id}/toggle` | ADMIN |  |
-| POST | `/api/users/register/student` | ADMIN | `RegisterStudentForm` |
-| POST | `/api/users/register/parent` | ADMIN | `RegisterParentForm` |
-| POST | `/api/users/register/teacher` | ADMIN | `RegisterEmployeeForm` |
-| POST | `/api/users/register/employee` | ADMIN | `RegisterEmployeeForm` |
-| POST | `/api/users/register/principal` | ADMIN | `RegisterOfficeForm` |
-| POST | `/api/users/register/admin` | ADMIN | `RegisterOfficeForm` |
-| GET | `/api/users/without-login` | ADMIN | ?type, q, page, size |
-| POST | `/api/users/without-login/{type}/{id}` | ADMIN | ?role |
+| GET | `/api/users` | OWNER | ?q, page, size, sort |
+| GET | `/api/users/{id}` | OWNER |  |
+| PUT | `/api/users/{id}` | OWNER | `UserForm` |
+| POST | `/api/users/{id}/toggle` | OWNER |  |
+| POST | `/api/users/register/student` | OWNER | `RegisterStudentForm` |
+| POST | `/api/users/register/parent` | OWNER | `RegisterParentForm` |
+| POST | `/api/users/register/teacher` | OWNER | `RegisterEmployeeForm` |
+| POST | `/api/users/register/employee` | OWNER | `RegisterEmployeeForm` |
+| POST | `/api/users/register/principal` | OWNER | `RegisterOfficeForm` |
+| POST | `/api/users/register/admin` | OWNER | `RegisterOfficeForm` |
+| GET | `/api/users/without-login` | OWNER | ?type, q, page, size |
+| POST | `/api/users/without-login/{type}/{id}` | OWNER | ?role |
 
 ### Registration requests
 
 | Method | Path | Who | Body and parameters |
 |---|---|---|---|
 | POST | `/api/registration-requests` | Anybody | `AccountRequestForm` |
-| GET | `/api/registration-requests` | ADMIN | ?page, size |
-| POST | `/api/registration-requests/{id}/approve` | ADMIN | ?role |
-| POST | `/api/registration-requests/{id}/reject` | ADMIN |  |
+| GET | `/api/registration-requests` | OWNER | ?page, size |
+| POST | `/api/registration-requests/{id}/approve` | OWNER | ?role |
+| POST | `/api/registration-requests/{id}/reject` | OWNER |  |
 
 ### Students
 
 | Method | Path | Who | Body and parameters |
 |---|---|---|---|
-| GET | `/api/students` | ADMIN, PRINCIPAL, TEACHER, ACCOUNTANT | ?q, classId, sectionId, status, page, size, sort |
-| GET | `/api/students/{id}` | ADMIN, PRINCIPAL, TEACHER, ACCOUNTANT |  |
-| GET | `/api/students/{id}/fees` | ADMIN, PRINCIPAL, TEACHER, ACCOUNTANT |  |
-| POST | `/api/students` | ADMIN, PRINCIPAL | `StudentForm` |
-| PUT | `/api/students/{id}` | ADMIN, PRINCIPAL | `StudentForm` |
-| DELETE | `/api/students/{id}` | ADMIN |  |
-| POST | `/api/students/{id}/logins` | ADMIN |  |
+| GET | `/api/students` | OWNER, PRINCIPAL, TEACHER, ACCOUNTANT | ?q, classId, sectionId, status, page, size, sort |
+| GET | `/api/students/{id}` | OWNER, PRINCIPAL, TEACHER, ACCOUNTANT |  |
+| GET | `/api/students/{id}/fees` | OWNER, PRINCIPAL, TEACHER, ACCOUNTANT |  |
+| POST | `/api/students` | OWNER, PRINCIPAL | `StudentForm` |
+| PUT | `/api/students/{id}` | OWNER, PRINCIPAL | `StudentForm` |
+| DELETE | `/api/students/{id}` | OWNER |  |
+| POST | `/api/students/{id}/logins` | OWNER |  |
 
 ### Employees and teachers
 
 | Method | Path | Who | Body and parameters |
 |---|---|---|---|
-| GET | `/api/employees` | ADMIN, PRINCIPAL, ACCOUNTANT | ?q, type, status, page, size, sort |
-| GET | `/api/employees/{id}` | ADMIN, PRINCIPAL, ACCOUNTANT |  |
-| POST | `/api/employees` | ADMIN, PRINCIPAL | `EmployeeForm` |
-| PUT | `/api/employees/{id}` | ADMIN, PRINCIPAL | `EmployeeForm` |
-| DELETE | `/api/employees/{id}` | ADMIN |  |
-| GET | `/api/teachers` | ADMIN, PRINCIPAL, TEACHER, ACCOUNTANT | ?q, page, size |
-| GET | `/api/teachers/{id}` | ADMIN, PRINCIPAL, TEACHER, ACCOUNTANT |  |
+| GET | `/api/employees` | OWNER, PRINCIPAL, ACCOUNTANT | ?q, type, status, page, size, sort |
+| GET | `/api/employees/{id}` | OWNER, PRINCIPAL, ACCOUNTANT |  |
+| POST | `/api/employees` | OWNER, PRINCIPAL | `EmployeeForm` |
+| PUT | `/api/employees/{id}` | OWNER, PRINCIPAL | `EmployeeForm` |
+| DELETE | `/api/employees/{id}` | OWNER |  |
+| GET | `/api/teachers` | OWNER, PRINCIPAL, TEACHER, ACCOUNTANT | ?q, page, size |
+| GET | `/api/teachers/{id}` | OWNER, PRINCIPAL, TEACHER, ACCOUNTANT |  |
 
 ### Classes, sections, subjects
 
 | Method | Path | Who | Body and parameters |
 |---|---|---|---|
-| GET | `/api/academics/classes` | ADMIN, PRINCIPAL, TEACHER |  |
-| GET | `/api/academics/classes/{id}` | ADMIN, PRINCIPAL, TEACHER |  |
-| POST | `/api/academics/classes` | ADMIN, PRINCIPAL | `SchoolClassForm` |
-| PUT | `/api/academics/classes/{id}` | ADMIN, PRINCIPAL | `SchoolClassForm` |
-| DELETE | `/api/academics/classes/{id}` | ADMIN, PRINCIPAL |  |
-| GET | `/api/academics/sections` | ADMIN, PRINCIPAL, TEACHER | ?classId |
-| GET | `/api/academics/sections/{id}` | ADMIN, PRINCIPAL, TEACHER |  |
-| POST | `/api/academics/sections` | ADMIN, PRINCIPAL | `SectionForm` |
-| PUT | `/api/academics/sections/{id}` | ADMIN, PRINCIPAL | `SectionForm` |
-| DELETE | `/api/academics/sections/{id}` | ADMIN, PRINCIPAL |  |
-| GET | `/api/academics/subjects` | ADMIN, PRINCIPAL, TEACHER | ?classId |
-| GET | `/api/academics/subjects/{id}` | ADMIN, PRINCIPAL, TEACHER |  |
-| POST | `/api/academics/subjects` | ADMIN, PRINCIPAL | `SubjectForm` |
-| PUT | `/api/academics/subjects/{id}` | ADMIN, PRINCIPAL | `SubjectForm` |
-| DELETE | `/api/academics/subjects/{id}` | ADMIN, PRINCIPAL |  |
-| GET | `/api/academics/teachers` | ADMIN, PRINCIPAL, TEACHER |  |
+| GET | `/api/academics/classes` | OWNER, PRINCIPAL, TEACHER |  |
+| GET | `/api/academics/classes/{id}` | OWNER, PRINCIPAL, TEACHER |  |
+| POST | `/api/academics/classes` | OWNER, PRINCIPAL | `SchoolClassForm` |
+| PUT | `/api/academics/classes/{id}` | OWNER, PRINCIPAL | `SchoolClassForm` |
+| DELETE | `/api/academics/classes/{id}` | OWNER, PRINCIPAL |  |
+| GET | `/api/academics/sections` | OWNER, PRINCIPAL, TEACHER | ?classId |
+| GET | `/api/academics/sections/{id}` | OWNER, PRINCIPAL, TEACHER |  |
+| POST | `/api/academics/sections` | OWNER, PRINCIPAL | `SectionForm` |
+| PUT | `/api/academics/sections/{id}` | OWNER, PRINCIPAL | `SectionForm` |
+| DELETE | `/api/academics/sections/{id}` | OWNER, PRINCIPAL |  |
+| GET | `/api/academics/subjects` | OWNER, PRINCIPAL, TEACHER | ?classId |
+| GET | `/api/academics/subjects/{id}` | OWNER, PRINCIPAL, TEACHER |  |
+| POST | `/api/academics/subjects` | OWNER, PRINCIPAL | `SubjectForm` |
+| PUT | `/api/academics/subjects/{id}` | OWNER, PRINCIPAL | `SubjectForm` |
+| DELETE | `/api/academics/subjects/{id}` | OWNER, PRINCIPAL |  |
+| GET | `/api/academics/teachers` | OWNER, PRINCIPAL, TEACHER |  |
 
 ### Attendance
 
 | Method | Path | Who | Body and parameters |
 |---|---|---|---|
-| GET | `/api/attendance/students` | ADMIN, PRINCIPAL, TEACHER | ?sectionId, date |
-| PUT | `/api/attendance/students` | ADMIN, PRINCIPAL, TEACHER | `AttendanceSheetForm` |
-| GET | `/api/attendance/students/report` | ADMIN, PRINCIPAL, TEACHER | ?sectionId, month |
-| GET | `/api/attendance/teachers` | ADMIN, PRINCIPAL | ?date |
-| PUT | `/api/attendance/teachers` | ADMIN, PRINCIPAL | `TeacherAttendanceSheetForm` |
-| GET | `/api/attendance/teachers/report` | ADMIN, PRINCIPAL | ?month |
+| GET | `/api/attendance/students` | OWNER, PRINCIPAL, TEACHER | ?sectionId, date |
+| PUT | `/api/attendance/students` | OWNER, PRINCIPAL, TEACHER | `AttendanceSheetForm` |
+| GET | `/api/attendance/students/report` | OWNER, PRINCIPAL, TEACHER | ?sectionId, month |
+| GET | `/api/attendance/teachers` | OWNER, PRINCIPAL | ?date |
+| PUT | `/api/attendance/teachers` | OWNER, PRINCIPAL | `TeacherAttendanceSheetForm` |
+| GET | `/api/attendance/teachers/report` | OWNER, PRINCIPAL | ?month |
 
 ### Exams
 
 | Method | Path | Who | Body and parameters |
 |---|---|---|---|
-| GET | `/api/exams` | ADMIN, PRINCIPAL, TEACHER | ?yearId, classId |
-| GET | `/api/exams/{id}` | ADMIN, PRINCIPAL, TEACHER |  |
-| POST | `/api/exams` | ADMIN, PRINCIPAL | `ExamForm` |
-| PUT | `/api/exams/{id}` | ADMIN, PRINCIPAL | `ExamForm` |
-| DELETE | `/api/exams/{id}` | ADMIN, PRINCIPAL |  |
-| GET | `/api/exams/{id}/marks-status` | ADMIN, PRINCIPAL, TEACHER |  |
-| GET | `/api/exams/{id}/marks` | ADMIN, PRINCIPAL, TEACHER | ?subjectId |
-| PUT | `/api/exams/{id}/marks` | ADMIN, PRINCIPAL, TEACHER | `MarksEntryForm` |
-| POST | `/api/exams/{id}/publish` | ADMIN, PRINCIPAL |  |
-| POST | `/api/exams/{id}/unpublish` | ADMIN |  |
-| GET | `/api/exams/{id}/results` | ADMIN, PRINCIPAL, TEACHER |  |
-| GET | `/api/exams/{id}/report-card/{studentId}` | ADMIN, PRINCIPAL, TEACHER |  |
+| GET | `/api/exams` | OWNER, PRINCIPAL, TEACHER | ?yearId, classId |
+| GET | `/api/exams/{id}` | OWNER, PRINCIPAL, TEACHER |  |
+| POST | `/api/exams` | OWNER, PRINCIPAL | `ExamForm` |
+| PUT | `/api/exams/{id}` | OWNER, PRINCIPAL | `ExamForm` |
+| DELETE | `/api/exams/{id}` | OWNER, PRINCIPAL |  |
+| GET | `/api/exams/{id}/marks-status` | OWNER, PRINCIPAL, TEACHER |  |
+| GET | `/api/exams/{id}/marks` | OWNER, PRINCIPAL, TEACHER | ?subjectId |
+| PUT | `/api/exams/{id}/marks` | OWNER, PRINCIPAL, TEACHER | `MarksEntryForm` |
+| POST | `/api/exams/{id}/publish` | OWNER, PRINCIPAL |  |
+| POST | `/api/exams/{id}/unpublish` | OWNER |  |
+| GET | `/api/exams/{id}/results` | OWNER, PRINCIPAL, TEACHER |  |
+| GET | `/api/exams/{id}/report-card/{studentId}` | OWNER, PRINCIPAL, TEACHER |  |
 
 ### Timetable
 
 | Method | Path | Who | Body and parameters |
 |---|---|---|---|
-| GET | `/api/timetable` | ADMIN, PRINCIPAL, TEACHER | ?sectionId |
-| GET | `/api/timetable/teacher/{teacherId}` | ADMIN, PRINCIPAL, TEACHER |  |
+| GET | `/api/timetable` | OWNER, PRINCIPAL, TEACHER | ?sectionId |
+| GET | `/api/timetable/teacher/{teacherId}` | OWNER, PRINCIPAL, TEACHER |  |
 | GET | `/api/timetable/my` | TEACHER |  |
-| GET | `/api/timetable/{id}` | ADMIN, PRINCIPAL, TEACHER |  |
-| POST | `/api/timetable` | ADMIN, PRINCIPAL | `TimetableForm` |
-| PUT | `/api/timetable/{id}` | ADMIN, PRINCIPAL | `TimetableForm` |
-| DELETE | `/api/timetable/{id}` | ADMIN, PRINCIPAL |  |
+| GET | `/api/timetable/{id}` | OWNER, PRINCIPAL, TEACHER |  |
+| POST | `/api/timetable` | OWNER, PRINCIPAL | `TimetableForm` |
+| PUT | `/api/timetable/{id}` | OWNER, PRINCIPAL | `TimetableForm` |
+| DELETE | `/api/timetable/{id}` | OWNER, PRINCIPAL |  |
 
 ### Fees
 
 | Method | Path | Who | Body and parameters |
 |---|---|---|---|
-| GET | `/api/fees/structure` | ADMIN, PRINCIPAL, ACCOUNTANT | ?yearId, classId |
-| GET | `/api/fees/structure/{id}` | ADMIN, PRINCIPAL, ACCOUNTANT |  |
-| POST | `/api/fees/structure` | ADMIN, ACCOUNTANT | `FeeStructureForm` |
-| PUT | `/api/fees/structure/{id}` | ADMIN, ACCOUNTANT | `FeeStructureForm` |
-| DELETE | `/api/fees/structure/{id}` | ADMIN, ACCOUNTANT |  |
-| GET | `/api/fees/payments` | ADMIN, PRINCIPAL, ACCOUNTANT | ?q, from, to, page, size |
-| POST | `/api/fees/payments` | ADMIN, ACCOUNTANT | `FeePaymentForm` |
-| POST | `/api/fees/payments/{id}/cancel` | ADMIN | ?reason |
-| GET | `/api/fees/payments/{id}/receipt` | ADMIN, PRINCIPAL, ACCOUNTANT |  |
-| GET | `/api/fees/receipts/{id}/pdf` | ADMIN, PRINCIPAL, ACCOUNTANT |  |
-| GET | `/api/fees/pending` | ADMIN, PRINCIPAL, ACCOUNTANT | ?classId |
-| POST | `/api/fees/pending/remind` | ADMIN, ACCOUNTANT | ?classId |
+| GET | `/api/fees/structure` | OWNER, PRINCIPAL, ACCOUNTANT | ?yearId, classId |
+| GET | `/api/fees/structure/{id}` | OWNER, PRINCIPAL, ACCOUNTANT |  |
+| POST | `/api/fees/structure` | OWNER, ACCOUNTANT | `FeeStructureForm` |
+| PUT | `/api/fees/structure/{id}` | OWNER, ACCOUNTANT | `FeeStructureForm` |
+| DELETE | `/api/fees/structure/{id}` | OWNER, ACCOUNTANT |  |
+| GET | `/api/fees/payments` | OWNER, PRINCIPAL, ACCOUNTANT | ?q, from, to, page, size |
+| POST | `/api/fees/payments` | OWNER, ACCOUNTANT | `FeePaymentForm` |
+| POST | `/api/fees/payments/{id}/cancel` | OWNER | ?reason |
+| GET | `/api/fees/payments/{id}/receipt` | OWNER, PRINCIPAL, ACCOUNTANT |  |
+| GET | `/api/fees/receipts/{id}/pdf` | OWNER, PRINCIPAL, ACCOUNTANT |  |
+| GET | `/api/fees/pending` | OWNER, PRINCIPAL, ACCOUNTANT | ?classId |
+| POST | `/api/fees/pending/remind` | OWNER, ACCOUNTANT | ?classId |
 
 ### Salary
 
 | Method | Path | Who | Body and parameters |
 |---|---|---|---|
-| GET | `/api/salary` | ADMIN, ACCOUNTANT | ?month |
-| GET | `/api/salary/structures` | ADMIN, ACCOUNTANT |  |
-| PUT | `/api/salary/structures` | ADMIN, ACCOUNTANT | `SalaryStructureForm` |
-| POST | `/api/salary/payments` | ADMIN, ACCOUNTANT | `SalaryPaymentForm` |
-| POST | `/api/salary/payments/{id}/cancel` | ADMIN | ?reason |
-| GET | `/api/salary/payments/{id}` | ADMIN, ACCOUNTANT |  |
-| GET | `/api/salary/payments/{id}/slip` | ADMIN, ACCOUNTANT |  |
+| GET | `/api/salary` | OWNER, ACCOUNTANT | ?month |
+| GET | `/api/salary/structures` | OWNER, ACCOUNTANT |  |
+| PUT | `/api/salary/structures` | OWNER, ACCOUNTANT | `SalaryStructureForm` |
+| POST | `/api/salary/payments` | OWNER, ACCOUNTANT | `SalaryPaymentForm` |
+| POST | `/api/salary/payments/{id}/cancel` | OWNER | ?reason |
+| GET | `/api/salary/payments/{id}` | OWNER, ACCOUNTANT |  |
+| GET | `/api/salary/payments/{id}/slip` | OWNER, ACCOUNTANT |  |
 
 ### Library
 
 | Method | Path | Who | Body and parameters |
 |---|---|---|---|
-| GET | `/api/library/books` | ADMIN, PRINCIPAL, LIBRARIAN | ?q, category, page, size, sort |
-| GET | `/api/library/books/{id}` | ADMIN, PRINCIPAL, LIBRARIAN |  |
-| POST | `/api/library/books` | ADMIN, LIBRARIAN | `BookForm` |
-| PUT | `/api/library/books/{id}` | ADMIN, LIBRARIAN | `BookForm` |
-| DELETE | `/api/library/books/{id}` | ADMIN, LIBRARIAN |  |
-| GET | `/api/library/issues` | ADMIN, PRINCIPAL, LIBRARIAN | ?q, status, overdue, page, size |
-| GET | `/api/library/issues/{id}` | ADMIN, PRINCIPAL, LIBRARIAN |  |
-| POST | `/api/library/issues` | ADMIN, LIBRARIAN | `BookIssueForm` |
-| POST | `/api/library/issues/{id}/return` | ADMIN, LIBRARIAN |  |
-| POST | `/api/library/issues/{id}/lost` | ADMIN, LIBRARIAN |  |
-| POST | `/api/library/issues/{id}/fine-paid` | ADMIN, LIBRARIAN |  |
+| GET | `/api/library/books` | OWNER, PRINCIPAL, LIBRARIAN | ?q, category, page, size, sort |
+| GET | `/api/library/books/{id}` | OWNER, PRINCIPAL, LIBRARIAN |  |
+| POST | `/api/library/books` | OWNER, LIBRARIAN | `BookForm` |
+| PUT | `/api/library/books/{id}` | OWNER, LIBRARIAN | `BookForm` |
+| DELETE | `/api/library/books/{id}` | OWNER, LIBRARIAN |  |
+| GET | `/api/library/issues` | OWNER, PRINCIPAL, LIBRARIAN | ?q, status, overdue, page, size |
+| GET | `/api/library/issues/{id}` | OWNER, PRINCIPAL, LIBRARIAN |  |
+| POST | `/api/library/issues` | OWNER, LIBRARIAN | `BookIssueForm` |
+| POST | `/api/library/issues/{id}/return` | OWNER, LIBRARIAN |  |
+| POST | `/api/library/issues/{id}/lost` | OWNER, LIBRARIAN |  |
+| POST | `/api/library/issues/{id}/fine-paid` | OWNER, LIBRARIAN |  |
 
 ### Transport
 
 | Method | Path | Who | Body and parameters |
 |---|---|---|---|
-| GET | `/api/transport/vehicles` | ADMIN, PRINCIPAL, ACCOUNTANT |  |
-| GET | `/api/transport/vehicles/{id}` | ADMIN, PRINCIPAL, ACCOUNTANT |  |
-| POST | `/api/transport/vehicles` | ADMIN, PRINCIPAL | `VehicleForm` |
-| PUT | `/api/transport/vehicles/{id}` | ADMIN, PRINCIPAL | `VehicleForm` |
-| DELETE | `/api/transport/vehicles/{id}` | ADMIN, PRINCIPAL |  |
-| GET | `/api/transport/routes` | ADMIN, PRINCIPAL, ACCOUNTANT |  |
-| GET | `/api/transport/routes/{id}` | ADMIN, PRINCIPAL, ACCOUNTANT |  |
-| POST | `/api/transport/routes` | ADMIN, PRINCIPAL | `RouteForm` |
-| PUT | `/api/transport/routes/{id}` | ADMIN, PRINCIPAL | `RouteForm` |
-| DELETE | `/api/transport/routes/{id}` | ADMIN, PRINCIPAL |  |
-| GET | `/api/transport/students` | ADMIN, PRINCIPAL, ACCOUNTANT | ?routeId |
-| GET | `/api/transport/students/{id}` | ADMIN, PRINCIPAL, ACCOUNTANT |  |
-| POST | `/api/transport/students` | ADMIN, PRINCIPAL | `StudentTransportForm` |
-| PUT | `/api/transport/students/{id}` | ADMIN, PRINCIPAL | `StudentTransportForm` |
-| POST | `/api/transport/students/{id}/deactivate` | ADMIN, PRINCIPAL |  |
+| GET | `/api/transport/vehicles` | OWNER, PRINCIPAL, ACCOUNTANT |  |
+| GET | `/api/transport/vehicles/{id}` | OWNER, PRINCIPAL, ACCOUNTANT |  |
+| POST | `/api/transport/vehicles` | OWNER, PRINCIPAL | `VehicleForm` |
+| PUT | `/api/transport/vehicles/{id}` | OWNER, PRINCIPAL | `VehicleForm` |
+| DELETE | `/api/transport/vehicles/{id}` | OWNER, PRINCIPAL |  |
+| GET | `/api/transport/routes` | OWNER, PRINCIPAL, ACCOUNTANT |  |
+| GET | `/api/transport/routes/{id}` | OWNER, PRINCIPAL, ACCOUNTANT |  |
+| POST | `/api/transport/routes` | OWNER, PRINCIPAL | `RouteForm` |
+| PUT | `/api/transport/routes/{id}` | OWNER, PRINCIPAL | `RouteForm` |
+| DELETE | `/api/transport/routes/{id}` | OWNER, PRINCIPAL |  |
+| GET | `/api/transport/students` | OWNER, PRINCIPAL, ACCOUNTANT | ?routeId |
+| GET | `/api/transport/students/{id}` | OWNER, PRINCIPAL, ACCOUNTANT |  |
+| POST | `/api/transport/students` | OWNER, PRINCIPAL | `StudentTransportForm` |
+| PUT | `/api/transport/students/{id}` | OWNER, PRINCIPAL | `StudentTransportForm` |
+| POST | `/api/transport/students/{id}/deactivate` | OWNER, PRINCIPAL |  |
 
 ### Notices
 
@@ -233,9 +237,9 @@ one school; `X-School-Code` is only needed for calls without a token. The owner 
 |---|---|---|---|
 | GET | `/api/notices` | Signed in | ?q, page, size |
 | GET | `/api/notices/{id}` | Signed in |  |
-| POST | `/api/notices` | ADMIN, PRINCIPAL | `NoticeForm` |
-| PUT | `/api/notices/{id}` | ADMIN, PRINCIPAL | `NoticeForm` |
-| DELETE | `/api/notices/{id}` | ADMIN, PRINCIPAL |  |
+| POST | `/api/notices` | OWNER, PRINCIPAL | `NoticeForm` |
+| PUT | `/api/notices/{id}` | OWNER, PRINCIPAL | `NoticeForm` |
+| DELETE | `/api/notices/{id}` | OWNER, PRINCIPAL |  |
 
 ### Own notifications and password
 
@@ -264,52 +268,85 @@ one school; `X-School-Code` is only needed for calls without a token. The owner 
 
 | Method | Path | Who | Body and parameters |
 |---|---|---|---|
-| GET | `/api/dashboard` | ADMIN, PRINCIPAL, TEACHER, ACCOUNTANT, LIBRARIAN |  |
-| GET | `/api/settings/school` | ADMIN |  |
-| PUT | `/api/settings/school` | ADMIN | `SchoolForm` |
-| GET | `/api/settings/years` | ADMIN, PRINCIPAL, TEACHER, ACCOUNTANT |  |
-| POST | `/api/settings/years` | ADMIN | `AcademicYearForm` |
-| PUT | `/api/settings/years/{id}` | ADMIN | `AcademicYearForm` |
-| POST | `/api/settings/years/{id}/current` | ADMIN |  |
-| GET | `/api/audit` | ADMIN | ?q, page, size |
+| GET | `/api/dashboard` | OWNER, PRINCIPAL, TEACHER, ACCOUNTANT, LIBRARIAN |  |
+| GET | `/api/settings/school` | OWNER |  |
+| PUT | `/api/settings/school` | OWNER | `SchoolForm` |
+| GET | `/api/settings/years` | OWNER, PRINCIPAL, TEACHER, ACCOUNTANT |  |
+| POST | `/api/settings/years` | OWNER | `AcademicYearForm` |
+| PUT | `/api/settings/years/{id}` | OWNER | `AcademicYearForm` |
+| POST | `/api/settings/years/{id}/current` | OWNER |  |
+| GET | `/api/audit` | OWNER | ?q, page, size |
 
 ### Images
 
 | Method | Path | Who | Body and parameters |
 |---|---|---|---|
 | GET | `/api/branding` | Anybody |  |
-| GET | `/api/media/slots` | ADMIN |  |
-| GET | `/api/media` | ADMIN | ?slot |
-| POST | `/api/media` | ADMIN | ?slot |
-| PATCH | `/api/media/{id}` | ADMIN | `MediaUpdateRequest` |
-| DELETE | `/api/media/{id}` | ADMIN |  |
-| PUT | `/api/branding/rotation` | ADMIN | `RotationRequest` |
-| POST | `/api/students/{id}/photo` | ADMIN, PRINCIPAL |  |
-| DELETE | `/api/students/{id}/photo` | ADMIN, PRINCIPAL |  |
+| GET | `/api/media/slots` | OWNER |  |
+| GET | `/api/media` | OWNER | ?slot |
+| POST | `/api/media` | OWNER | ?slot |
+| PATCH | `/api/media/{id}` | OWNER | `MediaUpdateRequest` |
+| DELETE | `/api/media/{id}` | OWNER |  |
+| PUT | `/api/branding/rotation` | OWNER | `RotationRequest` |
+| POST | `/api/students/{id}/photo` | OWNER, PRINCIPAL |  |
+| DELETE | `/api/students/{id}/photo` | OWNER, PRINCIPAL |  |
 
 ### Email
 
 | Method | Path | Who | Body and parameters |
 |---|---|---|---|
-| GET | `/api/email/stats` | ADMIN |  |
-| GET | `/api/email/notifications` | ADMIN | ?status |
-| GET | `/api/email/notifications/{id}` | ADMIN |  |
-| POST | `/api/email/notifications/{id}/retry` | ADMIN |  |
-| POST | `/api/email/notifications/{id}/cancel` | ADMIN |  |
-| POST | `/api/email/retry-failed` | ADMIN |  |
-| POST | `/api/email/send` | ADMIN | `SimpleEmailRequest` |
-| POST | `/api/email/test` | ADMIN | `TestEmailRequest` |
-| GET | `/api/email/settings` | ADMIN |  |
-| PUT | `/api/email/settings` | ADMIN | `SettingsRequest` |
-| GET | `/api/email/templates` | ADMIN |  |
-| PUT | `/api/email/templates/{key}` | ADMIN |  |
-| DELETE | `/api/email/templates/{key}` | ADMIN |  |
-| POST | `/api/email/fee-reminders` | ADMIN, ACCOUNTANT | ?classId |
+| GET | `/api/email/stats` | OWNER |  |
+| GET | `/api/email/notifications` | OWNER | ?status |
+| GET | `/api/email/notifications/{id}` | OWNER |  |
+| POST | `/api/email/notifications/{id}/retry` | OWNER |  |
+| POST | `/api/email/notifications/{id}/cancel` | OWNER |  |
+| POST | `/api/email/retry-failed` | OWNER |  |
+| POST | `/api/email/send` | OWNER | `SimpleEmailRequest` |
+| POST | `/api/email/test` | OWNER | `TestEmailRequest` |
+| GET | `/api/email/settings` | OWNER |  |
+| PUT | `/api/email/settings` | OWNER | `SettingsRequest` |
+| GET | `/api/email/templates` | OWNER |  |
+| PUT | `/api/email/templates/{key}` | OWNER |  |
+| DELETE | `/api/email/templates/{key}` | OWNER |  |
+| POST | `/api/email/fee-reminders` | OWNER, ACCOUNTANT | ?classId |
 
 ### Subscription
 
 | Method | Path | Who | Body and parameters |
 |---|---|---|---|
-| GET | `/api/subscription` | ADMIN |  |
-| POST | `/api/subscription/activate` | ADMIN | `ActivateRequest` |
+| GET | `/api/subscription` | OWNER |  |
+| POST | `/api/subscription/activate` | OWNER | `ActivateRequest` |
 | POST | `/api/vendor/licenses` | Anybody |  |
+
+### Sign-in code, profile, branding
+
+A `403` with `"code":"PASSWORD_CHANGE_REQUIRED"` means that the account has a temporary password: call
+`PUT /api/profile/password`, then sign in again (older tokens stop working).
+
+| Method | Path | Who | Body |
+|---|---|---|---|
+| POST | `/api/auth/login/otp` | public | `{"email"}`; always `202` |
+| POST | `/api/auth/login/otp/verify` | public | `{"email","code"}`; returns tokens |
+| PUT | `/api/profile` | signed in | `{"email","phone","currentPassword"}` |
+| POST, DELETE | `/api/profile/photo` | signed in | multipart `file` |
+| GET, PUT | `/api/branding/theme` | OWNER | `ThemeForm` |
+| GET | `/api/branding/preview` | OWNER | colours as parameters; returns `css`, saves nothing |
+| POST | `/api/users/{id}/reset-password` | OWNER | returns `temporaryPassword` |
+| DELETE | `/api/users/{id}` | OWNER | |
+
+### Homework, leave, documents
+
+| Method | Path | Who | Body |
+|---|---|---|---|
+| GET, POST | `/api/homework` | OWNER, PRINCIPAL, TEACHER | `HomeworkForm` |
+| PUT, DELETE | `/api/homework/{id}` | office, or the teacher who gave it | `HomeworkForm` |
+| GET | `/api/homework/{id}/file` | staff of the section and its families | |
+| GET | `/api/portal/children/{studentId}/homework` | STUDENT, PARENT | |
+| GET, POST | `/api/leave` | everybody, own requests | `LeaveForm` |
+| POST | `/api/leave/{id}/cancel` | who asked | |
+| GET | `/api/leave/requests?status=` | OWNER, PRINCIPAL, class teacher | |
+| POST | `/api/leave/{id}/decide` | OWNER, PRINCIPAL, class teacher | `{"approve","note"}` |
+| GET | `/api/documents` | office all, others own | |
+| POST | `/api/documents` | OWNER, PRINCIPAL | multipart `file`, `title`, `studentId` or `employeeId` |
+| GET | `/api/documents/{id}/file` | office and the person | |
+| DELETE | `/api/documents/{id}` | OWNER, PRINCIPAL | |

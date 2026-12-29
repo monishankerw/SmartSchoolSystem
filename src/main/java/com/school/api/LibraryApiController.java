@@ -27,7 +27,7 @@ import java.util.Set;
 /** Books and loans. */
 @RestController
 @RequestMapping("/api/library")
-@PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL','LIBRARIAN')")
+@PreAuthorize("hasAnyRole('OWNER','PRINCIPAL','LIBRARIAN')")
 public class LibraryApiController {
 
     private final LibraryService library;
@@ -50,7 +50,7 @@ public class LibraryApiController {
     }
 
     @PostMapping("/books")
-    @PreAuthorize("hasAnyRole('ADMIN','LIBRARIAN')")
+    @PreAuthorize("hasAnyRole('OWNER','LIBRARIAN')")
     @ResponseStatus(HttpStatus.CREATED)
     public BookView create(@Valid @RequestBody BookForm form) {
         form.setId(null);
@@ -58,7 +58,7 @@ public class LibraryApiController {
     }
 
     @PutMapping("/books/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','LIBRARIAN')")
+    @PreAuthorize("hasAnyRole('OWNER','LIBRARIAN')")
     public BookView update(@PathVariable Long id, @Valid @RequestBody BookForm form) {
         form.setId(id);
         library.updateBook(id, form);
@@ -66,7 +66,7 @@ public class LibraryApiController {
     }
 
     @DeleteMapping("/books/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','LIBRARIAN')")
+    @PreAuthorize("hasAnyRole('OWNER','LIBRARIAN')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         library.deleteBook(id);
@@ -86,28 +86,28 @@ public class LibraryApiController {
     }
 
     @PostMapping("/issues")
-    @PreAuthorize("hasAnyRole('ADMIN','LIBRARIAN')")
+    @PreAuthorize("hasAnyRole('OWNER','LIBRARIAN')")
     @ResponseStatus(HttpStatus.CREATED)
     public BookIssueView issue(@Valid @RequestBody BookIssueForm form) {
         return BookIssueView.of(library.getIssue(library.issue(form).getId()));
     }
 
     @PostMapping("/issues/{id}/return")
-    @PreAuthorize("hasAnyRole('ADMIN','LIBRARIAN')")
+    @PreAuthorize("hasAnyRole('OWNER','LIBRARIAN')")
     public BookIssueView returnBook(@PathVariable Long id) {
         library.returnBook(id);
         return BookIssueView.of(library.getIssue(id));
     }
 
     @PostMapping("/issues/{id}/lost")
-    @PreAuthorize("hasAnyRole('ADMIN','LIBRARIAN')")
+    @PreAuthorize("hasAnyRole('OWNER','LIBRARIAN')")
     public BookIssueView lost(@PathVariable Long id) {
         library.markLost(id);
         return BookIssueView.of(library.getIssue(id));
     }
 
     @PostMapping("/issues/{id}/fine-paid")
-    @PreAuthorize("hasAnyRole('ADMIN','LIBRARIAN')")
+    @PreAuthorize("hasAnyRole('OWNER','LIBRARIAN')")
     public BookIssueView finePaid(@PathVariable Long id) {
         library.markFinePaid(id);
         return BookIssueView.of(library.getIssue(id));

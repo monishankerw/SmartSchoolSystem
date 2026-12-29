@@ -35,7 +35,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Email administration API (administrators only).
+ * Email administration API (owners only).
  * <pre>
  * GET  /api/email/stats                      pending/processing/sent/failed/cancelled counts
  * GET  /api/email/notifications?status=&template=&q=&page=&size=
@@ -47,12 +47,12 @@ import java.util.Set;
  * POST /api/email/test                       {"to"} sends immediately and reports the provider's answer
  * GET  /api/email/settings | PUT /api/email/settings
  * GET  /api/email/templates | PUT /api/email/templates/{key} | DELETE /api/email/templates/{key} (reset)
- * POST /api/email/fee-reminders?classId=     queue pending-fee reminders (ADMIN, ACCOUNTANT)
+ * POST /api/email/fee-reminders?classId=     queue pending-fee reminders (OWNER, ACCOUNTANT)
  * </pre>
  */
 @RestController
 @RequestMapping("/api/email")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasRole('OWNER')")
 public class EmailApiController {
 
     private static final Set<String> SORTABLE = Set.of("createdAt", "status", "recipientEmail", "sentAt");
@@ -151,7 +151,7 @@ public class EmailApiController {
     }
 
     @PostMapping("/fee-reminders")
-    @PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT')")
+    @PreAuthorize("hasAnyRole('OWNER','ACCOUNTANT')")
     public Map<String, Integer> feeReminders(@RequestParam(required = false) Long classId) {
         return Map.of("queued", feeReminderService.sendReminders(classId));
     }

@@ -41,7 +41,7 @@ class SecurityIT {
     @Test
     void bootstrapAdminCanLogIn() throws Exception {
         mvc.perform(formLogin("/login").user("admin").password("Admin@12345"))
-                .andExpect(authenticated().withRoles("ADMIN"))
+                .andExpect(authenticated().withRoles("OWNER"))
                 .andExpect(redirectedUrl("/dashboard"));
     }
 
@@ -76,7 +76,7 @@ class SecurityIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void postWithoutCsrfIsRejected() throws Exception {
         mvc.perform(post("/users").param("username", "x").param("fullName", "X"))
                 .andExpect(status().isForbidden());

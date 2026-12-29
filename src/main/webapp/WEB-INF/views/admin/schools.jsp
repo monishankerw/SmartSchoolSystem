@@ -4,13 +4,13 @@
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
 <c:if test="${not empty newCode}">
     <div class="alert alert-warning">
-        <h6 class="alert-heading"><i class="bi bi-key me-1"></i>First administrator (shown only once)</h6>
+        <h6 class="alert-heading"><i class="bi bi-key me-1"></i>First owner (shown only once)</h6>
         Institute code <strong><c:out value="${newCode}"/></strong> &mdash; username <strong><c:out value="${newUsername}"/></strong> &mdash;
         <c:choose>
             <c:when test="${not empty newPassword}">password <code><c:out value="${newPassword}"/></code></c:when>
             <c:otherwise>with the password you entered</c:otherwise>
         </c:choose>
-        <div class="small mt-2">Next: this administrator signs in and opens <strong>Users &rarr; Register</strong> to create the logins of teachers, students, parents and other staff.</div>
+        <div class="small mt-2">Next: this owner signs in and opens <strong>Users &rarr; Register</strong> to create the logins of teachers, students, parents and other staff.</div>
     </div>
 </c:if>
 <div class="row g-3 mb-3">
@@ -25,7 +25,7 @@
     <div class="card-body">
         <div class="ss-toolbar">
             <p class="text-secondary small mb-0">Each one signs in with its own code and sees only its own data.</p>
-            <a class="btn btn-primary" href="<c:url value='/owner/schools/new'/>"><i class="bi bi-plus-lg me-1"></i>Add new</a>
+            <a class="btn btn-primary" href="<c:url value='/admin/schools/new'/>"><i class="bi bi-plus-lg me-1"></i>Add new</a>
         </div>
         <div class="table-responsive">
             <table class="table table-hover align-middle">
@@ -33,21 +33,23 @@
                 <tbody>
                 <c:forEach var="s" items="${schools}">
                     <tr>
-                        <td><span class="fw-semibold"><c:out value="${s.name}"/></span><div class="small text-secondary">${s.type.label}<c:if test="${not empty s.place}"> &middot; <c:out value="${s.place}"/></c:if></div></td>
+                        <td><a class="fw-semibold text-decoration-none" href="<c:url value='/admin/schools/${s.id}'/>"><c:out value="${s.name}"/></a><div class="small text-secondary">${s.type.label}<c:if test="${not empty s.place}"> &middot; <c:out value="${s.place}"/></c:if></div></td>
                         <td class="text-nowrap"><code><c:out value="${s.code}"/></code></td>
                         <td class="text-end">${s.students}</td>
                         <td class="text-end">${s.users}</td>
                         <td class="small"><c:out value="${s.plan}"/></td>
-                        <td><span class="badge rounded-pill ${s.active ? 'text-bg-success' : 'text-bg-warning'}">${s.active ? 'Active' : 'Paused'}</span></td>
+                        <td><span class="badge rounded-pill ${s.active ? 'text-bg-success' : s.blocked ? 'text-bg-danger' : 'text-bg-warning'}">${s.active ? 'Active' : s.blocked ? 'Blocked' : 'Paused'}</span>
+                            <c:if test="${not empty s.statusNote}"><div class="small text-secondary"><c:out value="${s.statusNote}"/></div></c:if></td>
                         <td class="text-end text-nowrap">
-                            <form method="post" action="<c:url value='/owner/schools/${s.id}/open'/>" class="d-inline">
+                            <form method="post" action="<c:url value='/admin/schools/${s.id}/open'/>" class="d-inline">
                                 <sec:csrfInput/>
                                 <button class="btn btn-sm btn-primary"><i class="bi bi-box-arrow-in-right me-1"></i>Open</button>
                             </form>
-                            <form method="post" class="d-inline" action="<c:url value='/owner/schools/${s.id}/active'/>"
+                            <a class="btn btn-sm btn-light" href="<c:url value='/admin/schools/${s.id}'/>">Manage</a>
+                            <form method="post" class="d-inline" action="<c:url value='/admin/schools/${s.id}/access'/>"
                                   data-confirm="${s.active ? 'Pause' : 'Resume'} <c:out value='${s.name}'/>?${s.active ? ' Nobody of this school can sign in until you resume it.' : ''}">
                                 <sec:csrfInput/>
-                                <input type="hidden" name="active" value="${not s.active}">
+                                <input type="hidden" name="access" value="${s.active ? 'INACTIVE' : 'ACTIVE'}">
                                 <button class="btn btn-sm btn-light">${s.active ? 'Pause' : 'Resume'}</button>
                             </form>
                         </td>

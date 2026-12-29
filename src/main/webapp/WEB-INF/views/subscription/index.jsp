@@ -5,7 +5,7 @@
 
 <c:if test="${restricted}">
     <div class="alert alert-danger"><i class="bi bi-lock me-1"></i>
-        The free trial has ended. Activate a subscription to use SmartSchool ERP again. Other users cannot sign in until then.</div>
+        The free trial has ended. Activate a subscription to use <c:out value="${productName}"/> again. Other users cannot sign in until then.</div>
 </c:if>
 
 <div class="row g-3">
@@ -28,7 +28,7 @@
                             <div class="progress-bar ${sub.trialRemaining == 0 ? 'bg-danger' : (sub.trialRemaining <= 3 ? 'bg-warning' : '')}" style="width:${sub.trialPercentUsed}%"></div>
                         </div>
                         <p class="small text-secondary mb-0">Every sign-in by anyone uses one trial login (web or app).
-                            <strong><c:out value="${sub.trialRemaining}"/></strong> left. After that, only an administrator can sign in, to activate a plan.</p>
+                            <strong><c:out value="${sub.trialRemaining}"/></strong> left. After that, only an owner can sign in, to activate a plan.</p>
                     </c:when>
                     <c:otherwise>
                         <div class="ss-stat-label"><c:out value="${sub.plan}"/> plan</div>

@@ -3,7 +3,7 @@
 <c:set var="activeMenu" value="fees"/>
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
 
-<sec:authorize access="hasAnyRole('ADMIN','ACCOUNTANT')">
+<sec:authorize access="hasAnyRole('OWNER','ACCOUNTANT')">
 <div class="card mb-3">
     <div class="card-body">
         <form method="get" action="<c:url value='/fees'/>" class="row g-2 align-items-end">
@@ -64,7 +64,7 @@
                         <td><ui:statusBadge value="${p.status}"/></td>
                         <td class="text-end text-nowrap">
                             <a class="btn btn-sm btn-light" href="<c:url value='/fees/payments/${p.id}/receipt'/>" title="Receipt PDF" target="_blank" rel="noopener"><i class="bi bi-file-pdf"></i></a>
-                            <sec:authorize access="hasRole('ADMIN')">
+                            <sec:authorize access="hasRole('OWNER')">
                                 <c:if test="${p.status == 'SUCCESS'}">
                                     <button class="btn btn-sm btn-light text-danger" data-bs-toggle="modal" data-bs-target="#cancel${p.id}" title="Cancel payment"><i class="bi bi-x-circle"></i></button>
                                     <div class="modal fade" id="cancel${p.id}" tabindex="-1" aria-hidden="true">

@@ -97,11 +97,11 @@ class ApiSignInIT {
 
     @Test
     void theOtherWaysStillWork() throws Exception {
+        mvc.perform(post("/login").with(csrf()).param("username", "teacher").param("password", "wrong"))
+                .andExpect(r -> assertThat(r.getResponse().getRedirectedUrl()).isEqualTo("/login?error"));
         mvc.perform(post("/login").with(csrf()).param("username", "teacher").param("password", "Demo@12345"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(r -> assertThat(r.getResponse().getRedirectedUrl()).endsWith("/dashboard"));
-        mvc.perform(post("/login").with(csrf()).param("username", "teacher").param("password", "wrong"))
-                .andExpect(r -> assertThat(r.getResponse().getRedirectedUrl()).isEqualTo("/login?error"));
         mvc.perform(post("/api/auth/login").contentType("application/json").content(body("teacher", "Demo@12345")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.accessToken").exists());
         mvc.perform(get("/api/auth/session")).andExpect(status().isUnauthorized());

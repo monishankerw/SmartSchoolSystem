@@ -25,7 +25,7 @@ import java.util.List;
 /** Salary structures, monthly payroll, payments and payslips. Months are written 2026-12. */
 @RestController
 @RequestMapping("/api/salary")
-@PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT')")
+@PreAuthorize("hasAnyRole('OWNER','ACCOUNTANT')")
 public class SalaryApiController {
 
     private final SalaryService salaries;
@@ -63,7 +63,7 @@ public class SalaryApiController {
     }
 
     @PostMapping("/payments/{id}/cancel")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     public SalaryPaymentView cancel(@PathVariable Long id, @RequestParam(required = false) String reason) {
         salaries.cancel(id, reason);
         return SalaryPaymentView.of(salaries.getPayment(id));

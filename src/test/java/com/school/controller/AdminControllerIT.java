@@ -43,7 +43,7 @@ class AdminControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void adminCreatesUser() throws Exception {
         mvc.perform(post("/users").with(csrf()).param("username", "office1").param("fullName", "Office One")
                         .param("password", "Office1234").param("enabled", "true").param("roles", "ROLE_ACCOUNTANT"))
@@ -53,7 +53,7 @@ class AdminControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void newUserNeedsPassword() throws Exception {
         mvc.perform(post("/users").with(csrf()).param("username", "office2").param("fullName", "Office Two")
                         .param("roles", "ROLE_TEACHER"))
@@ -61,7 +61,7 @@ class AdminControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void academicYearSwitch() throws Exception {
         mvc.perform(post("/settings/years").with(csrf()).param("name", "2027-28").param("startDate", "2027-04-01")
                         .param("endDate", "2028-03-31").param("current", "true"))
@@ -70,7 +70,7 @@ class AdminControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void settingsAndAuditPagesRender() throws Exception {
         mvc.perform(get("/settings")).andExpect(status().isOk()).andExpect(view().name("settings/index"));
         mvc.perform(get("/audit")).andExpect(status().isOk()).andExpect(view().name("audit/list"));

@@ -27,7 +27,7 @@ import java.util.Set;
 /** School profile, academic years, audit trail and the dashboard figures. */
 @RestController
 @RequestMapping("/api")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasRole('OWNER')")
 public class SettingsApiController {
 
     private final SchoolService schools;
@@ -44,7 +44,7 @@ public class SettingsApiController {
 
     @GetMapping("/dashboard")
     @Transactional(readOnly = true)
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL','TEACHER','ACCOUNTANT','LIBRARIAN')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL','TEACHER','ACCOUNTANT','LIBRARIAN')")
     public DashboardStats dashboard() {
         return dashboard.stats();
     }
@@ -62,7 +62,7 @@ public class SettingsApiController {
 
     @GetMapping("/settings/years")
     @Transactional(readOnly = true)
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL','TEACHER','ACCOUNTANT')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL','TEACHER','ACCOUNTANT')")
     public List<YearView> years() {
         return years.findAll().stream().map(YearView::of).toList();
     }

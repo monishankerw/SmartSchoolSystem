@@ -64,8 +64,8 @@ public class SchoolDirectory {
         return n != null && n > 0;
     }
 
-    /** Read directly: false until the Owner account is created at /setup/owner (or from APP_OWNER_PASSWORD). */
-    public boolean ownerExists() {
+    /** Read directly: false until the administrator account is created at /setup/admin (or from APP_SUPER_ADMIN_PASSWORD). */
+    public boolean superAdminExists() {
         Long n = jdbc.queryForObject("select count(*) from users u join schools s on s.id = u.school_id "
                 + "where s.platform = true", Long.class);
         return n != null && n > 0;

@@ -39,11 +39,18 @@ public class UserService {
     private final StudentRepository studentRepository;
     private final ParentRepository parentRepository;
     private final EmployeeRepository employeeRepository;
+    private final PasswordResetService passwordResets;
+    private final com.school.security.UserSessions sessions;
+    private final MediaService media;
 
     public UserService(UserRepository userRepository, RoleRepository roleRepository, PasswordEncoder passwordEncoder,
                        CurrentUserService currentUserService, AuditService auditService,
                        StudentRepository studentRepository, ParentRepository parentRepository,
-                       EmployeeRepository employeeRepository) {
+                       EmployeeRepository employeeRepository, PasswordResetService passwordResets,
+                       com.school.security.UserSessions sessions, MediaService media) {
+        this.media = media;
+        this.sessions = sessions;
+        this.passwordResets = passwordResets;
         this.studentRepository = studentRepository;
         this.parentRepository = parentRepository;
         this.employeeRepository = employeeRepository;
@@ -78,7 +85,7 @@ public class UserService {
 
     /** A student, parent or teacher login without its person record would show empty pages. */
     private boolean isLinked(Long userId, String role) {
-        if (role.equals(RoleName.OWNER.authority())) {
+        if (role.equals(RoleName.SUPER_ADMIN.authority())) {
             return false;   // never given out by a school
         }
         if (role.equals(RoleName.STUDENT.authority())) {
@@ -111,7 +118,7 @@ public class UserService {
         if (roles.isEmpty() || roles.size() != form.getRoles().size()) {
             throw new BusinessException("Select valid roles.");
         }
-        if (form.getRoles().contains(RoleName.OWNER.authority())) {
+        if (form.getRoles().contains(RoleName.SUPER_ADMIN.authority())) {
             throw new BusinessException("Select valid roles.");
         }
         Set<String> current = roleNames(user);
@@ -124,17 +131,16 @@ public class UserService {
         boolean editingSelf = !creating && currentUserService.principal()
                 .map(p -> Objects.equals(p.getId(), form.getId())).orElse(false);
         if (editingSelf && (!form.isEnabled()
-                || roles.stream().noneMatch(r -> r.getName().equals(RoleName.ADMIN.authority())))) {
-            throw new BusinessException("You cannot disable your own account or remove your own administrator role.");
+                || roles.stream().noneMatch(r -> r.getName().equals(RoleName.OWNER.authority())))) {
+            throw new BusinessException("You cannot disable your own account or remove your own owner role.");
         }
 
         if (creating) {
             user.setUsername(username);
-            PasswordPolicy.require(form.getPassword());
-            user.setPassword(passwordEncoder.encode(form.getPassword()));
+            setTemporaryPassword(user, form.getPassword());
         } else if (StringUtils.hasText(form.getPassword())) {
-            PasswordPolicy.require(form.getPassword());
-            user.setPassword(passwordEncoder.encode(form.getPassword()));
+            setTemporaryPassword(user, form.getPassword());
+            user.setMustChangePassword(!editingSelf);
         }
         user.setFullName(form.getFullName().trim());
         if (!java.util.Objects.equals(email == null ? null : email.toLowerCase(),
@@ -146,8 +152,15 @@ public class UserService {
         user.setEnabled(form.isEnabled());
         user.setRoles(new HashSet<>(roles));
         User saved = userRepository.save(user);
+        if (!creating && !editingSelf && (!saved.isEnabled() || StringUtils.hasText(form.getPassword())
+                || !current.equals(form.getRoles()))) {
+            sessions.end(saved.getId());
+        }
         auditService.log(creating ? "CREATE" : "UPDATE", "User", saved.getId(),
                 "User " + saved.getUsername() + " roles=" + form.getRoles());
+        if (creating && saved.isEnabled()) {
+            passwordResets.sendActivation(saved);
+        }
         return saved;
     }
 
@@ -158,7 +171,7 @@ public class UserService {
         return createAccount(uniqueUsername(preferredUsername), fullName, email, role, temporaryPassword);
     }
 
-    /** Same, with the username the administrator chose. */
+    /** Same, with the username the owner chose. */
     @Transactional
     public User createLinkedAccountNamed(String username, String fullName, String email, RoleName role, String password) {
         String name = username.trim();
@@ -176,16 +189,17 @@ public class UserService {
         user.setUsername(username);
         user.setFullName(fullName);
         user.setEmail(StringUtils.hasText(email) && !userRepository.existsByEmailIgnoreCase(email) ? email : null);
-        user.setPassword(passwordEncoder.encode(temporaryPassword));
+        setTemporaryPassword(user, temporaryPassword);
         user.setEnabled(true);
         user.setRoles(new HashSet<>(List.of(r)));
         User saved = userRepository.save(user);
         auditService.log("CREATE", "User", saved.getId(), "Portal account " + username + " (" + role + ")");
+        passwordResets.sendActivation(saved);
         return saved;
     }
 
     @Transactional
-    public void changeOwnPassword(PasswordChangeForm form) {
+    public com.school.security.SecurityUser changeOwnPassword(PasswordChangeForm form) {
         if (!form.getNewPassword().equals(form.getConfirmPassword())) {
             throw new BusinessException("New password and confirmation do not match.");
         }
@@ -193,8 +207,99 @@ public class UserService {
         if (!passwordEncoder.matches(form.getCurrentPassword(), user.getPassword())) {
             throw new BusinessException("Current password is incorrect.");
         }
+        if (passwordEncoder.matches(form.getNewPassword(), user.getPassword())) {
+            throw new BusinessException("Choose a password you are not using already.");
+        }
         user.setPassword(passwordEncoder.encode(form.getNewPassword()));
+        user.setMustChangePassword(false);
         auditService.log("PASSWORD_CHANGE", "User", user.getId(), "Password changed by user");
+        return new com.school.security.SecurityUser(user);
+    }
+
+    private void setTemporaryPassword(User user, String password) {
+        PasswordPolicy.require(password);
+        user.setPassword(passwordEncoder.encode(password));
+        user.setMustChangePassword(true);   // somebody else knows it
+    }
+
+    /** Gives the account a new temporary password, shown once, and unlocks it. */
+    @Transactional
+    public String resetPassword(Long id) {
+        requireOther(id, "Change your own password on your profile page.");
+        User user = get(id);
+        String password = com.school.utility.ReferenceGenerator.randomPassword(10);
+        setTemporaryPassword(user, password);
+        userRepository.flush();
+        userRepository.unlock(id);
+        sessions.end(id);
+        auditService.log("PASSWORD_RESET", "User", id, "Temporary password set for " + user.getUsername());
+        return password;
+    }
+
+    /** Emails the set-password link again, for an account that was never used. */
+    @Transactional
+    public void resendActivation(Long id) {
+        User user = get(id);
+        if (!user.isMustChangePassword() || !user.isEnabled()) {
+            throw new BusinessException("This account already has its own password. The person can use Forgot password.");
+        }
+        if (!passwordResets.sendActivation(user)) {
+            throw new BusinessException("This account has no email address.");
+        }
+        auditService.log("ACTIVATION_SENT", "User", id, "Set-password link emailed to " + user.getUsername());
+    }
+
+    /**
+     * Deletes a login. The person's own record (student, parent, employee) stays. An account that collected fees or
+     * paid salaries can only be disabled, so those records keep the name.
+     */
+    @Transactional
+    public void delete(Long id) {
+        requireOther(id, "You cannot delete your own account.");
+        User user = get(id);
+        if (user.hasRole(RoleName.OWNER) && userRepository.countOthersWithRole(RoleName.OWNER.authority(), id) == 0) {
+            throw new BusinessException("The last active owner cannot be deleted.");
+        }
+        String username = user.getUsername();
+        if (userRepository.countMoneyRecords(id) > 0) {
+            throw new BusinessException("'" + username + "' collected fees or paid salaries. Those records must keep the name: "
+                    + "disable the account instead.");
+        }
+        studentRepository.findByUserId(id).ifPresent(s -> s.setUser(null));
+        parentRepository.findByUserId(id).ifPresent(p -> p.setUser(null));
+        employeeRepository.findByUserId(id).ifPresent(e -> e.setUser(null));
+        media.removePhotoOf(user);
+        userRepository.delete(user);
+        userRepository.flush();
+        sessions.end(id);
+        auditService.log("DELETE", "User", id, "Deleted login " + username);
+    }
+
+    /** What people may change about themselves; name and roles are kept by the office. */
+    @Transactional
+    public void updateOwnProfile(com.school.dto.ProfileForm form) {
+        String email = form.getEmail();
+        String phone = form.getPhone();
+        User user = currentUserService.requireCurrentUser();
+        String mail = StringUtils.hasText(email) ? email.trim() : null;
+        if (mail != null && userRepository.existsByEmailIgnoreCaseAndIdNot(mail, user.getId())) {
+            throw new DuplicateResourceException("Email '" + mail + "' is already used by another account.");
+        }
+        if (mail == null ? user.getEmail() != null : !mail.equalsIgnoreCase(user.getEmail())) {
+            if (form.getCurrentPassword() == null || !passwordEncoder.matches(form.getCurrentPassword(), user.getPassword())) {
+                throw new BusinessException("Enter your current password to change the email address.");
+            }
+            user.setEmailVerified(false);
+        }
+        user.setEmail(mail);
+        user.setPhone(StringUtils.hasText(phone) ? phone.trim() : null);
+        auditService.log("UPDATE", "User", user.getId(), "Own contact details changed");
+    }
+
+    private void requireOther(Long id, String message) {
+        if (currentUserService.principal().map(p -> p.getId().equals(id)).orElse(false)) {
+            throw new BusinessException(message);
+        }
     }
 
     @Transactional
@@ -205,6 +310,9 @@ public class UserService {
         }
         User user = get(id);
         user.setEnabled(!user.isEnabled());
+        if (!user.isEnabled()) {
+            sessions.end(id);
+        }
         auditService.log(user.isEnabled() ? "ENABLE" : "DISABLE", "User", id, user.getUsername());
     }
 

@@ -26,7 +26,7 @@ import java.util.List;
 
 /**
  * Classes, sections and subjects API. Used by the JSP pages (same-origin fetch with the session cookie and CSRF
- * header) and by external clients (JWT bearer token). Read: ADMIN, PRINCIPAL, TEACHER. Write: ADMIN, PRINCIPAL.
+ * header) and by external clients (JWT bearer token). Read: OWNER, PRINCIPAL, TEACHER. Write: OWNER, PRINCIPAL.
  * <pre>
  * GET    /api/academics/classes            GET /api/academics/classes/{id}
  * POST   /api/academics/classes            PUT /api/academics/classes/{id}      DELETE /api/academics/classes/{id}
@@ -40,10 +40,10 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/academics")
-@PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL','TEACHER')")
+@PreAuthorize("hasAnyRole('OWNER','PRINCIPAL','TEACHER')")
 public class AcademicApiController {
 
-    private static final String WRITE = "hasAnyRole('ADMIN','PRINCIPAL')";
+    private static final String WRITE = "hasAnyRole('OWNER','PRINCIPAL')";
 
     private final AcademicService academicService;
 

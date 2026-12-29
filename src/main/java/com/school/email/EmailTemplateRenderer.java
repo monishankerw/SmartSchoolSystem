@@ -60,7 +60,7 @@ public final class EmailTemplateRenderer {
                 + "<table role=\"presentation\" width=\"600\" cellspacing=\"0\" cellpadding=\"0\" style=\"max-width:600px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden\">"
                 + "<tr><td style=\"background:linear-gradient(120deg,#1e40af,#7c3aed);background-color:#1e40af;padding:22px 28px;color:#ffffff\">"
                 + "<div style=\"font-size:20px;font-weight:700\">" + name + "</div>"
-                + "<div style=\"font-size:12px;opacity:.85\">SmartSchool ERP</div></td></tr>"
+                + "</td></tr>"
                 + "<tr><td style=\"padding:28px;font-size:15px;line-height:1.6\">" + bodyHtml + "</td></tr>"
                 + "<tr><td style=\"padding:16px 28px;background:#f8fafc;color:#64748b;font-size:12px;line-height:1.5\">"
                 + name + (address.isEmpty() ? "" : "<br>" + address)

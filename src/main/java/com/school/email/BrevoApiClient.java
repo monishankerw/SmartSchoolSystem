@@ -61,7 +61,7 @@ public class BrevoApiClient {
             throw new BrevoApiException("BREVO_API_KEY holds an SMTP key. Create an API key in Brevo under SMTP & API > API Keys.", true);
         }
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("sender", person(fromEmail, StringUtils.hasText(fromName) ? fromName : "SmartSchool ERP"));
+        body.put("sender", person(fromEmail, StringUtils.hasText(fromName) ? fromName : fromEmail));
         body.put("to", List.of(person(toEmail, toName)));
         if (StringUtils.hasText(replyTo)) {
             body.put("replyTo", person(replyTo, null));

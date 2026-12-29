@@ -57,9 +57,12 @@ public class GuidePdfService {
     static final Map<RoleName, Flow> FLOWS = new EnumMap<>(RoleName.class);
 
     static {
-        FLOWS.put(RoleName.OWNER, new Flow("Owner", "Adds schools and pauses or resumes their access.", List.of(
-                new Step("Add a school and give its first administrator the login.", "Schools", "/owner/schools"))));
-        FLOWS.put(RoleName.ADMIN, new Flow("Administrator", "Sets up the school, then manages users and settings.", List.of(
+        FLOWS.put(RoleName.SUPER_ADMIN, new Flow("Administrator", "Adds schools and pauses or resumes their access.", List.of(
+                new Step("Add a school and give its first owner the login.", "Schools", "/admin/schools"),
+                new Step("Open a school's page to edit it, add owners, reset their passwords or block access.", "Schools", "/admin/schools"),
+                new Step("Choose which areas each role may use.", "Roles & permissions", "/admin/permissions"),
+                new Step("See who did what in every school.", "Activity", "/admin/activity"))));
+        FLOWS.put(RoleName.OWNER, new Flow("Owner", "Sets up the school, then manages users and settings.", List.of(
                 new Step("Fill in the school profile and check the current academic year.", "Settings", "/settings"),
                 new Step("Create classes and their sections.", "Classes & sections", "/academics/classes"),
                 new Step("Add the subjects of each class.", "Subjects", "/academics/subjects"),
@@ -69,6 +72,7 @@ public class GuidePdfService {
                 new Step("Create logins for people already on record: pick the person.", "Create login", "/users/people"),
                 new Step("Admit students. Use Create portal logins on the student's page for the family.", "Students", "/students"),
                 new Step("Choose the email provider and send a test email.", "Email", "/email/settings"),
+                new Step("Choose the colours, logo, backgrounds and footer.", "Branding", "/settings/branding"),
                 new Step("Check the plan, or activate a license key.", "Subscription", "/subscription"),
                 new Step("Review who changed what.", "Audit logs", "/audit"))));
         FLOWS.put(RoleName.PRINCIPAL, new Flow("Principal", "Runs the academic side and follows the school's progress.", List.of(
@@ -97,6 +101,11 @@ public class GuidePdfService {
                 new Step("Issue a book to a student or employee.", "Library", "/library/issue"),
                 new Step("Record returns. A late return adds the fine automatically.", "Library", "/library/issues"),
                 new Step("Follow up overdue books.", "Library", "/library/issues?overdue=true"))));
+        FLOWS.put(RoleName.EMPLOYEE, new Flow("Employee", "Your own record.", List.of(
+                new Step("See your details, salary slips and borrowed books.", "My record", "/my/record"),
+                new Step("Read notices for staff.", "Notice board", "/notices"),
+                new Step("Ask for leave and see the answer.", "Leave", "/leave"),
+                new Step("Download your documents.", "Documents", "/documents"))));
         FLOWS.put(RoleName.PARENT, new Flow("Parent", "Follow your children's progress in the portal.", List.of(
                 new Step("See a summary for each child.", "Overview", "/portal"),
                 new Step("Check attendance month by month.", "Attendance", "/portal/attendance"),
@@ -112,7 +121,7 @@ public class GuidePdfService {
     }
 
     private static final Flow SIGN_IN = new Flow("Signing in", "The same for everyone.", List.of(
-            new Step("Enter your username and password. The administrator creates them for staff, parents and students.", "Sign in", "/login"),
+            new Step("Enter your username and password. The owner creates them for staff, parents and students.", "Sign in", "/login"),
             new Step("Signing in the first time? Change the temporary password you were given.", "My profile", "/profile"),
             new Step("Forgot your password? Ask for a reset link. This needs an email address on your account.",
                     "Forgot password", "/forgot-password")));
@@ -128,7 +137,7 @@ public class GuidePdfService {
             {"Schools run by trusts and societies", "Need clear records of money and changes",
                     "Receipts, Excel reports, role-based access and a log of every change"},
             {"School groups with branches", "Each branch works on its own",
-                    "One central system: each branch has its own code, data and logo; the owner sees them all"},
+                    "One central system: each branch has its own code, data and logo; the administrator sees them all"},
             {"Colleges", "Many courses and years, large batches",
                     "Courses by year, faculty, attendance, semester exams, fees by course, library"},
             {"Coaching centres", "Morning and evening batches, fees in parts",
@@ -137,7 +146,7 @@ public class GuidePdfService {
 
     /** People inside a school: who, when they use it, what for. */
     private static final String[][] PEOPLE = {
-            {"Administrator / owner", "At setup, then weekly", "Sets up classes, staff and users; checks reports, settings and the audit log"},
+            {"Owner / administrator", "At setup, then weekly", "Sets up classes, staff and users; checks reports, settings and the audit log"},
             {"Principal", "Daily", "Watches attendance, fees and results on the dashboard; publishes results and notices"},
             {"Teacher", "Every school day", "Marks attendance in the morning; enters marks after exams"},
             {"Accountant", "Daily; payroll monthly", "Collects fees, prints receipts, sends reminders, pays salaries"},
@@ -147,7 +156,7 @@ public class GuidePdfService {
     };
 
     private static final String[][] START = {
-            {"1", "Install it on the school's server or in the cloud and create the administrator."},
+            {"1", "Install it on the school's server or in the cloud and create the owner."},
             {"2", "Enter the school profile, classes, sections, subjects and staff."},
             {"3", "Admit students, or start with one class as a trial."},
             {"4", "Give teachers and the accountant their logins and begin daily attendance and fee collection."},
@@ -156,8 +165,11 @@ public class GuidePdfService {
     };
 
     private final SchoolService schoolService;
+    private final String productName;
 
-    public GuidePdfService(SchoolService schoolService) {
+    public GuidePdfService(SchoolService schoolService,
+                           @org.springframework.beans.factory.annotation.Value("${app.product-name:School Management}") String productName) {
+        this.productName = productName;
         this.schoolService = schoolService;
     }
 
@@ -172,16 +184,16 @@ public class GuidePdfService {
         Document doc = new Document(PageSize.A4, 40, 40, 36, 48);
         PdfWriter writer = PdfWriter.getInstance(doc, out);
         writer.setPageEvent(new PageNumbers());
-        doc.addTitle("About SmartSchool ERP");
+        doc.addTitle("About " + productName);
         doc.open();
-        Paragraph title = new Paragraph("SmartSchool ERP", PdfSupport.TITLE);
+        Paragraph title = new Paragraph(productName, PdfSupport.TITLE);
         title.setAlignment(Element.ALIGN_CENTER);
         doc.add(title);
         Paragraph sub = new Paragraph("Who uses it and how", PdfSupport.SUBTITLE);
         sub.setAlignment(Element.ALIGN_CENTER);
         sub.setSpacingAfter(12);
         doc.add(sub);
-        Paragraph what = new Paragraph("SmartSchool ERP is management software for Indian schools, colleges and "
+        Paragraph what = new Paragraph(productName + " is management software for Indian schools, colleges and "
                 + "coaching centres, all in one central system. It replaces paper registers and separate spreadsheets with one "
                 + "system for the office, teachers, parents and students. It runs in a web browser on a computer or phone.",
                 PdfSupport.NORMAL);
@@ -239,11 +251,11 @@ public class GuidePdfService {
         doc.add(t);
     }
 
-    /** Guide for the given roles; an administrator gets every role, to be able to explain it to others. */
+    /** Guide for the given roles; an owner gets every role, to be able to explain it to others. */
     public byte[] forRoles(Collection<RoleName> roles, String baseUrl) {
-        boolean all = roles.contains(RoleName.ADMIN);
+        boolean all = roles.contains(RoleName.OWNER);
         List<Flow> flows = FLOWS.entrySet().stream()
-                .filter(e -> all && e.getKey() != RoleName.OWNER || roles.contains(e.getKey())).map(Map.Entry::getValue).toList();
+                .filter(e -> all && e.getKey() != RoleName.SUPER_ADMIN || roles.contains(e.getKey())).map(Map.Entry::getValue).toList();
         boolean staff = roles.stream().anyMatch(r -> r != RoleName.PARENT && r != RoleName.STUDENT);
         return build("HOW IT WORKS", staff, flows, baseUrl);
     }

@@ -12,7 +12,7 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * An administrator who signed in after the trial ended may only use the Subscription page (to activate a key) and
+ * An owner who signed in after the trial ended may only use the Subscription page (to activate a key) and
  * sign out. Runs after Spring Security; other users never reach this state because their login is refused.
  */
 @Component

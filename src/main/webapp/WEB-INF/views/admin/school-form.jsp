@@ -2,7 +2,7 @@
 <c:set var="pageTitle" value="Add school, college or coaching centre"/>
 <c:set var="activeMenu" value="schools"/>
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
-<form:form modelAttribute="schoolForm" action="${pageContext.request.contextPath}/owner/schools" method="post" novalidate="novalidate">
+<form:form modelAttribute="schoolForm" action="${pageContext.request.contextPath}/admin/schools" method="post" novalidate="novalidate">
 <div class="card">
     <div class="card-body">
         <form:errors path="*" cssClass="alert alert-danger d-block" element="div"/>
@@ -29,7 +29,7 @@
             <ui:field path="phone" label="Phone" type="tel" col="col-md-4" maxlength="20"/>
             <ui:field path="email" label="Office email" type="email" col="col-md-4" maxlength="120"/>
         </div>
-        <div class="ss-form-section">First administrator</div>
+        <div class="ss-form-section">First owner</div>
         <div class="row g-3">
             <ui:field path="adminName" label="Full name" required="true" col="col-md-6" maxlength="120"/>
             <ui:field path="adminEmail" label="Email" type="email" col="col-md-6" maxlength="120" help="Needed for &quot;Forgot your password?&quot;"/>
@@ -38,7 +38,7 @@
             <ui:field path="confirmPassword" label="Re-enter password" type="password" col="col-md-4" maxlength="72" help="The same password again"/>
         </div>
         <div class="d-flex justify-content-end gap-2 mt-4">
-            <a class="btn btn-light" href="<c:url value='/owner/schools'/>">Cancel</a>
+            <a class="btn btn-light" href="<c:url value='/admin/schools'/>">Cancel</a>
             <button class="btn btn-primary" type="submit" data-loading-text="Saving...">Add</button>
         </div>
     </div>

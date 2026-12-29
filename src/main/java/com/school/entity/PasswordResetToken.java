@@ -27,6 +27,31 @@ public class PasswordResetToken extends SchoolEntity {
     @Column(length = 45)
     private String requestedIp;
 
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.VARCHAR)
+    @Column(nullable = false, length = 20)
+    private com.school.entity.enums.TokenPurpose purpose = com.school.entity.enums.TokenPurpose.RESET;
+
+    public com.school.entity.enums.TokenPurpose getPurpose() {
+        return purpose;
+    }
+
+    public void setPurpose(com.school.entity.enums.TokenPurpose purpose) {
+        this.purpose = purpose;
+    }
+
+    /** Only while the email is being written; never stored. */
+    @jakarta.persistence.Transient
+    private String rawToken;
+
+    public String getRawToken() {
+        return rawToken;
+    }
+
+    public void setRawToken(String rawToken) {
+        this.rawToken = rawToken;
+    }
+
     public User getUser() {
         return user;
     }

@@ -32,7 +32,7 @@ import java.util.Set;
 /** Fee structure, collection, receipts and pending fees. Repeating a payment with the same paymentReference does not collect twice. */
 @RestController
 @RequestMapping("/api/fees")
-@PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL','ACCOUNTANT')")
+@PreAuthorize("hasAnyRole('OWNER','PRINCIPAL','ACCOUNTANT')")
 public class FeeApiController {
 
     private final FeeService fees;
@@ -61,7 +61,7 @@ public class FeeApiController {
     }
 
     @PostMapping("/structure")
-    @PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT')")
+    @PreAuthorize("hasAnyRole('OWNER','ACCOUNTANT')")
     @ResponseStatus(HttpStatus.CREATED)
     public FeeStructureView createStructure(@Valid @RequestBody FeeStructureForm form) {
         form.setId(null);
@@ -69,7 +69,7 @@ public class FeeApiController {
     }
 
     @PutMapping("/structure/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT')")
+    @PreAuthorize("hasAnyRole('OWNER','ACCOUNTANT')")
     public FeeStructureView updateStructure(@PathVariable Long id, @Valid @RequestBody FeeStructureForm form) {
         form.setId(id);
         fees.saveStructure(form);
@@ -77,7 +77,7 @@ public class FeeApiController {
     }
 
     @DeleteMapping("/structure/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT')")
+    @PreAuthorize("hasAnyRole('OWNER','ACCOUNTANT')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteStructure(@PathVariable Long id) {
         fees.deleteStructure(id);
@@ -91,14 +91,14 @@ public class FeeApiController {
     }
 
     @PostMapping("/payments")
-    @PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT')")
+    @PreAuthorize("hasAnyRole('OWNER','ACCOUNTANT')")
     @ResponseStatus(HttpStatus.CREATED)
     public ReceiptView collect(@Valid @RequestBody FeePaymentForm form) {
         return ReceiptView.of(fees.getReceipt(fees.collect(form).getId()));
     }
 
     @PostMapping("/payments/{id}/cancel")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     public PaymentView cancel(@PathVariable Long id, @RequestParam String reason) {
         fees.cancelPayment(id, reason);
         return PaymentView.of(fees.getPayment(id));
@@ -123,7 +123,7 @@ public class FeeApiController {
     }
 
     @PostMapping("/pending/remind")
-    @PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT')")
+    @PreAuthorize("hasAnyRole('OWNER','ACCOUNTANT')")
     public Count remind(@RequestParam(required = false) Long classId) {
         return new Count(reminders.sendReminders(classId));
     }

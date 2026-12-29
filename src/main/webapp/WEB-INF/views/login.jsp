@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Sign in | SmartSchool ERP</title>
+    <title>Sign in | <c:out value="${not empty school and not school.platform ? school.name : productName}"/></title>
     <link rel="icon" href="<c:url value='${branding.faviconUrl}'/>">
     <script src="<c:url value='/js/theme.js'/>"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
           integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
     <link rel="stylesheet" href="<c:url value='/css/app.css'/>">
+    <style id="ssTheme">${branding.themeCss}</style>
 </head>
 <body>
 <div class="ss-login">
@@ -20,7 +21,7 @@
         <div class="ss-bg-layer is-visible" style="background-image:url('<c:url value='${branding.firstLoginBackground}'/>')"></div>
         <div class="d-flex align-items-center gap-3">
             <img src="<c:url value='${branding.logoUrl}'/>" alt="" width="48" height="48">
-            <span class="fs-4 fw-bold">SmartSchool ERP</span>
+            <span class="fs-4 fw-bold"><c:out value="${empty schoolName ? productName : schoolName}"/></span>
         </div>
         <div>
             <h1>School, college or coaching:<br>all in one place.</h1>
@@ -37,26 +38,27 @@
     <section class="ss-login-form">
         <div class="ss-login-card">
             <div class="text-center mb-4">
-                <img src="<c:url value='${branding.logoUrl}'/>" alt="SmartSchool" width="56" height="56" class="mb-3 d-lg-none">
+                <img src="<c:url value='${branding.logoUrl}'/>" alt="" width="56" height="56" class="mb-3 d-lg-none">
                 <h2 class="fw-bold mb-1">Welcome back</h2>
                 <p class="text-secondary"><c:choose>
                     <c:when test="${not empty schoolName}">Sign in to <strong><c:out value="${schoolName}"/></strong></c:when>
+                    <c:when test="${platformChosen}">Administrator sign-in</c:when>
                     <c:otherwise>Sign in with your institute code</c:otherwise>
                 </c:choose></p>
             </div>
             <c:if test="${param.error != null}">
                 <div class="alert alert-danger d-flex align-items-center" role="alert" data-old-message>
-                    <i class="bi bi-exclamation-triangle me-2"></i>${askSchool ? "Wrong institute code, username or password, or the account is disabled." : "Invalid username or password, or the account is disabled."}
+                    <i class="bi bi-exclamation-triangle me-2"></i>${askSchool ? "Wrong institute code, username or password, or the account is disabled or locked." : "Invalid username or password, or the account is disabled or locked."}
                 </div>
             </c:if>
             <c:if test="${setupRequired}">
                 <div class="alert alert-warning" role="status">
                     <i class="bi bi-tools me-2"></i><strong>First run:</strong> no accounts exist yet.
-                    <a href="<c:url value='/setup'/>" class="alert-link">Create the first administrator</a>.
+                    <a href="<c:url value='/setup'/>" class="alert-link">Create the first owner</a>.
                 </div>
             </c:if>
-            <c:if test="${ownerMissing}">
-                <div class="alert alert-warning" role="alert"><i class="bi bi-exclamation-triangle me-2"></i>The Owner account does not exist yet. <a href="<c:url value='/setup/owner'/>" class="alert-link">Create the Owner account</a>.</div>
+            <c:if test="${superAdminMissing}">
+                <div class="alert alert-warning" role="alert"><i class="bi bi-exclamation-triangle me-2"></i>The Administrator account does not exist yet. <a href="<c:url value='/setup/admin'/>" class="alert-link">Create the administrator account</a>.</div>
             </c:if>
             <c:if test="${param.paused != null}">
                 <div class="alert alert-warning" role="alert"><i class="bi bi-pause-circle me-2"></i>Access is paused. Please contact the office.</div>
@@ -73,7 +75,7 @@
             </c:if>
             <c:if test="${param.trialEnded != null}">
                 <div class="alert alert-warning" role="alert"><i class="bi bi-lock me-2"></i>The free trial has ended.
-                    Please ask your school administrator to activate a subscription.</div>
+                    Please ask the school office to activate a subscription.</div>
             </c:if>
             <c:if test="${param.reset != null}">
                 <div class="alert alert-success" role="status"><i class="bi bi-check-circle me-2"></i>Your password has been changed. Sign in with the new password.</div>
@@ -94,6 +96,7 @@
             <form method="post" action="<c:url value='/login'/>" id="loginForm" data-api="<c:url value='/api/auth/session'/>"
                   data-expired="<c:url value='/login?expired'/>" data-csrf-header="${_csrf.headerName}" data-csrf-name="${_csrf.parameterName}" novalidate>
                 <sec:csrfInput/>
+                <c:if test="${not askSchool and not empty schoolCode}"><input type="hidden" name="school" value="<c:out value='${schoolCode}'/>"></c:if>
                 <c:if test="${askSchool}">
                     <div class="mb-3">
                         <label for="school" class="form-label">Institute code</label>
@@ -124,8 +127,11 @@
                     Sign in <i class="bi bi-arrow-right ms-1"></i>
                 </button>
             </form>
+            <c:if test="${otpEnabled}">
+                <a class="btn btn-outline-primary w-100 mt-3" href="<c:url value='/login/otp'/>"><i class="bi bi-envelope-at me-1"></i>Sign in with an email code</a>
+            </c:if>
             <c:choose>
-                <c:when test="${schoolCode == 'OWNER'}"></c:when>
+                <c:when test="${platformChosen}"></c:when>
                 <c:when test="${registrationEnabled}">
                     <p class="text-center small mt-4 mb-1">Parent or student without a login?
                         <a href="<c:url value='/register'/>" class="fw-semibold">Create your account</a></p>
@@ -135,12 +141,12 @@
                         <a href="<c:url value='/register/request'/>" class="fw-semibold">Register</a> and the office will approve it.</p>
                 </c:when>
                 <c:otherwise>
-                    <p class="text-center small mt-4 mb-1">No login yet? Ask the office. The administrator creates every account.</p>
+                    <p class="text-center small mt-4 mb-1">No login yet? Ask the office. The owner creates every account.</p>
                 </c:otherwise>
             </c:choose>
             <p class="text-center small mb-0"><a href="<c:url value='/forgot-password'/>">Forgot your password?</a>
                 &middot; <a href="<c:url value='/guide/getting-started.pdf'/>" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf"></i> How to sign in (PDF)</a></p>
-            <p class="text-center small mt-1 mb-0"><a href="<c:url value='/guide/about.pdf'/>" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf"></i> Who uses SmartSchool ERP, and how (PDF)</a></p>
+            <p class="text-center small mt-1 mb-0"><a href="<c:url value='/guide/about.pdf'/>" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf"></i> About this system (PDF)</a></p>
         </div>
     </section>
 </div>

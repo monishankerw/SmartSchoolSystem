@@ -38,6 +38,51 @@ public class User extends SchoolEntity {
     @Column(nullable = false)
     private boolean emailVerified;
 
+    /** Wrong passwords since the last sign-in; changed only by UserRepository updates, so counting never clashes with edits. */
+    @Column(nullable = false, updatable = false)
+    private int failedLogins;
+
+    /** Sign-in is refused until then. */
+    @Column(updatable = false)
+    private LocalDateTime lockedUntil;
+
+    /** The password was given by somebody else: the user must choose their own before doing anything. */
+    @Column(nullable = false)
+    private boolean mustChangePassword;
+
+    private String photoUrl;
+
+    /** API tokens issued before are refused; browser sessions are ended by UserSessions. */
+    private LocalDateTime credentialsChangedAt;
+
+    public LocalDateTime getCredentialsChangedAt() {
+        return credentialsChangedAt;
+    }
+
+    public LocalDateTime getLockedUntil() {
+        return lockedUntil;
+    }
+
+    public boolean isLocked() {
+        return lockedUntil != null && lockedUntil.isAfter(LocalDateTime.now());
+    }
+
+    public boolean isMustChangePassword() {
+        return mustChangePassword;
+    }
+
+    public void setMustChangePassword(boolean mustChangePassword) {
+        this.mustChangePassword = mustChangePassword;
+    }
+
+    public String getPhotoUrl() {
+        return photoUrl;
+    }
+
+    public void setPhotoUrl(String photoUrl) {
+        this.photoUrl = photoUrl;
+    }
+
     public boolean isEmailVerified() {
         return emailVerified;
     }
@@ -69,6 +114,9 @@ public class User extends SchoolEntity {
     }
 
     public void setPassword(String password) {
+        if (this.password != null) {
+            credentialsChangedAt = LocalDateTime.now();
+        }
         this.password = password;
     }
 

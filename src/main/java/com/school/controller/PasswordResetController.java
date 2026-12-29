@@ -40,6 +40,7 @@ public class PasswordResetController {
     public String resetForm(@RequestParam(required = false) String token, Model model) {
         model.addAttribute("token", token);
         model.addAttribute("valid", passwordResetService.isValid(token));
+        model.addAttribute("activation", passwordResetService.isActivation(token));
         return "reset-password";
     }
 

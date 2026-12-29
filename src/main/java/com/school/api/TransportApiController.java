@@ -25,7 +25,7 @@ import java.util.List;
 /** Vehicles, routes and the students assigned to them. */
 @RestController
 @RequestMapping("/api/transport")
-@PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL','ACCOUNTANT')")
+@PreAuthorize("hasAnyRole('OWNER','PRINCIPAL','ACCOUNTANT')")
 public class TransportApiController {
 
     private final TransportService transport;
@@ -47,7 +47,7 @@ public class TransportApiController {
     }
 
     @PostMapping("/vehicles")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     @ResponseStatus(HttpStatus.CREATED)
     public VehicleView createVehicle(@Valid @RequestBody VehicleForm form) {
         form.setId(null);
@@ -55,7 +55,7 @@ public class TransportApiController {
     }
 
     @PutMapping("/vehicles/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     public VehicleView updateVehicle(@PathVariable Long id, @Valid @RequestBody VehicleForm form) {
         form.setId(id);
         transport.saveVehicle(form);
@@ -63,7 +63,7 @@ public class TransportApiController {
     }
 
     @DeleteMapping("/vehicles/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteVehicle(@PathVariable Long id) {
         transport.deleteVehicle(id);
@@ -82,7 +82,7 @@ public class TransportApiController {
     }
 
     @PostMapping("/routes")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     @ResponseStatus(HttpStatus.CREATED)
     public RouteView createRoute(@Valid @RequestBody RouteForm form) {
         form.setId(null);
@@ -90,7 +90,7 @@ public class TransportApiController {
     }
 
     @PutMapping("/routes/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     public RouteView updateRoute(@PathVariable Long id, @Valid @RequestBody RouteForm form) {
         form.setId(id);
         transport.saveRoute(form);
@@ -98,7 +98,7 @@ public class TransportApiController {
     }
 
     @DeleteMapping("/routes/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteRoute(@PathVariable Long id) {
         transport.deleteRoute(id);
@@ -117,7 +117,7 @@ public class TransportApiController {
     }
 
     @PostMapping("/students")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     @ResponseStatus(HttpStatus.CREATED)
     public AssignmentView createAssignment(@Valid @RequestBody StudentTransportForm form) {
         form.setId(null);
@@ -125,7 +125,7 @@ public class TransportApiController {
     }
 
     @PutMapping("/students/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     public AssignmentView updateAssignment(@PathVariable Long id, @Valid @RequestBody StudentTransportForm form) {
         form.setId(id);
         transport.assign(form);
@@ -133,7 +133,7 @@ public class TransportApiController {
     }
 
     @PostMapping("/students/{id}/deactivate")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     public AssignmentView deactivate(@PathVariable Long id) {
         transport.deactivate(id);
         return AssignmentView.of(transport.getAssignment(id));

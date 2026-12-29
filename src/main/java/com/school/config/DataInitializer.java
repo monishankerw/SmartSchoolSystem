@@ -28,7 +28,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Creates the first administrator from APP_ADMIN_USERNAME / APP_ADMIN_PASSWORD when the users table is empty,
+ * Creates the first owner from APP_ADMIN_USERNAME / APP_ADMIN_PASSWORD when the users table is empty,
  * and optionally one login per role (APP_DEMO_USERS=true, password from APP_DEMO_PASSWORD) linked to demo data.
  * No password is ever hard-coded.
  */
@@ -66,11 +66,11 @@ public class DataInitializer implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         schools.firstSchool().ifPresent(school ->
                 SchoolScope.run(school.id(), () -> tx.executeWithoutResult(status -> createSchoolUsers())));
-        SchoolScope.run(schools.platform().id(), () -> tx.executeWithoutResult(status -> createOwner()));
+        SchoolScope.run(schools.platform().id(), () -> tx.executeWithoutResult(status -> createSuperAdmin()));
     }
 
-    private void createOwner() {
-        AppProperties.Owner cfg = properties.getOwner();
+    private void createSuperAdmin() {
+        AppProperties.SuperAdmin cfg = properties.getSuperAdmin();
         if (userRepository.count() > 0) {
             return;
         }
@@ -78,22 +78,22 @@ public class DataInitializer implements ApplicationRunner {
             return;   // created in the browser instead: FirstAccountService
         }
         if (!PasswordPolicy.isStrong(cfg.getPassword())) {
-            log.warn("APP_OWNER_PASSWORD needs 8 to 72 characters with letters and digits: owner login not created.");
+            log.warn("APP_SUPER_ADMIN_PASSWORD needs 8 to 72 characters with letters and digits: administrator login not created.");
             return;
         }
-        createUser(cfg.getUsername(), cfg.getPassword(), "Platform Owner", cfg.getEmail(), RoleName.OWNER);
-        log.info("Created owner login '{}' (school code {})", cfg.getUsername(), schools.platform().code());
+        createUser(cfg.getUsername(), cfg.getPassword(), "Administrator", cfg.getEmail(), RoleName.SUPER_ADMIN);
+        log.info("Created administrator login '{}' (school code {})", cfg.getUsername(), schools.platform().code());
     }
 
     private void createSchoolUsers() {
         AppProperties.Bootstrap cfg = properties.getBootstrap();
         if (userRepository.count() == 0) {
             if (!StringUtils.hasText(cfg.getAdminPassword())) {
-                log.warn("No users exist and APP_ADMIN_PASSWORD is not set: skipping administrator bootstrap.");
+                log.warn("No users exist and APP_ADMIN_PASSWORD is not set: skipping owner bootstrap.");
             } else {
-                createUser(cfg.getAdminUsername(), cfg.getAdminPassword(), "System Administrator", cfg.getAdminEmail(),
-                        RoleName.ADMIN);
-                log.info("Created bootstrap administrator '{}'", cfg.getAdminUsername());
+                createUser(cfg.getAdminUsername(), cfg.getAdminPassword(), "System Owner", cfg.getAdminEmail(),
+                        RoleName.OWNER);
+                log.info("Created bootstrap owner '{}'", cfg.getAdminUsername());
             }
         }
         if (cfg.isDemoUsers()) {
@@ -116,6 +116,11 @@ public class DataInitializer implements ApplicationRunner {
                 .findFirst()
                 .ifPresent(e -> linkEmployee(e, teacherUser));
 
+        employeeRepository.findAll().stream()
+                .filter(e -> e.getEmployeeType() == com.school.entity.enums.EmployeeType.NON_TEACHING && e.getUser() == null)
+                .findFirst()
+                .ifPresent(e -> linkEmployee(e, createIfAbsent("employee", password, e.getFullName(), RoleName.EMPLOYEE)));
+
         studentRepository.findAll().stream().filter(s -> s.getUser() == null).findFirst().ifPresent(student -> {
             User studentUser = createIfAbsent("student", password, student.getFullName(), RoleName.STUDENT);
             if (studentUser != null) {
@@ -130,7 +135,7 @@ public class DataInitializer implements ApplicationRunner {
                 }
             }
         });
-        log.info("Demo users are enabled (principal, teacher, accountant, librarian, student, parent).");
+        log.info("Demo users are enabled (principal, teacher, accountant, librarian, employee, student, parent).");
     }
 
     private void linkEmployee(Employee employee, User user) {

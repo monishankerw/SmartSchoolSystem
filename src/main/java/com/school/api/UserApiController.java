@@ -27,7 +27,7 @@ import java.util.Set;
 /** Logins of the school. Register creates the person together with the username and password, by role. */
 @RestController
 @RequestMapping("/api/users")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasRole('OWNER')")
 public class UserApiController {
 
     private final UserService users;
@@ -66,6 +66,20 @@ public class UserApiController {
         return UserView.of(users.get(id));
     }
 
+    public record TemporaryPassword(String temporaryPassword) {
+    }
+
+    @PostMapping("/{id}/reset-password")
+    public TemporaryPassword resetPassword(@PathVariable Long id) {
+        return new TemporaryPassword(users.resetPassword(id));
+    }
+
+    @org.springframework.web.bind.annotation.DeleteMapping("/{id}")
+    public org.springframework.http.ResponseEntity<Void> delete(@PathVariable Long id) {
+        users.delete(id);
+        return org.springframework.http.ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/register/student")
     @ResponseStatus(HttpStatus.CREATED)
     public List<LoginView> student(@Valid @RequestBody RegisterStudentForm form) {
@@ -100,10 +114,10 @@ public class UserApiController {
         return view(logins.registerOffice(form, RoleName.PRINCIPAL));
     }
 
-    @PostMapping("/register/admin")
+    @PostMapping({"/register/owner", "/register/admin"})
     @ResponseStatus(HttpStatus.CREATED)
     public LoginView admin(@Valid @RequestBody RegisterOfficeForm form) {
-        return view(logins.registerOffice(form, RoleName.ADMIN));
+        return view(logins.registerOffice(form, RoleName.OWNER));
     }
 
     @GetMapping("/without-login")

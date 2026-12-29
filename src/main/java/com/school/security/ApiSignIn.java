@@ -90,7 +90,7 @@ public final class ApiSignIn {
             Map<String, Object> body = new LinkedHashMap<>();
             boolean refused = url.startsWith("/login");
             if (refused) {
-                body.put("message", "The free trial has ended. Please ask your administrator to activate a subscription.");
+                body.put("message", "The free trial has ended. Please ask the school office to activate a subscription.");
             }
             body.put("redirect", calculateRedirectUrl(request.getContextPath(), url));
             answer(response, refused ? 403 : 200, body);
@@ -108,7 +108,7 @@ public final class ApiSignIn {
             if (matches(request)) {
                 // One message for every reason: it must not reveal which usernames or schools exist.
                 answer(response, 401, Map.of("message",
-                        "Wrong institute code, username or password, or the account is disabled."));
+                        "Wrong institute code, username or password, or the account is disabled or locked."));
                 return;
             }
             super.onAuthenticationFailure(request, response, exception);

@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
-/** The administrator registers people and their logins in one step. */
+/** The owner registers people and their logins in one step. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -47,7 +47,7 @@ class PersonRegistrationControllerIT {
     @Autowired UserRepository users;
 
     private ResultActions send(String type, String... fields) throws Exception {
-        var request = post("/users/register/" + type).with(user("office").roles("ADMIN")).with(csrf());
+        var request = post("/users/register/" + type).with(user("office").roles("OWNER")).with(csrf());
         for (int i = 0; i < fields.length; i += 2) {
             request.param(fields[i], fields[i + 1]);
         }
@@ -68,13 +68,13 @@ class PersonRegistrationControllerIT {
 
     private void signsIn(String username, String password, String role, String landing) throws Exception {
         mvc.perform(formLogin("/login").user(username).password(password))
-                .andExpect(authenticated().withRoles(role)).andExpect(redirectedUrl(landing));
+                .andExpect(authenticated().withRoles(role)).andExpect(redirectedUrl("/profile/password?first"));
     }
 
     @Test
     void formsOpen() throws Exception {
-        for (String type : List.of("STUDENT", "PARENT", "TEACHER", "EMPLOYEE", "PRINCIPAL", "ADMIN")) {
-            mvc.perform(get("/users/register").param("type", type).with(user("office").roles("ADMIN"))).andExpect(status().isOk()).andExpect(view().name("user/register"));
+        for (String type : List.of("STUDENT", "PARENT", "TEACHER", "EMPLOYEE", "PRINCIPAL", "OWNER")) {
+            mvc.perform(get("/users/register").param("type", type).with(user("office").roles("OWNER"))).andExpect(status().isOk()).andExpect(view().name("user/register"));
         }
     }
 
@@ -134,25 +134,25 @@ class PersonRegistrationControllerIT {
         assertThat(logins(send("principal", "fullName", "Reg Head", "username", "reg.head", "password", "Head12345",
                 "email", "reg.head@example.com"))).containsEntry("reg.head", null);
         signsIn("reg.head", "Head12345", "PRINCIPAL", "/dashboard");
-        String password = logins(send("admin", "fullName", "Reg Admin", "username", "reg.admin")).get("reg.admin");
-        signsIn("reg.admin", password, "ADMIN", "/dashboard");
-        send("admin", "fullName", "Again", "username", "reg.admin").andExpect(status().isOk()).andExpect(model().hasErrors());
-        send("admin", "fullName", "Same Mail", "username", "reg.other", "email", "reg.head@example.com")
+        String password = logins(send("owner", "fullName", "Reg Admin", "username", "reg.admin")).get("reg.admin");
+        signsIn("reg.admin", password, "OWNER", "/dashboard");
+        send("owner", "fullName", "Again", "username", "reg.admin").andExpect(status().isOk()).andExpect(model().hasErrors());
+        send("owner", "fullName", "Same Mail", "username", "reg.other", "email", "reg.head@example.com")
                 .andExpect(status().isOk()).andExpect(model().hasErrors());
         send("principal", "fullName", "", "username", "").andExpect(status().isOk()).andExpect(model().hasErrors());
     }
 
     @Test
     void passwordMustBeTypedTwiceTheSame() throws Exception {
-        send("admin", "fullName", "Twice", "username", "reg.twice", "password", "Twice12345", "confirmPassword", "Other12345")
+        send("owner", "fullName", "Twice", "username", "reg.twice", "password", "Twice12345", "confirmPassword", "Other12345")
                 .andExpect(status().isOk()).andExpect(model().attributeHasFieldErrors("registerForm", "passwordConfirmed"));
-        send("admin", "fullName", "Twice", "username", "reg.twice", "password", "Twice12345", "confirmPassword", "")
+        send("owner", "fullName", "Twice", "username", "reg.twice", "password", "Twice12345", "confirmPassword", "")
                 .andExpect(status().isOk()).andExpect(model().hasErrors());
-        send("admin", "fullName", "Twice", "username", "reg.twice", "password", "", "confirmPassword", "Twice12345")
+        send("owner", "fullName", "Twice", "username", "reg.twice", "password", "", "confirmPassword", "Twice12345")
                 .andExpect(status().isOk()).andExpect(model().hasErrors());
         assertThat(users.existsByUsernameIgnoreCase("reg.twice")).isFalse();
-        logins(send("admin", "fullName", "Twice", "username", "reg.twice", "password", "Twice12345", "confirmPassword", "Twice12345"));
-        assertThat(logins(send("admin", "fullName", "Blank", "username", "reg.blank", "password", "", "confirmPassword", ""))
+        logins(send("owner", "fullName", "Twice", "username", "reg.twice", "password", "Twice12345", "confirmPassword", "Twice12345"));
+        assertThat(logins(send("owner", "fullName", "Blank", "username", "reg.blank", "password", "", "confirmPassword", ""))
                 .get("reg.blank")).isNotBlank();
         assertThat(users.existsByUsernameIgnoreCase("reg.twice")).isTrue();
     }
@@ -165,7 +165,7 @@ class PersonRegistrationControllerIT {
         long employeeCount = employees.count();
         student("REG-5", "admin", "Chosen1234", true).andExpect(status().isOk()).andExpect(model().hasErrors());
         employee("TEACHING", "", "admin").andExpect(status().isOk()).andExpect(model().hasErrors());
-        employee("NON_TEACHING", "ADMIN", "reg.boss").andExpect(status().isOk()).andExpect(model().hasErrors());
+        employee("NON_TEACHING", "OWNER", "reg.boss").andExpect(status().isOk()).andExpect(model().hasErrors());
         student("REG-6", "", "weak", true).andExpect(status().isOk()).andExpect(model().hasErrors());
         assertThat(students.count()).isEqualTo(studentCount);
         assertThat(employees.count()).isEqualTo(employeeCount);
@@ -177,7 +177,7 @@ class PersonRegistrationControllerIT {
         long before = users.count();
         for (String role : List.of("PRINCIPAL", "TEACHER", "ACCOUNTANT", "LIBRARIAN", "STUDENT", "PARENT")) {
             mvc.perform(get("/users/register").with(user("x").roles(role))).andExpect(status().isForbidden());
-            for (String type : List.of("student", "parent", "employee", "principal", "admin")) {
+            for (String type : List.of("student", "parent", "employee", "principal", "owner")) {
                 mvc.perform(post("/users/register/" + type).with(user("x").roles(role)).with(csrf())).andExpect(status().isForbidden());
             }
         }

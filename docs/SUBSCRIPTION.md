@@ -6,15 +6,15 @@
 * **Every successful sign-in** by anyone (administrator, teacher, parent, student; website or API) uses one trial
   login. Wrong passwords do not count. The count is taken atomically in the database, so simultaneous sign-ins can
   never exceed 10.
-* When 3 or fewer are left, administrators see a warning banner.
+* When 3 or fewer are left, owners see a warning banner.
 * After the 10th login:
   * other users' sign-ins are refused ("The free trial has ended. Ask your school administrator...");
   * API logins get **HTTP 402 Payment Required**;
-  * an **administrator can still sign in**, but only reaches **Administration → Subscription** (and can sign out) until
+  * an **owner can still sign in**, but only reaches **Administration → Subscription** (and can sign out) until
     a plan is activated;
   * sessions opened before the limit keep working until they end.
 * Activating a **license key** switches the school to a paid plan (MONTHLY or YEARLY) with **unlimited logins** until
-  the key's expiry date. The restriction is lifted immediately. 15 days before expiry administrators see a reminder;
+  the key's expiry date. The restriction is lifted immediately. 15 days before expiry owners see a reminder;
   after expiry new sign-ins are refused again until a new key is activated.
 
 ## License keys

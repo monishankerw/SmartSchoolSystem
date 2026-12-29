@@ -27,7 +27,7 @@ import java.util.Set;
 /** Employees and the teacher directory. */
 @RestController
 @RequestMapping("/api")
-@PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL','ACCOUNTANT')")
+@PreAuthorize("hasAnyRole('OWNER','PRINCIPAL','ACCOUNTANT')")
 public class EmployeeApiController {
 
     private final EmployeeService employees;
@@ -51,7 +51,7 @@ public class EmployeeApiController {
     }
 
     @PostMapping("/employees")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     @ResponseStatus(HttpStatus.CREATED)
     public EmployeeView create(@Valid @RequestBody EmployeeForm form) {
         form.setId(null);
@@ -59,7 +59,7 @@ public class EmployeeApiController {
     }
 
     @PutMapping("/employees/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     public EmployeeView update(@PathVariable Long id, @Valid @RequestBody EmployeeForm form) {
         form.setId(id);
         employees.update(id, form);
@@ -67,7 +67,7 @@ public class EmployeeApiController {
     }
 
     @DeleteMapping("/employees/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         employees.delete(id);
@@ -75,7 +75,7 @@ public class EmployeeApiController {
 
     @GetMapping("/teachers")
     @Transactional(readOnly = true)
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL','TEACHER','ACCOUNTANT')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL','TEACHER','ACCOUNTANT')")
     public PageView<TeacherView> teachers(@RequestParam(required = false) String q, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         return PageView.of(employees.searchTeachers(PageUtils.normalize(q), PageUtils.pageable(page, size, null, Set.of(),
                 Sort.by("employee.firstName", "employee.lastName"))), TeacherView::of);
@@ -83,7 +83,7 @@ public class EmployeeApiController {
 
     @GetMapping("/teachers/{id}")
     @Transactional(readOnly = true)
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL','TEACHER','ACCOUNTANT')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL','TEACHER','ACCOUNTANT')")
     public TeacherView teacher(@PathVariable Long id) {
         return TeacherView.of(employees.getTeacher(id));
     }

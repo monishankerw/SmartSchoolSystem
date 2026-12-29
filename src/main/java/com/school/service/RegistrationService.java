@@ -81,7 +81,7 @@ public class RegistrationService {
         notificationService.notifyRoles("New portal registration",
                 user.getFullName() + " registered a " + form.getAccountType().name().toLowerCase()
                         + " account for " + student.getFullName() + " (" + student.getAdmissionNo() + ").",
-                "/students/" + student.getId(), RoleName.ADMIN);
+                "/students/" + student.getId(), RoleName.OWNER);
         return user;
     }
 

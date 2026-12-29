@@ -23,7 +23,7 @@ import java.util.List;
 /** Daily attendance sheets and monthly reports of students and teachers. GET a sheet, set each status, PUT it back. */
 @RestController
 @RequestMapping("/api/attendance")
-@PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL','TEACHER')")
+@PreAuthorize("hasAnyRole('OWNER','PRINCIPAL','TEACHER')")
 public class AttendanceApiController {
 
     private final StudentAttendanceService students;
@@ -53,20 +53,20 @@ public class AttendanceApiController {
 
     @GetMapping("/teachers")
     @Transactional(readOnly = true)
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     public TeacherAttendanceSheetForm teacherSheet(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return teachers.loadSheet(date == null ? LocalDate.now() : date);
     }
 
     @PutMapping("/teachers")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     public Count saveTeachers(@Valid @RequestBody TeacherAttendanceSheetForm sheet) {
         return new Count(teachers.saveSheet(sheet));
     }
 
     @GetMapping("/teachers/report")
     @Transactional(readOnly = true)
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     public List<TeacherAttendanceReportRow> teacherReport(@RequestParam(required = false) String month) {
         return teachers.monthlyReport(TeacherAttendanceService.parseMonth(month).toString());
     }

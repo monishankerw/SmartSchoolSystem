@@ -42,7 +42,11 @@ public class CustomUserDetailsService implements UserDetailsService {
                 || schools.byId(id.longValue()).filter(SchoolDirectory.Info::active).isEmpty()) {
             throw new BadCredentialsException("Sign in again");
         }
-        return SchoolScope.call(id.longValue(),
+        SecurityUser user = SchoolScope.call(id.longValue(),
                 () -> readTx.execute(s -> (SecurityUser) loadUserByUsername(jwt.getSubject())));
+        if (!user.acceptsTokenOf(jwt.getIssuedAt())) {
+            throw new BadCredentialsException("The password was changed. Sign in again");
+        }
+        return user;
     }
 }

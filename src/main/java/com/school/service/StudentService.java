@@ -183,7 +183,7 @@ public class StudentService {
 
     /**
      * Creates student and parent logins (if missing) with temporary passwords.
-     * @return username to temporary password, to be shown once to the administrator
+     * @return username to temporary password, to be shown once to the owner
      */
     @Transactional
     public Map<String, String> createPortalAccounts(Long id) {

@@ -10,7 +10,7 @@
                 <input type="search" name="q" value="<c:out value='${q}'/>" class="form-control" placeholder="Name, code or specialization" style="min-width:240px">
                 <button class="btn btn-outline-primary" type="submit"><i class="bi bi-search"></i></button>
             </form>
-            <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
+            <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL')">
                 <a class="btn btn-primary" href="<c:url value='/employees/new'/>"><i class="bi bi-person-plus me-1"></i>New ${terms.teacher.toLowerCase()}</a>
             </sec:authorize>
         </div>
@@ -44,7 +44,7 @@
                         <td><ui:statusBadge value="${t.employee.status}"/></td>
                         <td class="text-end text-nowrap">
                             <a class="btn btn-sm btn-light" href="<c:url value='/teachers/${t.id}'/>" title="${terms.units} &amp; timetable"><i class="bi bi-calendar3-week"></i></a>
-                            <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL','ACCOUNTANT')">
+                            <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL','ACCOUNTANT')">
                                 <a class="btn btn-sm btn-light" href="<c:url value='/employees/${t.employee.id}'/>" title="Employee profile"><i class="bi bi-person-vcard"></i></a>
                             </sec:authorize>
                         </td>

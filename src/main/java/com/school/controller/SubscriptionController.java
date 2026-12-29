@@ -14,10 +14,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** Subscription status and license activation (administrators). Reachable even when the trial has ended. */
+/** Subscription status and license activation (owners). Reachable even when the trial has ended. */
 @Controller
 @RequestMapping("/subscription")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasRole('OWNER')")
 public class SubscriptionController {
 
     private final SubscriptionService subscriptionService;

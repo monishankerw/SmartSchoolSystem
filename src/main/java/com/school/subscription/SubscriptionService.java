@@ -27,7 +27,7 @@ import java.util.List;
  * Free trial of N logins (default 10) per school, then a paid plan activated with a vendor-signed license key.
  * <ul>
  *   <li>Every successful login (web or API, any role) uses one trial login. The count is taken atomically.</li>
- *   <li>When none is left (or a paid plan expired) new logins are refused; administrators may still sign in, but
+ *   <li>When none is left (or a paid plan expired) new logins are refused; owners may still sign in, but
  *   only reach the Subscription page. Sessions opened earlier keep working until they end.</li>
  *   <li>A paid plan allows unlimited logins until its expiry date.</li>
  * </ul>
@@ -73,7 +73,7 @@ public class SubscriptionService {
     /** Called once per successful login (after the password check). */
     @Transactional
     public LoginDecision recordLogin(SecurityUser user) {
-        if (user.hasRole("OWNER")) {
+        if (user.hasRole("SUPER_ADMIN")) {
             return LoginDecision.ALLOWED;   // not part of any school
         }
         Long schoolId = schoolContext.currentSchoolId();
@@ -92,9 +92,9 @@ public class SubscriptionService {
         if (!config.isEnforce()) {
             return LoginDecision.ALLOWED;
         }
-        boolean admin = user.hasRole("ADMIN");
+        boolean admin = user.hasRole("OWNER");
         auditService.log("LOGIN_BLOCKED", "Subscription", s.getId(), (status.isTrial() ? "Free trial used up" : "Subscription expired")
-                + ": " + (admin ? "administrator limited to the subscription page" : "login refused for " + user.getUsername()));
+                + ": " + (admin ? "owner limited to the subscription page" : "login refused for " + user.getUsername()));
         return admin ? LoginDecision.ADMIN_RESTRICTED : LoginDecision.DENIED;
     }
 

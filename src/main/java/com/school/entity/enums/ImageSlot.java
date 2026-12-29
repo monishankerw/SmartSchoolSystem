@@ -10,7 +10,8 @@ public enum ImageSlot {
     LOGO(false, true, "/images/logo.svg", "Logo (sidebar, login, receipts)"),
     FAVICON(false, true, "/images/favicon.svg", "Browser tab icon"),
     STUDENT_PLACEHOLDER(false, true, "/images/student-placeholder.svg", "Photo shown for students without a photo"),
-    STUDENT_PHOTO(false, false, null, "Individual student photo");
+    STUDENT_PHOTO(false, false, null, "Individual student photo"),
+    USER_PHOTO(false, false, null, "Profile photo");
 
     private final boolean multiple;
     private final boolean branding;

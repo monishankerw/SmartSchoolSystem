@@ -43,9 +43,9 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Self-registration with approval. Anyone may ask; only the administrator turns a request into a login.
+ * Self-registration with approval. Anyone may ask; only the owner turns a request into a login.
  *
- * <p>The visitor is never told whether an admission number or mobile number exists. The administrator sees how the
+ * <p>The visitor is never told whether an admission number or mobile number exists. The owner sees how the
  * request compares with the school's records, and a student or parent request that does not match cannot be approved,
  * so nobody gets to see a child's data by typing an admission number.</p>
  */
@@ -61,7 +61,7 @@ public class RegistrationRequestService {
         }
     }
 
-    /** A request as the administrator sees it. A class with getters because JSP pages read it. */
+    /** A request as the owner sees it. A class with getters because JSP pages read it. */
     public static class Row {
         private final RegistrationRequest request;
         private final Match match;
@@ -153,18 +153,18 @@ public class RegistrationRequestService {
         }
         requests.save(r);
         notificationService.notifyRoles("New registration request", r.getFullName() + " asks for a "
-                + type.name().toLowerCase(Locale.ROOT) + " account.", "/users/requests", RoleName.ADMIN);
+                + type.name().toLowerCase(Locale.ROOT) + " account.", "/users/requests", RoleName.OWNER);
     }
 
-    // ---------- Administrator ----------
+    // ---------- Owner ----------
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     @Transactional(readOnly = true)
     public long pendingCount() {
         return requests.countByStatus(RequestStatus.PENDING);
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     @Transactional(readOnly = true)
     public Page<Row> pending(Pageable pageable) {
         Page<RegistrationRequest> page = requests.findByStatusOrderByIdAsc(RequestStatus.PENDING, pageable);
@@ -183,7 +183,7 @@ public class RegistrationRequestService {
     }
 
     /** Creates the login with the username and password the person chose, linked to the person's record. */
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     @Transactional
     public String approve(Long id, RoleName employeeRole) {
         RegistrationRequest r = open(id);
@@ -216,11 +216,12 @@ public class RegistrationRequestService {
             }
         };
         user.setPassword(r.getPasswordHash());
+        user.setMustChangePassword(false);
         decide(r, RequestStatus.APPROVED);
         return user.getUsername();
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     @Transactional
     public void reject(Long id) {
         decide(open(id), RequestStatus.REJECTED);

@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Create account | SmartSchool ERP</title>
+    <title>Create account | <c:out value="${not empty school and not school.platform ? school.name : productName}"/></title>
     <link rel="icon" href="<c:url value='${branding.faviconUrl}'/>">
     <script src="<c:url value='/js/theme.js'/>"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
           integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
     <link rel="stylesheet" href="<c:url value='/css/app.css'/>">
+    <style id="ssTheme">${branding.themeCss}</style>
 </head><body>
 <div class="ss-login">
     <section class="ss-login-art ss-bg" data-bg-images="<c:out value='${branding.loginBackgroundsJson}'/>"
@@ -19,7 +20,7 @@
         <div class="ss-bg-layer is-visible" style="background-image:url('<c:url value='${branding.firstLoginBackground}'/>')"></div>
         <div class="d-flex align-items-center gap-3">
             <img src="<c:url value='${branding.logoUrl}'/>" alt="" width="48" height="48">
-            <span class="fs-4 fw-bold">SmartSchool ERP</span>
+            <span class="fs-4 fw-bold"><c:out value="${productName}"/></span>
         </div>
         <div>
             <h1>Stay connected with<br>your child's ${terms.label.toLowerCase()}.</h1>
@@ -30,7 +31,7 @@
                 <li><i class="bi bi-3-circle me-2"></i>Students verify with their date of birth.</li>
             </ul>
         </div>
-        <div class="small text-white-50">Staff accounts are created by the administrator.</div>
+        <div class="small text-white-50">Staff accounts are created by the owner.</div>
     </section>
     <section class="ss-login-form">
         <div class="ss-login-card" style="max-width:460px">

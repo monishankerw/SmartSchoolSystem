@@ -32,11 +32,11 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Logins for people the school already has on record. The administrator picks the person, so every student, parent and
+ * Logins for people the school already has on record. The owner picks the person, so every student, parent and
  * employee login is linked to its record and gets the role that belongs to it.
  */
 @Service
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasRole('OWNER')")
 public class LoginAccountService {
 
     public enum PersonType { STUDENT, PARENT, EMPLOYEE }
@@ -61,11 +61,11 @@ public class LoginAccountService {
         public String getName() { return name; }
         public String getReference() { return reference; }
         public String getDetail() { return detail; }
-        /** Non-teaching staff: the administrator picks the role. */
+        /** Non-teaching staff: the owner picks the role. */
         public boolean isChooseRole() { return chooseRole; }
     }
 
-    /** Shown once to the administrator; only the hash is stored. The password is null when the administrator chose it. */
+    /** Shown once to the owner; only the hash is stored. The password is null when the owner chose it. */
     public record NewLogin(String username, String temporaryPassword) {
     }
 
@@ -173,11 +173,11 @@ public class LoginAccountService {
         return new NewLogin(user.getUsername(), chosen ? null : password);
     }
 
-    /** Principal or administrator. Every other role belongs to a person's record and is registered with it. */
+    /** Principal or owner. Every other role belongs to a person's record and is registered with it. */
     @Transactional
     public NewLogin registerOffice(RegisterOfficeForm form, RoleName role) {
-        if (role != RoleName.PRINCIPAL && role != RoleName.ADMIN) {
-            throw new BusinessException("Choose Principal or Administrator.");
+        if (role != RoleName.PRINCIPAL && role != RoleName.OWNER) {
+            throw new BusinessException("Choose Principal or Owner.");
         }
         String email = StringUtils.hasText(form.getEmail()) ? form.getEmail().trim() : null;
         if (email != null && userRepository.existsByEmailIgnoreCase(email)) {

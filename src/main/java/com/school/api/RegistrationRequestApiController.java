@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Map;
 import java.util.Set;
 
-/** Anybody may ask for a login of one school (header X-School-Code); its administrator approves or rejects. */
+/** Anybody may ask for a login of one school (header X-School-Code); its owner approves or rejects. */
 @RestController
 @RequestMapping("/api/registration-requests")
 public class RegistrationRequestApiController {
@@ -54,7 +54,7 @@ public class RegistrationRequestApiController {
 
     @GetMapping
     @Transactional(readOnly = true)
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     public PageView<RequestView> pending(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         return PageView.of(requests.pending(PageUtils.pageable(page, size, null, Set.of(), Sort.unsorted())), r -> {
             RegistrationRequest q = r.getRequest();
@@ -65,13 +65,13 @@ public class RegistrationRequestApiController {
     }
 
     @PostMapping("/{id}/approve")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     public Map<String, String> approve(@PathVariable Long id, @RequestParam(required = false) RoleName role) {
         return Map.of("username", requests.approve(id, role));
     }
 
     @PostMapping("/{id}/reject")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<Void> reject(@PathVariable Long id) {
         requests.reject(id);
         return ResponseEntity.noContent().build();

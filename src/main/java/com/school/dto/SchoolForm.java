@@ -53,6 +53,14 @@ public class SchoolForm {
     @Pattern(regexp = "^$|^(https://|/).{1,250}$", message = "Logo must be an https:// URL or a path starting with /")
     private String logoUrl;
 
+    public static SchoolForm of(com.school.entity.School s) {
+        SchoolForm f = new SchoolForm();
+        if (s != null) {
+            org.springframework.beans.BeanUtils.copyProperties(s, f);
+        }
+        return f;
+    }
+
     public InstitutionType getType() {
         return type;
     }

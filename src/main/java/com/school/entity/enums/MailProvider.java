@@ -7,7 +7,7 @@ package com.school.entity.enums;
 public enum MailProvider {
     LOG("Development: log only (nothing is delivered)", null, 0, false),
     GMAIL("Gmail SMTP", "smtp.gmail.com", 587, true),
-    BREVO("Brevo SMTP", "smtp-relay.brevo.com", 587, true),
+    BREVO("Brevo", "smtp-relay.brevo.com", 587, true),
     AMAZON_SES("Amazon SES SMTP", null, 587, true),
     CUSTOM_SMTP("Custom SMTP server", null, 0, false);
 

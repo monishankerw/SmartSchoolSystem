@@ -29,13 +29,16 @@ one school; `X-School-Code` is only needed for calls without a token. The owner 
 | Method | Path | Who | Body and parameters |
 |---|---|---|---|
 | POST | `/api/auth/register` | Anybody | `RegistrationForm` |
-| POST | `/api/auth/setup` | Anybody | `SetupForm` |
-| POST | `/api/auth/setup/owner` | Anybody, with the code from the server log, while there is no Owner | `SetupForm` |
+| POST | `/api/auth/setup` | Anybody on the server itself, or with the `APP_ADMIN_EMAIL` address, while no school has an account; returns `setupId` and sends a code | `FirstAccountForm` |
+| POST | `/api/auth/setup/owner` | Anybody on the server itself, or with the `APP_OWNER_EMAIL` address, while there is no Owner; returns `setupId` and sends a code | `FirstAccountForm` |
+| POST | `/api/auth/setup/verify` | Whoever has the `setupId` and the code; creates the first administrator | `SetupCode` |
+| POST | `/api/auth/setup/owner/verify` | Whoever has the `setupId` and the code; creates the Owner | `SetupCode` |
 | POST | `/api/auth/forgot-password` | Anybody | `ForgotPasswordRequest` |
 | POST | `/api/auth/reset-password` | Anybody | `ResetPasswordRequest` |
 | POST | `/api/auth/otp/send` | Signed in |  |
 | POST | `/api/auth/otp/verify` | Signed in | `OtpVerifyRequest` |
 | POST | `/api/auth/login` | Anybody | `LoginRequest` |
+| POST | `/api/auth/session` | The sign-in page (needs its CSRF header); starts a browser session and returns `redirect` | `LoginRequest` |
 | POST | `/api/auth/refresh` | Anybody | `RefreshRequest` |
 | GET | `/api/auth/me` | Signed in |  |
 

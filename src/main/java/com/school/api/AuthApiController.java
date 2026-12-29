@@ -3,7 +3,7 @@ package com.school.api;
 import com.school.dto.auth.LoginRequest;
 import com.school.dto.auth.RefreshRequest;
 import com.school.dto.auth.RegistrationForm;
-import com.school.dto.auth.SetupForm;
+import com.school.dto.auth.FirstAccountForm;
 import com.school.dto.auth.TokenResponse;
 import com.school.dto.auth.UserInfoResponse;
 import com.school.entity.Role;
@@ -14,7 +14,8 @@ import com.school.security.JwtTokenService;
 import com.school.security.SecurityUser;
 import com.school.service.AuditService;
 import com.school.service.RegistrationService;
-import com.school.service.SetupService;
+import com.school.service.FirstAccountService;
+import com.school.service.FirstAccountService.Kind;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -36,7 +37,7 @@ import java.time.LocalDateTime;
 /**
  * JWT authentication API.
  * <pre>
- * POST /api/auth/setup     first run only: create the first administrator (setup code from the server log)
+ * POST /api/auth/setup     first run only: create the first administrator (then /setup/verify with the emailed code)
  * POST /api/auth/forgot-password  {"usernameOrEmail"} emails a reset link (same answer for unknown users)
  * POST /api/auth/reset-password   {"token","newPassword","confirmPassword"}
  * POST /api/auth/otp/send         email verification code to the signed-in user
@@ -57,7 +58,7 @@ public class AuthApiController {
     private final UserRepository userRepository;
     private final CurrentUserService currentUserService;
     private final AuditService auditService;
-    private final SetupService setupService;
+    private final FirstAccountService setupService;
     private final com.school.service.PasswordResetService passwordResetService;
     private final com.school.service.OtpService otpService;
     private final com.school.subscription.SubscriptionService subscriptionService;
@@ -65,7 +66,7 @@ public class AuthApiController {
     public AuthApiController(AuthenticationConfiguration authenticationConfiguration, JwtTokenService tokenService,
                              RegistrationService registrationService, UserRepository userRepository,
                              CurrentUserService currentUserService, AuditService auditService,
-                             SetupService setupService, com.school.service.PasswordResetService passwordResetService,
+                             FirstAccountService setupService, com.school.service.PasswordResetService passwordResetService,
                              com.school.service.OtpService otpService,
                              com.school.subscription.SubscriptionService subscriptionService) throws Exception {
         this.authenticationManager = authenticationConfiguration.getAuthenticationManager();
@@ -86,18 +87,43 @@ public class AuthApiController {
         return toInfo(registrationService.register(form));
     }
 
-    /** First-run only: create the initial administrator with the setup code from the server log. */
-    @PostMapping("/setup")
-    @ResponseStatus(HttpStatus.CREATED)
-    public UserInfoResponse setup(@Valid @RequestBody SetupForm form) {
-        return toInfo(setupService.createFirstAdmin(form));
+    public record SetupStarted(String setupId, String message) {
     }
 
-    /** Only while there is no Owner: create that account with its setup code from the server log. */
-    @PostMapping("/setup/owner")
+    public record SetupCode(@jakarta.validation.constraints.NotBlank String setupId,
+                            @jakarta.validation.constraints.NotBlank String code) {
+    }
+
+    /** First run only: sends a code to the email address; the account is saved when the code is confirmed. */
+    @PostMapping("/setup")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public SetupStarted setupAdmin(@Valid @RequestBody FirstAccountForm form, jakarta.servlet.http.HttpServletRequest http) {
+        return begin(Kind.ADMIN, form, http);
+    }
+
+    @PostMapping("/setup/verify")
     @ResponseStatus(HttpStatus.CREATED)
-    public UserInfoResponse setupOwner(@Valid @RequestBody SetupForm form) {
-        return toInfo(setupService.createOwner(form));
+    public UserInfoResponse verifyAdmin(@Valid @RequestBody SetupCode body) {
+        return toInfo(setupService.finish(Kind.ADMIN, body.setupId(), body.code()));
+    }
+
+    /** The same for the Owner, while there is none. */
+    @PostMapping("/setup/owner")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public SetupStarted setupOwner(@Valid @RequestBody FirstAccountForm form, jakarta.servlet.http.HttpServletRequest http) {
+        return begin(Kind.OWNER, form, http);
+    }
+
+    @PostMapping("/setup/owner/verify")
+    @ResponseStatus(HttpStatus.CREATED)
+    public UserInfoResponse verifyOwner(@Valid @RequestBody SetupCode body) {
+        return toInfo(setupService.finish(Kind.OWNER, body.setupId(), body.code()));
+    }
+
+    private SetupStarted begin(Kind kind, FirstAccountForm form, jakarta.servlet.http.HttpServletRequest http) {
+        String id = setupService.begin(kind, form, http);
+        return new SetupStarted(id, setupService.status(kind, id).isEmailed() ? "The code has been emailed."
+                : "Email is not set up: the code is in the server log.");
     }
 
     /** Always 202 with the same message, whether or not the account exists (no user enumeration). */

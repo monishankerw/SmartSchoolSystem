@@ -33,6 +33,7 @@ public class LoginSuccessHandler extends SavedRequestAwareAuthenticationSuccessH
         this.auditService = auditService;
         this.subscriptionService = subscriptionService;
         setDefaultTargetUrl("/dashboard");
+        setRedirectStrategy(new ApiSignIn.Redirects());
     }
 
     @Override

@@ -73,6 +73,19 @@ UI). Choose the provider and sender address under **Email → Settings**, then u
 Put these settings in a `.env` file in the project folder (git ignores it) or in real environment variables. The app
 reads both at startup.
 
+### Brevo REST API (recommended)
+1. Brevo > SMTP & API > API Keys: create an **API key** (starts with `xkeysib-`; an SMTP key does not work here).
+2. Brevo > Senders: add and verify the address the emails come from.
+3. In `.env`:
+   ```
+   MAIL_PROVIDER=BREVO
+   BREVO_API_KEY=xkeysib-...
+   MAIL_FROM_EMAIL=office@yourschool.example
+   MAIL_FROM_NAME=SmartSchool ERP
+   ```
+The app calls `POST https://api.brevo.com/v3/smtp/email` over HTTPS, so it also works where SMTP ports are blocked. A wrong
+key, an unverified sender or a bad address fails at once with Brevo's message; limits and outages are retried.
+
 ### Brevo SMTP
 1. Brevo → SMTP & API → SMTP: copy the SMTP login and generate an SMTP key.
 2. Verify your sender (Senders & IP) and authenticate your domain (SPF/DKIM).

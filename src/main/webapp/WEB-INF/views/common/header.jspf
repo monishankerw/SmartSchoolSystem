@@ -124,9 +124,9 @@
                     <i class="bi bi-chevron-down small"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                    <li><a class="dropdown-item" href="<c:url value='/profile'/>"><i class="bi bi-person me-2"></i>My profile</a></li>
+                    <c:if test="${not currentUser.visiting}"><li><a class="dropdown-item" href="<c:url value='/profile'/>"><i class="bi bi-person me-2"></i>My profile</a></li></c:if>
                     <li><a class="dropdown-item" href="<c:url value='/guide/how-it-works.pdf'/>" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf me-2"></i>How it works (PDF)</a></li>
-                    <li><a class="dropdown-item" href="<c:url value='/profile/password'/>"><i class="bi bi-key me-2"></i>Change password</a></li>
+                    <c:if test="${not currentUser.visiting}"><li><a class="dropdown-item" href="<c:url value='/profile/password'/>"><i class="bi bi-key me-2"></i>Change password</a></li></c:if>
                     <li><hr class="dropdown-divider"></li>
                     <li>
                         <form method="post" action="<c:url value='/logout'/>" class="m-0">
@@ -139,6 +139,13 @@
         </div>
     </header>
     <main class="ss-content ss-fade-in">
+        <c:if test="${currentUser.visiting}">
+            <div class="alert alert-primary d-flex align-items-center gap-3 ss-no-print" role="status"><i class="bi bi-buildings"></i>
+                <span class="flex-grow-1">You are working in <strong><c:out value="${school.name}"/></strong> as the Owner. Your changes are saved in this school.</span>
+                <form method="post" action="<c:url value='/owner-visit/leave'/>" class="flex-shrink-0">
+                    <sec:csrfInput/><button class="btn btn-sm btn-primary"><i class="bi bi-arrow-left me-1"></i>Back to all schools</button>
+                </form></div>
+        </c:if>
         <c:if test="${not empty subscription and subscription.enforced and activeMenu != 'subscription'}">
             <c:choose>
                 <c:when test="${subscription.blocked}">

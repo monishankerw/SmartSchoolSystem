@@ -1,7 +1,5 @@
 package com.school.controller;
 
-import com.school.dto.auth.SetupForm;
-import com.school.service.SetupService;
 import com.school.tenancy.SchoolDirectory;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.MethodOrderer;
@@ -9,34 +7,41 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
-/** Without APP_OWNER_PASSWORD there is no owner account: it is created at /setup/owner with a one-time code. */
+/** Without APP_OWNER_PASSWORD there is no owner account: it is created at /setup/owner. */
 @SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:no_owner;MODE=MySQL;DATABASE_TO_LOWER=TRUE;"
         + "CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1", "app.owner.password="})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@ExtendWith(OutputCaptureExtension.class)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class OwnerMissingIT {
 
     @Autowired MockMvc mvc;
-    @Autowired SetupService setup;
     @Autowired SchoolDirectory schools;
     @Autowired JdbcTemplate jdbc;
 
@@ -47,9 +52,9 @@ class OwnerMissingIT {
         mvc.perform(get("/login")).andExpect(model().attribute("ownerMissing", false));
     }
 
-    private ResultActions create(String url, String code, String password, String again) throws Exception {
-        return mvc.perform(post(url).with(csrf()).param("setupCode", code).param("fullName", "Platform Owner")
-                .param("username", "owner").param("password", password).param("confirmPassword", again));
+    private MockHttpServletRequestBuilder details(String email, String password, String again) {
+        return post("/setup/owner").with(csrf()).param("fullName", "Platform Owner").param("username", "owner")
+                .param("email", email).param("password", password).param("confirmPassword", again);
     }
 
     private MvcResult signIn(String school, String password) throws Exception {
@@ -57,36 +62,70 @@ class OwnerMissingIT {
                 .param("password", password)).andReturn();
     }
 
+    private MvcResult code(MockHttpSession session, String code) throws Exception {
+        return mvc.perform(post("/setup/owner/verify").with(csrf()).session(session).param("code", code)).andReturn();
+    }
+
+    private static String lastCode(CapturedOutput log) {
+        Matcher m = Pattern.compile("code for the new account \\(Owner\\) is shown here:\\s+(\\d{6})").matcher(log.getAll());
+        String code = null;
+        while (m.find()) {
+            code = m.group(1);
+        }
+        return code;
+    }
+
     @Test
     @Order(2)
-    void ownerIsCreatedOnThePageAndSavedInTheDatabase() throws Exception {
-        mvc.perform(get("/setup/owner")).andExpect(status().isOk()).andExpect(view().name("setup"));
-        String code = setup.ensureOwnerCode();
-
-        create("/setup/owner", "AAAA-BBBB-CCCC", "Owner12345", "Owner12345").andExpect(model().attributeExists("setupError"));
-        create("/setup/owner", code, "Owner12345", "Other12345").andExpect(model().hasErrors());
-        create("/setup/owner", code, "short", "short").andExpect(model().hasErrors());
-        mvc.perform(post("/api/auth/setup/owner").contentType("application/json").content("{\"setupCode\":\"AAAA-BBBB-CCCC\","
-                + "\"fullName\":\"X\",\"username\":\"owner\",\"password\":\"Owner12345\",\"confirmPassword\":\"Owner12345\"}"))
-                .andExpect(status().isBadRequest());
+    void onlyThisComputerMayUseThePageWhileNoOwnerEmailIsSet() throws Exception {
+        mvc.perform(get("/setup/owner")).andExpect(status().isOk()).andExpect(model().attribute("allowed", true));
+        List<RequestPostProcessor> outside = List.of(
+                r -> { r.setRemoteAddr("203.0.113.9"); return r; },
+                r -> { r.setLocalAddr("192.168.1.20"); return r; },      // forged X-Forwarded-For from the network
+                r -> { r.setServerName("school.example"); return r; },   // DNS rebinding
+                r -> { r.addHeader("X-Real-IP", "10.0.0.5"); return r; });   // through the proxy
+        for (RequestPostProcessor visitor : outside) {
+            mvc.perform(get("/setup/owner").with(visitor)).andExpect(model().attribute("allowed", false));
+            mvc.perform(details("thief@evil.test", "Owner12345", "Owner12345").with(visitor))
+                    .andExpect(status().isOk()).andExpect(model().attributeExists("setupError"));
+        }
+        mvc.perform(get("/setup/owner/verify")).andExpect(redirectedUrl("/setup/owner"));
         assertThat(schools.ownerExists()).isFalse();
+    }
+
+    @Test
+    @Order(3)
+    void ownerIsCreatedOnlyWithTheRightCode(CapturedOutput log) throws Exception {
+        mvc.perform(details("boss@school.test", "Owner12345", "Other12345")).andExpect(model().hasErrors());
+        mvc.perform(details("", "Owner12345", "Owner12345")).andExpect(model().hasErrors());
+        mvc.perform(details("boss@school.test", "short", "short")).andExpect(model().hasErrors());
 
         // The browser may still remember a school: the owner must not end up in it.
-        mvc.perform(post("/setup/owner").with(csrf()).cookie(new Cookie("SCHOOL", schools.firstSchool().orElseThrow().code()))
-                        .param("setupCode", code.toLowerCase()).param("fullName", "Platform Owner").param("username", "owner")
-                        .param("password", "Owner12345").param("confirmPassword", "Owner12345"))
-                .andExpect(redirectedUrl("/login?school=OWNER&setup"));
+        MvcResult begun = mvc.perform(details("boss@school.test", "Owner12345", "Owner12345")
+                        .cookie(new Cookie("SCHOOL", schools.firstSchool().orElseThrow().code())))
+                .andExpect(redirectedUrl("/setup/owner/verify")).andReturn();
+        MockHttpSession session = (MockHttpSession) begun.getRequest().getSession();
+        mvc.perform(get("/setup/owner/verify").session(session)).andExpect(status().isOk());
+        String first = lastCode(log);
+        String wrong = first.equals("000000") ? "111111" : "000000";
+        assertThat(code(new MockHttpSession(), first).getFlashMap().get("setupError")).isNotNull();   // another browser
+        for (int i = 0; i < 5; i++) {
+            assertThat(code(session, wrong).getFlashMap().get("setupError")).isNotNull();
+        }
+        assertThat(code(session, first).getFlashMap().get("setupError").toString()).contains("Too many wrong attempts");
+        assertThat(schools.ownerExists()).isFalse();
+
+        mvc.perform(post("/setup/owner/resend").with(csrf()).session(session)).andExpect(redirectedUrl("/setup/owner/verify"));
+        assertThat(code(session, lastCode(log)).getResponse().getRedirectedUrl()).isEqualTo("/login?school=OWNER&setup");
         assertThat(jdbc.queryForObject("select count(*) from users u join schools s on s.id = u.school_id "
-                + "where u.username = 'owner' and s.platform = true", Long.class)).isEqualTo(1);
+                + "where u.username = 'owner' and s.platform = true and u.email_verified = false", Long.class)).isEqualTo(1);
 
         assertThat(signIn("OWNER", "Owner12345").getResponse().getRedirectedUrl()).isEqualTo("/owner/schools");
         assertThat(signIn(schools.firstSchool().orElseThrow().code(), "Owner12345").getResponse().getRedirectedUrl())
                 .isEqualTo("/login?error");
 
-        // Closed for good, even with the code that worked.
         mvc.perform(get("/setup/owner")).andExpect(redirectedUrl("/login?school=OWNER"));
-        create("/setup/owner", code, "Owner12345", "Owner12345").andExpect(redirectedUrl("/login?school=OWNER"));
-        assertThatThrownBy(() -> setup.createOwner(new SetupForm())).hasMessageContaining("already exists");
+        mvc.perform(details("boss@school.test", "Owner12345", "Owner12345")).andExpect(redirectedUrl("/login?school=OWNER"));
         mvc.perform(get("/login").param("school", "OWNER")).andExpect(model().attribute("ownerMissing", false));
     }
 }

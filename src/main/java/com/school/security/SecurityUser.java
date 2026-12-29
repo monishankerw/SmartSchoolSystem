@@ -23,6 +23,8 @@ public class SecurityUser implements UserDetails, Serializable {
     private final String fullName;
     private final boolean enabled;
     private final List<SimpleGrantedAuthority> authorities;
+    /** Set while the owner works inside a school: the owner's own sign-in, to go back to. */
+    private final SecurityUser owner;
 
     public SecurityUser(User user) {
         this.id = user.getId();
@@ -32,6 +34,35 @@ public class SecurityUser implements UserDetails, Serializable {
         this.fullName = user.getFullName();
         this.enabled = user.isEnabled();
         this.authorities = user.getRoles().stream().map(r -> new SimpleGrantedAuthority(r.getName())).toList();
+        this.owner = null;
+    }
+
+    private SecurityUser(SecurityUser owner, Long schoolId) {
+        this.id = owner.id;
+        this.schoolId = schoolId;
+        this.username = owner.username;
+        this.password = null;
+        this.fullName = owner.fullName;
+        this.enabled = owner.enabled;
+        this.authorities = List.of(new SimpleGrantedAuthority("ROLE_ADMIN"));
+        this.owner = owner;
+    }
+
+    /** The owner as administrator of one school. Not an OWNER meanwhile, so the two sets of pages never mix. */
+    public SecurityUser visiting(Long visitedSchoolId) {
+        if (!hasRole("OWNER")) {
+            throw new IllegalStateException("Only the owner can open a school");
+        }
+        return new SecurityUser(this, visitedSchoolId);
+    }
+
+    /** The account itself belongs to no school then: records of the school must not point to it. */
+    public boolean isVisiting() {
+        return owner != null;
+    }
+
+    public SecurityUser getOwner() {
+        return owner;
     }
 
     public Long getId() {
@@ -59,6 +90,9 @@ public class SecurityUser implements UserDetails, Serializable {
 
     /** Comma separated role names without prefix, for display. */
     public String getRoleNames() {
+        if (isVisiting()) {
+            return "Owner";
+        }
         return String.join(", ", authorities.stream()
                 .map(a -> a.getAuthority().replace("ROLE_", ""))
                 .map(r -> r.charAt(0) + r.substring(1).toLowerCase())

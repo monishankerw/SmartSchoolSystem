@@ -13,7 +13,13 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.config.ObjectPostProcessor;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.AndRequestMatcher;
+import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 
 import jakarta.servlet.DispatcherType;
@@ -47,11 +53,14 @@ public class SecurityConfig {
                                                       ApiAuthenticationEntryPoint apiErrors,
                                                       SchoolDirectory schools) throws Exception {
         http
-            .securityMatcher("/api/**")
+            // The pages' own sign-in needs a session, so the chain below handles it.
+            .securityMatchers(m -> m.requestMatchers(new AndRequestMatcher(PathPatternRequestMatcher.withDefaults().matcher("/api/**"),
+                    new NegatedRequestMatcher(ApiSignIn::matches))))
             .addFilterAfter(new SchoolScopeFilter(schools), SecurityContextHolderFilter.class)
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register", "/api/auth/refresh",
-                        "/api/auth/setup", "/api/auth/setup/owner", "/api/auth/forgot-password", "/api/auth/reset-password",
+                        "/api/auth/setup", "/api/auth/setup/owner",
+                        "/api/auth/setup/verify", "/api/auth/setup/owner/verify", "/api/auth/forgot-password", "/api/auth/reset-password",
                         "/api/registration-requests").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/branding").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/vendor/licenses").permitAll()   // checked by vendor token
@@ -78,7 +87,8 @@ public class SecurityConfig {
             .addFilterAfter(new SchoolScopeFilter(schools), SecurityContextHolderFilter.class)
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR, DispatcherType.INCLUDE).permitAll()
-                .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico", "/login", "/register", "/register/request", "/setup", "/setup/owner", "/forgot-password", "/reset-password", "/error", "/media/**",
+                .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico", "/login", "/register", "/register/request", "/setup", "/setup/owner",
+                        "/setup/verify", "/setup/resend", "/setup/owner/verify", "/setup/owner/resend", "/forgot-password", "/reset-password", "/error", "/media/**",
                         "/actuator/health", "/actuator/health/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/logout", "/guide/getting-started.pdf",
                         "/guide/about.pdf").permitAll()
@@ -99,14 +109,23 @@ public class SecurityConfig {
                 .loginPage("/login")
                 .loginProcessingUrl("/login")
                 .successHandler(successHandler)
-                .failureUrl("/login?error")
+                .failureHandler(new ApiSignIn.Failure())
+                .withObjectPostProcessor(new ObjectPostProcessor<UsernamePasswordAuthenticationFilter>() {
+                    @Override
+                    public <F extends UsernamePasswordAuthenticationFilter> F postProcess(F filter) {
+                        filter.setRequiresAuthenticationRequestMatcher(new OrRequestMatcher(
+                                PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/login"), ApiSignIn::matches));
+                        return filter;
+                    }
+                })
                 .permitAll())
+            .addFilterBefore(new ApiSignIn.BodyFilter(), UsernamePasswordAuthenticationFilter.class)
             .logout(logout -> logout
                 .logoutUrl("/logout")
                 .logoutSuccessUrl("/login?logout")
                 .deleteCookies("JSESSIONID")
                 .invalidateHttpSession(true))
-            .exceptionHandling(ex -> ex.accessDeniedPage("/access-denied"))
+            .exceptionHandling(ex -> ex.accessDeniedHandler(new ApiSignIn.Denied()))
             .sessionManagement(session -> session
                 .sessionFixation(fix -> fix.changeSessionId())
                 .maximumSessions(3))

@@ -1,8 +1,12 @@
 package com.school.controller;
 
-import com.school.dto.auth.SetupForm;
+import com.school.dto.auth.FirstAccountForm;
 import com.school.exception.BusinessException;
-import com.school.service.SetupService;
+import com.school.exception.RateLimitExceededException;
+import com.school.service.FirstAccountService;
+import com.school.service.FirstAccountService.Kind;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -10,78 +14,123 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** First-run pages that create the initial administrator and the Owner; each disappears once its account exists. */
+/**
+ * First-run pages: /setup creates the first administrator, /setup/owner the Owner. Details, then the code sent by
+ * email. Each page is closed once its account exists.
+ */
 @Controller
-@RequestMapping("/setup")
 public class SetupController {
 
-    private static final String OWNER_LOGIN = "redirect:/login?school=OWNER";
+    private final FirstAccountService service;
 
-    private final SetupService setupService;
-
-    public SetupController(SetupService setupService) {
-        this.setupService = setupService;
+    public SetupController(FirstAccountService service) {
+        this.service = service;
     }
 
-    @GetMapping
-    public String form(Model model) {
-        if (!setupService.isSetupRequired()) {
-            return "redirect:/login";
+    @GetMapping({"/setup", "/setup/owner"})
+    public String form(Model model, HttpServletRequest request) {
+        Kind kind = kind(request);
+        if (!service.isRequired(kind)) {
+            return signIn(kind, false);
         }
-        setupService.ensureSetupCode();
-        model.addAttribute("setupForm", new SetupForm());
+        FirstAccountForm form = new FirstAccountForm();
+        form.setUsername(kind.getSuggestedUsername());
+        model.addAttribute("accountForm", form);
+        describe(model, kind, request);
         return "setup";
     }
 
-    @PostMapping
-    public String create(@Valid @ModelAttribute("setupForm") SetupForm form, BindingResult result, Model model) {
-        if (!setupService.isSetupRequired()) {
-            return "redirect:/login";
+    @PostMapping({"/setup", "/setup/owner"})
+    public String begin(@Valid @ModelAttribute("accountForm") FirstAccountForm form, BindingResult result, Model model,
+                        HttpServletRequest request) {
+        Kind kind = kind(request);
+        if (!service.isRequired(kind)) {
+            return signIn(kind, false);
         }
+        describe(model, kind, request);
         if (result.hasErrors()) {
             return "setup";
         }
         try {
-            setupService.createFirstAdmin(form);
-        } catch (BusinessException e) {
-            form.setPassword(null);
-            form.setConfirmPassword(null);
+            request.getSession().setAttribute(pending(kind), service.begin(kind, form, request));
+        } catch (BusinessException | RateLimitExceededException e) {
             model.addAttribute("setupError", e.getMessage());
             return "setup";
         }
-        return "redirect:/login?setup";
+        return "redirect:" + path(kind) + "/verify";
     }
 
-    @GetMapping("/owner")
-    public String ownerForm(Model model) {
-        if (!setupService.isOwnerSetupRequired()) {
-            return OWNER_LOGIN;
+    @GetMapping({"/setup/verify", "/setup/owner/verify"})
+    public String verifyForm(Model model, HttpServletRequest request) {
+        Kind kind = kind(request);
+        if (!service.isRequired(kind)) {
+            return signIn(kind, false);
         }
-        setupService.ensureOwnerCode();
-        SetupForm form = new SetupForm();
-        form.setUsername("owner");
-        model.addAttribute("setupForm", form);
-        model.addAttribute("ownerSetup", true);
-        return "setup";
+        FirstAccountService.Status status = service.status(kind, id(kind, request.getSession()));
+        if (status == null) {
+            return "redirect:" + path(kind);
+        }
+        model.addAttribute("pending", status);
+        model.addAttribute("minutes", FirstAccountService.CODE_MINUTES);
+        describe(model, kind, request);
+        return "setup-verify";
     }
 
-    @PostMapping("/owner")
-    public String createOwner(@Valid @ModelAttribute("setupForm") SetupForm form, BindingResult result, Model model) {
-        if (!setupService.isOwnerSetupRequired()) {
-            return OWNER_LOGIN;
-        }
-        model.addAttribute("ownerSetup", true);
-        if (result.hasErrors()) {
-            return "setup";
+    @PostMapping({"/setup/verify", "/setup/owner/verify"})
+    public String verify(@RequestParam String code, HttpServletRequest request, RedirectAttributes redirect) {
+        Kind kind = kind(request);
+        if (!service.isRequired(kind)) {
+            return signIn(kind, false);
         }
         try {
-            setupService.createOwner(form);
+            service.finish(kind, id(kind, request.getSession()), code);
         } catch (BusinessException e) {
-            model.addAttribute("setupError", e.getMessage());
-            return "setup";
+            redirect.addFlashAttribute("setupError", e.getMessage());
+            return "redirect:" + path(kind) + "/verify";
         }
-        return OWNER_LOGIN + "&setup";
+        request.getSession().removeAttribute(pending(kind));
+        return signIn(kind, true);
+    }
+
+    @PostMapping({"/setup/resend", "/setup/owner/resend"})
+    public String resend(HttpServletRequest request, RedirectAttributes redirect) {
+        Kind kind = kind(request);
+        try {
+            service.resend(kind, id(kind, request.getSession()));
+            redirect.addFlashAttribute("codeSent", true);
+        } catch (BusinessException | RateLimitExceededException e) {
+            redirect.addFlashAttribute("setupError", e.getMessage());
+        }
+        return "redirect:" + path(kind) + "/verify";
+    }
+
+    private void describe(Model model, Kind kind, HttpServletRequest request) {
+        model.addAttribute("kind", kind);
+        model.addAttribute("setupPath", path(kind));
+        model.addAttribute("allowed", service.isAllowedFrom(kind, request));
+    }
+
+    private static Kind kind(HttpServletRequest request) {
+        return request.getRequestURI().startsWith(request.getContextPath() + "/setup/owner") ? Kind.OWNER : Kind.ADMIN;
+    }
+
+    private static String path(Kind kind) {
+        return kind == Kind.OWNER ? "/setup/owner" : "/setup";
+    }
+
+    private static String signIn(Kind kind, boolean created) {
+        String url = kind == Kind.OWNER ? "redirect:/login?school=OWNER" : "redirect:/login";
+        return created ? url + (kind == Kind.OWNER ? "&setup" : "?setup") : url;
+    }
+
+    private static String pending(Kind kind) {
+        return "setup." + kind;
+    }
+
+    private static String id(Kind kind, HttpSession session) {
+        return (String) session.getAttribute(pending(kind));
     }
 }

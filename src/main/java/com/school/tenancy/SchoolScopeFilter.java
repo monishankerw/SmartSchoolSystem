@@ -23,7 +23,8 @@ import java.util.Optional;
 /**
  * Decides which school a request belongs to, before anything reads the database.
  * <ol>
- *   <li>Signed in: always the school of the account. Nothing in the request can change it.</li>
+ *   <li>Signed in: always the school of the account, or the one the owner has opened. Nothing in the request can change
+ *   it.</li>
  *   <li>Otherwise the school code given with {@code ?school=}, the sign-in form or the {@code X-School-Code} header,
  *   then the one remembered from last time.</li>
  *   <li>Otherwise the only school, if the installation has just one.</li>
@@ -53,7 +54,7 @@ public class SchoolScopeFilter implements Filter {
             String path = request.getRequestURI().substring(request.getContextPath().length());
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
             if (auth != null && auth.getPrincipal() instanceof SecurityUser user) {
-                if (schools.byId(user.getSchoolId()).filter(SchoolDirectory.Info::active).isEmpty()) {
+                if (schools.byId(user.getSchoolId()).filter(s -> s.active() || user.isVisiting()).isEmpty()) {
                     new SecurityContextLogoutHandler().logout(request, response, auth);
                     paused(request, response, path);
                     return;

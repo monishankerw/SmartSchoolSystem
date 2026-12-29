@@ -31,8 +31,12 @@
                         <td class="text-end">${s.users}</td>
                         <td class="small"><c:out value="${s.plan}"/></td>
                         <td><span class="badge rounded-pill ${s.active ? 'text-bg-success' : 'text-bg-warning'}">${s.active ? 'Active' : 'Paused'}</span></td>
-                        <td class="text-end">
-                            <form method="post" action="<c:url value='/owner/schools/${s.id}/active'/>"
+                        <td class="text-end text-nowrap">
+                            <form method="post" action="<c:url value='/owner/schools/${s.id}/open'/>" class="d-inline">
+                                <sec:csrfInput/>
+                                <button class="btn btn-sm btn-primary"><i class="bi bi-box-arrow-in-right me-1"></i>Open</button>
+                            </form>
+                            <form method="post" class="d-inline" action="<c:url value='/owner/schools/${s.id}/active'/>"
                                   data-confirm="${s.active ? 'Pause' : 'Resume'} <c:out value='${s.name}'/>?${s.active ? ' Nobody of this school can sign in until you resume it.' : ''}">
                                 <sec:csrfInput/>
                                 <input type="hidden" name="active" value="${not s.active}">

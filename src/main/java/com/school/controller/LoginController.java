@@ -9,13 +9,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class LoginController {
 
-    private final com.school.service.SetupService setupService;
+    private final com.school.service.FirstAccountService setupService;
     private final com.school.tenancy.SchoolDirectory schools;
     private final com.school.tenancy.CurrentSchool currentSchool;
     private final com.school.service.RegistrationService registrationService;
     private final com.school.service.RegistrationRequestService registrationRequests;
 
-    public LoginController(com.school.service.SetupService setupService,
+    public LoginController(com.school.service.FirstAccountService setupService,
                            com.school.service.RegistrationService registrationService,
                            com.school.service.RegistrationRequestService registrationRequests,
                            com.school.tenancy.SchoolDirectory schools,
@@ -32,7 +32,7 @@ public class LoginController {
         if (user != null) {
             return "redirect:/";
         }
-        model.addAttribute("setupRequired", setupService.isSetupRequired());
+        model.addAttribute("setupRequired", setupService.isRequired(com.school.service.FirstAccountService.Kind.ADMIN));
         model.addAttribute("registrationEnabled", registrationService.isEnabled());
         model.addAttribute("requestsEnabled", registrationRequests.isEnabled());
         com.school.tenancy.SchoolDirectory.Info chosen = currentSchool.idOrNull() == null ? null

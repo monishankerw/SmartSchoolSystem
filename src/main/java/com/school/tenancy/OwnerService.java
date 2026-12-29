@@ -27,7 +27,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * The owner's view across schools: only names, counts and status, never the schools' own records. It works across
+ * The owner's view across schools: only names, counts and status, never the schools' own records (for those the owner opens one school, see OwnerVisitController). It works across
  * schools on purpose, so it uses plain SQL that names the school in every statement.
  */
 @Service

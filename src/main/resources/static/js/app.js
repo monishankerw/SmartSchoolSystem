@@ -324,7 +324,7 @@
         Chart.defaults.color = dark ? '#cbd5e1' : '#475569';
         Chart.defaults.borderColor = dark ? 'rgba(148,163,184,.15)' : 'rgba(148,163,184,.25)';
         Chart.defaults.font.family = cssVar('--bs-body-font-family');
-        const palette = ['#2563eb', '#16a34a', '#f59e0b', '#7c3aed', '#0ea5e9', '#dc2626', '#14b8a6', '#e11d48', '#84cc16', '#6366f1', '#f97316', '#06b6d4', '#a855f7'];
+        const palette = ['#5046e5', '#16a34a', '#f59e0b', '#7c3aed', '#0ea5e9', '#dc2626', '#14b8a6', '#e11d48', '#84cc16', '#6366f1', '#f97316', '#06b6d4', '#a855f7'];
         document.querySelectorAll('canvas[data-chart]').forEach(canvas => {
             const dataEl = document.getElementById(canvas.dataset.chart);
             if (!dataEl) return;

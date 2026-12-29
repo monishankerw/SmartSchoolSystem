@@ -110,6 +110,15 @@ class SubscriptionIT {
                         .content("{\"username\":\"teacher\",\"password\":\"Demo@12345\"}"))
                 .andExpect(status().isPaymentRequired())
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("free trial has ended")));
+
+        // The sign-in page's API: same rules, and nobody stays signed in after a refusal.
+        mvc.perform(post("/api/auth/session").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"teacher\",\"password\":\"Demo@12345\"}"))
+                .andExpect(status().isForbidden()).andExpect(unauthenticated())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("free trial has ended")));
+        mvc.perform(post("/api/auth/session").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"admin\",\"password\":\"Admin@12345\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.redirect").value("/subscription"));
     }
 
     @Test

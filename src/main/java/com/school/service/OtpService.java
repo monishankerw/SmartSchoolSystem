@@ -61,7 +61,8 @@ public class OtpService {
     @Transactional(readOnly = true)
     public boolean canSendEmail() {
         EmailSettings s = emailSettings.current();
-        return s.isEnabled() && s.getProvider() != MailProvider.LOG && mailSenders.isConfigured(s.getProvider());
+        return s.isEnabled() && s.getProvider() != MailProvider.LOG && mailSenders.isConfigured(s.getProvider())
+                && (StringUtils.hasText(s.getFromEmail()) || StringUtils.hasText(mailSenders.defaultFrom(s.getProvider())));
     }
 
     /** True when the user should be asked to confirm the address after signing in. */

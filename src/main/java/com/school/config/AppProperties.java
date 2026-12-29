@@ -64,7 +64,7 @@ public class AppProperties {
         private String defaultFromEmail;
         private String defaultFromName;
         private final Smtp gmail = new Smtp();
-        private final Smtp brevo = new Smtp();
+        private final Brevo brevo = new Brevo();
         private final Smtp ses = new Smtp();
         private final Smtp custom = new Smtp();
         private String sesRegion = "ap-south-1";
@@ -84,7 +84,7 @@ public class AppProperties {
         public String getDefaultFromName() { return defaultFromName; }
         public void setDefaultFromName(String v) { this.defaultFromName = v; }
         public Smtp getGmail() { return gmail; }
-        public Smtp getBrevo() { return brevo; }
+        public Brevo getBrevo() { return brevo; }
         public Smtp getSes() { return ses; }
         public Smtp getCustom() { return custom; }
         public String getSesRegion() { return sesRegion; }
@@ -108,6 +108,21 @@ public class AppProperties {
     }
 
     /** Host/port are only used by CUSTOM_SMTP (presets cover Gmail, Brevo and SES). */
+    /** Brevo's REST API when an API key is set, otherwise its SMTP relay. */
+    public static class Brevo extends Smtp {
+        private String apiUrl = "https://api.brevo.com/v3/smtp/email";
+        private String apiKey;
+
+        public String getApiUrl() { return apiUrl; }
+        public void setApiUrl(String v) { this.apiUrl = v; }
+        public String getApiKey() { return apiKey; }
+        public void setApiKey(String v) { this.apiKey = v; }
+
+        public boolean usesApi() {
+            return apiKey != null && !apiKey.isBlank();
+        }
+    }
+
     public static class Smtp {
         private String host;
         private int port;

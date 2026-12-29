@@ -75,7 +75,7 @@ public class DataInitializer implements ApplicationRunner {
             return;
         }
         if (!StringUtils.hasText(cfg.getPassword())) {
-            return;   // created in the browser instead: SetupService prints the code for /setup/owner
+            return;   // created in the browser instead: FirstAccountService
         }
         if (!PasswordPolicy.isStrong(cfg.getPassword())) {
             log.warn("APP_OWNER_PASSWORD needs 8 to 72 characters with letters and digits: owner login not created.");

@@ -27,8 +27,11 @@ public class EmailDeliveryService {
 
     private final MailSenderFactory senderFactory;
     private final AttachmentRenderer attachmentRenderer;
+    private final BrevoApiClient brevo;
 
-    public EmailDeliveryService(MailSenderFactory senderFactory, AttachmentRenderer attachmentRenderer) {
+    public EmailDeliveryService(MailSenderFactory senderFactory, AttachmentRenderer attachmentRenderer,
+                                BrevoApiClient brevo) {
+        this.brevo = brevo;
         this.senderFactory = senderFactory;
         this.attachmentRenderer = attachmentRenderer;
     }
@@ -41,16 +44,21 @@ public class EmailDeliveryService {
                     n.getSubject(), attachments.stream().map(EmailAttachment::getFileName).toList(), n.getTextBody());
             return "log-" + UUID.randomUUID();
         }
-        JavaMailSenderImpl sender = senderFactory.sender(settings.getProvider());
-        MimeMessage message = sender.createMimeMessage();
-        boolean multipart = n.getHtmlBody() != null || !attachments.isEmpty();
-        MimeMessageHelper helper = new MimeMessageHelper(message, multipart, "UTF-8");
-
         String from = StringUtils.hasText(settings.getFromEmail()) ? settings.getFromEmail()
                 : senderFactory.defaultFrom(settings.getProvider());
         if (!StringUtils.hasText(from)) {
             throw new IllegalStateException("No sender address: set the From email in Email settings (or MAIL_FROM_EMAIL).");
         }
+        if (senderFactory.usesBrevoApi(settings.getProvider())) {
+            List<BrevoApiClient.File> files = attachments.stream()
+                    .map(a -> new BrevoApiClient.File(a.getFileName(), attachmentRenderer.render(a))).toList();
+            return brevo.send(from, settings.getFromName(), settings.getReplyTo(), n.getRecipientEmail(),
+                    n.getRecipientName(), n.getSubject(), n.getHtmlBody(), n.getTextBody(), n.getEventId(), files);
+        }
+        JavaMailSenderImpl sender = senderFactory.sender(settings.getProvider());
+        MimeMessage message = sender.createMimeMessage();
+        boolean multipart = n.getHtmlBody() != null || !attachments.isEmpty();
+        MimeMessageHelper helper = new MimeMessageHelper(message, multipart, "UTF-8");
         if (StringUtils.hasText(settings.getFromName())) {
             helper.setFrom(new InternetAddress(from, settings.getFromName(), "UTF-8"));
         } else {

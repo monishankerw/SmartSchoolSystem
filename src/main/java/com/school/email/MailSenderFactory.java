@@ -70,6 +70,11 @@ public class MailSenderFactory {
                 ? smtp.getUsername() : config.getDefaultFromEmail();
     }
 
+    /** Brevo is called over HTTPS instead of SMTP as soon as an API key is set. */
+    public boolean usesBrevoApi(MailProvider p) {
+        return p == MailProvider.BREVO && config.getBrevo().usesApi();
+    }
+
     public List<ProviderStatus> statuses() {
         List<ProviderStatus> list = new ArrayList<>();
         for (MailProvider p : MailProvider.values()) {
@@ -77,6 +82,7 @@ public class MailSenderFactory {
             boolean configured = switch (p) {
                 case LOG -> true;
                 case CUSTOM_SMTP -> StringUtils.hasText(config.getCustom().getHost());
+                case BREVO -> config.getBrevo().usesApi() || smtp.hasCredentials();
                 default -> smtp.hasCredentials();
             };
             list.add(new ProviderStatus(p, host(p), port(p), configured, envVars(p),
@@ -130,6 +136,9 @@ public class MailSenderFactory {
     }
 
     private String host(MailProvider p) {
+        if (usesBrevoApi(p)) {
+            return java.net.URI.create(config.getBrevo().getApiUrl().trim()).getHost();
+        }
         return switch (p) {
             case AMAZON_SES -> "email-smtp." + config.getSesRegion() + ".amazonaws.com";
             case CUSTOM_SMTP -> config.getCustom().getHost();
@@ -138,13 +147,16 @@ public class MailSenderFactory {
     }
 
     private int port(MailProvider p) {
+        if (usesBrevoApi(p)) {
+            return 443;
+        }
         return p == MailProvider.CUSTOM_SMTP ? config.getCustom().getPort() : p.getDefaultPort();
     }
 
     private static List<String> envVars(MailProvider p) {
         return switch (p) {
             case GMAIL -> List.of("MAIL_GMAIL_USERNAME", "MAIL_GMAIL_APP_PASSWORD");
-            case BREVO -> List.of("MAIL_BREVO_LOGIN", "MAIL_BREVO_SMTP_KEY");
+            case BREVO -> List.of("BREVO_API_KEY");
             case AMAZON_SES -> List.of("MAIL_SES_SMTP_USERNAME", "MAIL_SES_SMTP_PASSWORD", "MAIL_SES_REGION");
             case CUSTOM_SMTP -> List.of("MAIL_SMTP_HOST", "MAIL_SMTP_PORT", "MAIL_SMTP_USERNAME", "MAIL_SMTP_PASSWORD");
             case LOG -> List.of();

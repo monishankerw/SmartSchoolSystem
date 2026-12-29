@@ -1,6 +1,7 @@
 <%@ include file="/WEB-INF/views/common/taglibs.jspf" %>
 <c:set var="pageTitle" value="Branding & images"/>
 <c:set var="activeMenu" value="settings"/>
+<c:set var="pageScript" value="/js/branding.js"/>
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
 
 <div class="card mb-3">
@@ -19,6 +20,18 @@
             </select>
             <button class="btn btn-primary" type="submit">Save</button>
         </form>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body d-flex flex-wrap align-items-center gap-3">
+        <img src="<c:url value='/images/school-3d-login.webp'/>" alt="3D school building" width="88" height="88" class="rounded-3">
+        <div class="flex-grow-1">
+            <h5 class="mb-1"><i class="bi bi-box me-2"></i>3D school background</h5>
+            <div class="text-secondary small" id="background3dMessage" role="status">Adds the 3D pictures to the sign-in page and the dashboard banner.</div>
+        </div>
+        <button type="button" class="btn btn-primary" id="use3dBackground" data-api="<c:url value='/api/media'/>"
+                data-login="<c:url value='/images/school-3d-login.webp'/>" data-dashboard="<c:url value='/images/school-3d-banner.webp'/>">Use 3D background</button>
     </div>
 </div>
 

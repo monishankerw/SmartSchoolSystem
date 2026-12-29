@@ -354,7 +354,7 @@ class SchoolIsolationIT {
     // ---------- owner ----------
 
     @Test
-    void ownerManagesSchoolsButSeesNoSchoolData() throws Exception {
+    void ownerSeesNoSchoolDataBeforeOpeningASchool() throws Exception {
         MockHttpSession owner = login("OWNER", "owner", "Owner@12345");
         mvc.perform(get("/owner/schools").session(owner)).andExpect(status().isOk());
         mvc.perform(get("/owner/schools/new").session(owner)).andExpect(status().isOk());
@@ -363,6 +363,100 @@ class SchoolIsolationIT {
             mvc.perform(get(page).session(owner)).andExpect(status().isForbidden());
         }
         mvc.perform(addSchool(B, "Again", "Again12345").session(owner)).andExpect(status().isOk()).andExpect(model().hasErrors());
+    }
+
+    private MockHttpSession ownerIn(Long school) throws Exception {
+        MockHttpSession owner = login("OWNER", "owner", "Owner@12345");
+        mvc.perform(post("/owner/schools/" + school + "/open").session(owner).with(csrf())).andExpect(redirectedUrl("/dashboard"));
+        return owner;
+    }
+
+    @Test
+    void ownerWorksInAnOpenedSchoolLikeItsAdministrator() throws Exception {
+        MockHttpSession owner = ownerIn(a);
+        mvc.perform(get("/dashboard").session(owner)).andExpect(status().isOk()).andExpect(model().attribute("currentUser",
+                org.hamcrest.Matchers.hasProperty("visiting", org.hamcrest.Matchers.is(true))));
+        List<String> broken = new ArrayList<>();
+        int tried = 0;
+        for (var mapping : mappings.getHandlerMethods().keySet()) {
+            if (mapping.getMethodsCondition().getMethods().contains(RequestMethod.GET)) {
+                for (String page : mapping.getPatternValues()) {
+                    if (!page.contains("{") && !page.startsWith("/logout")) {
+                        tried++;
+                        if (mvc.perform(get(page).session(owner)).andReturn().getResponse().getStatus() >= 500) {
+                            broken.add(page);
+                        }
+                    }
+                }
+            }
+        }
+        assertThat(tried).isGreaterThan(50);
+        assertThat(broken).isEmpty();
+
+        mvc.perform(post("/notices").session(owner).with(csrf()).param("title", "From the owner").param("content", "Hello")
+                .param("audience", "ALL").param("publishDate", LocalDate.now().toString()).param("active", "true"))
+                .andExpect(status().is3xxRedirection());
+        var fee = jdbc.queryForMap("select s.id student, f.id fee from students s join sections c on c.id = s.section_id "
+                + "join fee_structure f on f.class_id = c.class_id and f.school_id = s.school_id where s.school_id = ? "
+                + "and s.status = 'ACTIVE' and not exists (select 1 from fee_payments p where p.student_id = s.id "
+                + "and p.fee_structure_id = f.id) order by f.id desc limit 1", a);   // a fee nobody has paid yet
+        mvc.perform(post("/fees/collect").session(owner).with(csrf()).param("studentId", fee.get("student").toString())
+                .param("feeStructureId", fee.get("fee").toString()).param("amount", "10").param("discount", "0").param("fine", "0")
+                .param("paymentDate", LocalDate.now().toString()).param("paymentMode", "CASH").param("paymentReference", "ownervisit-1"))
+                .andExpect(r -> assertThat(r.getResolvedException()).isNull()).andExpect(status().is3xxRedirection());
+
+        // Saved in this school, without a link to an account the school cannot see.
+        assertThat(jdbc.queryForObject("select count(*) from notices where title = 'From the owner' and school_id = ? "
+                + "and posted_by is null", Long.class, a)).isEqualTo(1);
+        var payment = jdbc.queryForMap("select id, school_id, collected_by from fee_payments where payment_reference = 'ownervisit-1'");
+        assertThat(payment.get("school_id")).isEqualTo(a);
+        assertThat(payment.get("collected_by")).isNull();
+        assertThat(jdbc.queryForObject("select count(*) from audit_logs where school_id = ? and username = 'owner (platform owner)'",
+                Long.class, a)).isGreaterThanOrEqualTo(3);
+        MockHttpSession admin = login(A, "admin", "Admin@12345");
+        for (String page : List.of("/notices", "/fees", "/audit", "/fees/payments/" + payment.get("id") + "/receipt")) {
+            mvc.perform(get(page).session(admin)).andExpect(status().isOk());
+        }
+    }
+
+    @Test
+    void openedSchoolIsTheOnlyOneInReachUntilTheOwnerLeaves() throws Exception {
+        MockHttpSession owner = ownerIn(b);
+        Long studentOfA = jdbc.queryForObject("select min(id) from students where school_id = ?", Long.class, a);
+        assertThat(mvc.perform(get("/students/" + studentOfA).session(owner)).andReturn().getResponse().getStatus()).isNotEqualTo(200);
+        mvc.perform(get("/owner/schools").session(owner)).andExpect(status().isForbidden());
+        mvc.perform(post("/owner/schools/" + a + "/open").session(owner).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(get("/students").param("school", A).header("X-School-Code", A).session(owner)).andExpect(status().isOk())
+                .andExpect(model().attribute("school", org.hamcrest.Matchers.hasProperty("code", org.hamcrest.Matchers.is(B))));
+        assertThat(mvc.perform(get("/profile/password").session(owner)).andReturn().getResponse().getStatus()).isLessThan(500);
+
+        mvc.perform(post("/owner-visit/leave").session(owner).with(csrf())).andExpect(redirectedUrl("/owner/schools"));
+        mvc.perform(get("/owner/schools").session(owner)).andExpect(status().isOk());
+        mvc.perform(get("/students").session(owner)).andExpect(status().isForbidden());
+        mvc.perform(get("/profile").session(owner)).andExpect(status().isOk());
+    }
+
+    @Test
+    void ownerMayOpenAPausedSchool() throws Exception {
+        MockHttpSession owner = login("OWNER", "owner", "Owner@12345");
+        try {
+            mvc.perform(post("/owner/schools/" + b + "/active").param("active", "false").session(owner).with(csrf()));
+            mvc.perform(get("/students").session(ownerIn(b))).andExpect(status().isOk());
+        } finally {
+            mvc.perform(post("/owner/schools/" + b + "/active").param("active", "true").session(owner).with(csrf()));
+        }
+    }
+
+    @Test
+    void nobodyElseCanOpenASchool() throws Exception {
+        MockHttpSession admin = adminB();
+        mvc.perform(post("/owner/schools/" + a + "/open").session(admin).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(post("/owner-visit/leave").session(admin).with(csrf())).andExpect(redirectedUrl("/"));
+        mvc.perform(get("/owner/schools").session(admin)).andExpect(status().isForbidden());
+        MockHttpSession owner = login("OWNER", "owner", "Owner@12345");
+        mvc.perform(post("/owner/schools/" + a + "/open").session(owner)).andExpect(status().isForbidden());   // no CSRF token
+        mvc.perform(post("/owner/schools/" + schools.platform().id() + "/open").session(owner).with(csrf()));
+        mvc.perform(get("/students").session(owner)).andExpect(status().isForbidden());
     }
 
     @Test

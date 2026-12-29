@@ -97,6 +97,20 @@ class MediaApiIT {
     }
 
     @Test
+    void builtIn3dPicturesAreAcceptedByTheImageApi() throws Exception {
+        for (String[] picture : new String[][]{{"LOGIN_BACKGROUND", "school-3d-login.webp", "loginBackgrounds"},
+                {"DASHBOARD_BACKGROUND", "school-3d-banner.webp", "dashboardBackgrounds"}}) {
+            mvc.perform(get("/images/" + picture[1]).with(anonymous())).andExpect(status().isOk());
+            byte[] bytes = new org.springframework.core.io.ClassPathResource("static/images/" + picture[1]).getContentAsByteArray();
+            JsonNode saved = upload(picture[0], bytes, picture[1]);
+            assertThat(saved.get("originalName").asText()).isEqualTo(picture[1]);   // branding.js finds it again by this name
+            assertThat(saved.get("active").asBoolean()).isTrue();
+            assertThat(branding().get(picture[2]).get(0).asText()).isEqualTo(saved.get("url").asText());
+        }
+        mvc.perform(get("/settings/branding").with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
+    }
+
+    @Test
     void singleSlotKeepsOnlyLatestActiveAndCanRevert() throws Exception {
         JsonNode oldLogo = upload("LOGO", png(200, 200), "old.png");
         JsonNode newLogo = upload("LOGO", png(200, 200), "new.png");

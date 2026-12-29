@@ -183,6 +183,9 @@ public class EmailWorker {
 
     static boolean isPermanent(Throwable t) {
         for (Throwable c = t; c != null; c = c.getCause()) {
+            if (c instanceof BrevoApiClient.BrevoApiException api) {
+                return api.isPermanent();
+            }
             if (c instanceof AddressException) {
                 return true;
             }

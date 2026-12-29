@@ -45,7 +45,7 @@
                 </c:choose></p>
             </div>
             <c:if test="${param.error != null}">
-                <div class="alert alert-danger d-flex align-items-center" role="alert">
+                <div class="alert alert-danger d-flex align-items-center" role="alert" data-old-message>
                     <i class="bi bi-exclamation-triangle me-2"></i>${askSchool ? "Wrong school code, username or password, or the account is disabled." : "Invalid username or password, or the account is disabled."}
                 </div>
             </c:if>
@@ -90,7 +90,9 @@
             <c:if test="${param.expired != null}">
                 <div class="alert alert-warning" role="status">Your session expired. Please sign in again.</div>
             </c:if>
-            <form method="post" action="<c:url value='/login'/>" novalidate>
+            <div class="alert alert-danger" role="alert" id="loginError" hidden></div>
+            <form method="post" action="<c:url value='/login'/>" id="loginForm" data-api="<c:url value='/api/auth/session'/>"
+                  data-expired="<c:url value='/login?expired'/>" data-csrf-header="${_csrf.headerName}" data-csrf-name="${_csrf.parameterName}" novalidate>
                 <sec:csrfInput/>
                 <c:if test="${askSchool}">
                     <div class="mb-3">
@@ -144,6 +146,7 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+<script src="<c:url value='/js/login.js'/>"></script>
 <script src="<c:url value='/js/app.js'/>"></script>
 </body>
 </html>

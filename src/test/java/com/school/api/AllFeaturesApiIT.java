@@ -37,7 +37,8 @@ class AllFeaturesApiIT {
 
     private static final String TODAY = LocalDate.now().toString();
     private static final Set<String> PUBLIC = Set.of("POST /api/auth/login", "POST /api/auth/register", "POST /api/auth/refresh",
-            "POST /api/auth/setup", "POST /api/auth/setup/owner", "POST /api/auth/forgot-password", "POST /api/auth/reset-password", "GET /api/branding",
+            "POST /api/auth/setup", "POST /api/auth/setup/owner", "POST /api/auth/setup/verify",
+            "POST /api/auth/setup/owner/verify", "POST /api/auth/forgot-password", "POST /api/auth/reset-password", "GET /api/branding",
             "POST /api/vendor/licenses", "POST /api/registration-requests");
 
     @Autowired MockMvc mvc;

@@ -138,24 +138,20 @@ token and vice versa.
 
 ### First run: creating the first administrator
 If `APP_ADMIN_PASSWORD` is not set, the database starts with **no accounts**. The login page then shows
-*"Create the first administrator"*, and the server log prints a one-time setup code:
-
-```
-  No user accounts exist yet.
-  Open /setup in the browser (or POST /api/auth/setup) and enter this one-time setup code ...
-      7K3Q-M9XA-P2RW
-```
-
-Enter it on **/setup** (or `POST /api/auth/setup` with `setupCode`, `fullName`, `username`, `password`,
-`confirmPassword`). Setup closes for good as soon as any account exists.
+*"Create the first administrator"*. Fill in your details on **/setup** and enter the 6-digit code sent to your email
+(while email is not set up, the code is in the server log). Through the API: `POST /api/auth/setup` with `fullName`,
+`username`, `email`, `password`, `confirmPassword`, then `POST /api/auth/setup/verify` with the returned `setupId` and the
+`code`. The page works on the computer that runs the application; from elsewhere only for the address in
+`APP_ADMIN_EMAIL`. Setup closes for good as soon as any account exists.
 
 ### Many schools
 One installation serves many schools in one database. Each school signs in with its own **school code** and sees only its
 own data; usernames, admission numbers and so on may repeat between schools. With a single school no code is asked.
 
-* **Owner login**: open `/setup/owner`, enter the one-time code from the server log and choose a username and password (or set `APP_OWNER_PASSWORD` before the first start), then open
-  `/login?school=OWNER`. The owner adds schools, creates each first administrator, and pauses or resumes access. The owner
-  cannot open a school's records.
+* **Owner login**: open `/setup/owner`, fill in the details and enter the 6-digit code sent to that email (while email is not set up the code is in the server log). The page works on the computer that runs the application; from elsewhere only for the address in `APP_OWNER_EMAIL` (or set `APP_OWNER_PASSWORD` before the first start), then open
+  `/login?school=OWNER`. The owner adds schools, creates each first administrator, and pauses or resumes access. **Open** lets
+  the owner work inside one school with an administrator's rights until **Back to all schools**; the school's audit log
+  shows these visits and changes as `owner (platform owner)`.
 * **API**: send the code in the `X-School-Code` header for public calls such as `/api/auth/login`. Tokens are bound to
   their school.
 * **How data is kept apart**: entities extend `SchoolEntity`, whose `@TenantId` makes Hibernate add the school to every
@@ -180,9 +176,10 @@ the API below let them create their own login after verifying the admission numb
 
 | Method | Path | Auth | Purpose |
 |--------|------|------|---------|
-| POST | `/api/auth/setup` | public, first run only | Create the first administrator with the setup code |
+| POST | `/api/auth/setup` | public, first run only | Create the first administrator: sends a code to the email, confirmed with `/api/auth/setup/verify` |
 | POST | `/api/auth/register` | public | Create a parent/student account → `201` user (off by default) |
 | POST | `/api/auth/login` | public | Username + password → access + refresh token |
+| POST | `/api/auth/session` | sign-in page | Username + password → browser session cookie + page to open (CSRF header required) |
 | POST | `/api/auth/refresh` | public (refresh token) | New token pair |
 | GET | `/api/auth/me` | Bearer | Current user |
 
@@ -223,6 +220,9 @@ backups, no shared disk needed) and served from `/media/{random-key}/{name}`.
 | `FAVICON` | Browser tab | one | `/images/favicon.svg` |
 | `STUDENT_PLACEHOLDER` | Students without a photo | one | `/images/student-placeholder.svg` |
 | `STUDENT_PHOTO` | Individual student photos (sign-in required to view) | one per student | – |
+
+**Settings > Branding & images > Use 3D background** uploads the built-in 3D pictures (`/images/school-3d-login.webp`,
+`/images/school-3d-banner.webp`) to the two background slots through `POST /api/media`.
 
 When a background slot has more than one active image the page cross-fades to the next one every
 *N* seconds (default 8, `0` = off), preloading the next image first and pausing while the tab is hidden.

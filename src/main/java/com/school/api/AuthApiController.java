@@ -34,22 +34,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDateTime;
 
-/**
- * JWT authentication API.
- * <pre>
- * POST /api/auth/setup     first run only: create the first owner (then /setup/verify with the emailed code)
- * POST /api/auth/forgot-password  {"usernameOrEmail"} emails a reset link (same answer for unknown users)
- * POST /api/auth/reset-password   {"token","newPassword","confirmPassword"}
- * POST /api/auth/otp/send         email verification code to the signed-in user
- * POST /api/auth/otp/verify       {"code"} marks the email address verified
- * POST /api/auth/register  create a parent/student portal account (verified against admission records)
- * POST /api/auth/login     username + password -> access token (Bearer) + refresh token
- * POST /api/auth/login/otp         {"email"} sends a sign-in code
- * POST /api/auth/login/otp/verify  {"email","code"} -> tokens
- * POST /api/auth/refresh   refresh token -> new token pair (rotation)
- * GET  /api/auth/me        current user (requires Authorization: Bearer &lt;access token&gt;)
- * </pre>
- */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthApiController {
